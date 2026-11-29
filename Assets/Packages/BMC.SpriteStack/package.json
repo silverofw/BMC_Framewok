@@ -1,0 +1,25 @@
+{
+  "name": "com.bmc.spritestack",
+  "version": "1.0.0",
+  "displayName": "BMC Sprite Stack",
+  "description": "通用 Sprite Stacking 體素堆疊與像素光線追蹤底層：提供 PixelCanvas、四向 Visual Hull 雕刻 (VoxelGrid)、零 GC 3D Voxel DDA 繪製器 (VoxelDdaRenderer)、slices.png 互轉工具與 UI 轉盤預覽元件。",
+  "unity": "6000.0",
+  "type": "library",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/silverofw/BMC_Framewok.git",
+    "directory": "Assets/Packages/BMC.SpriteStack"
+  },
+  "dependencies": {},
+  "author": {
+    "name": "BMC Studio",
+    "url": "https://github.com/silverofw"
+  },
+  "keywords": [
+    "bmc",
+    "sprite-stack",
+    "voxel",
+    "dda",
+    "pixel-art"
+  ]
+}
