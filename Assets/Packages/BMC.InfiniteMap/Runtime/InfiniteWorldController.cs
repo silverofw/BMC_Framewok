@@ -92,6 +92,45 @@ namespace InfiniteMap.Unity
         public event System.Action<long> OnEntityDestroy;
         public GenerateEmptyChunkDelegate OnGenerateEmptyChunk;
 
+        /// <summary>
+        /// 寫檔前把一個實體的資料壓小（上層實作，例如拿掉跟設定表相同的值，讓改表能套到舊存檔、檔案變小；BMC.InfiniteMap 1.0.20）。
+        /// 拿到的一定是要寫進檔案的複本，可以就地修改。不設就原樣寫。
+        /// 地圖編輯器烘焙（IsEditorMode）不壓：烘出來的預設地圖保留完整資料，離線工具照舊讀得懂。
+        /// </summary>
+        public static System.Action<EntityProto> CompactEntityForSave;
+
+        /// <summary>
+        /// 讀檔解析後把一個實體的資料補回完整（<see cref="CompactEntityForSave"/> 的反向），之後在記憶體裡一律是完整資料。
+        /// 可能在背景執行緒呼叫（chunk 解析不在主執行緒），實作只能讀唯讀資料、不能碰 Unity API。
+        /// </summary>
+        public static System.Action<EntityProto> ExpandEntityAfterLoad;
+
+        /// <summary>要寫進檔案的那一份：有壓縮就複製一份再壓（活資料不能動）；沒壓縮時 <paramref name="mustCopy"/> 決定要不要複製。</summary>
+        private EntityProto ForDisk(EntityProto e, bool mustCopy)
+        {
+            if (CompactEntityForSave == null || IsEditorMode)
+                return mustCopy ? e.Clone() : e;
+            var copy = e.Clone();
+            try { CompactEntityForSave(copy); return copy; }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[InfiniteWorldController] 壓縮實體失敗，原樣寫入 Guid {e.Guid}: {ex}");
+                return mustCopy ? e.Clone() : e;
+            }
+        }
+
+        /// <summary>剛從檔案解析出來的 chunk：每個實體補回完整資料。</summary>
+        private static void ExpandAfterLoad(ChunkProto chunk)
+        {
+            if (ExpandEntityAfterLoad == null || chunk == null)
+                return;
+            foreach (var e in chunk.Entities)
+            {
+                try { ExpandEntityAfterLoad(e); }
+                catch (Exception ex) { Debug.LogError($"[InfiniteWorldController] 展開實體失敗 Guid {e.Guid}: {ex}"); }
+            }
+        }
+
         private World _world;
 
         private string _saveDirectory => IsEditorMode ? 
@@ -438,7 +477,8 @@ namespace InfiniteMap.Unity
                     if (chunkProto.Entities[i].Guid == guid) chunkProto.Entities.RemoveAt(i);
                 }
 
-                chunkProto.Entities.Add(entityProto);
+                // 目標檔裡其他實體維持檔案上的樣子（已壓縮的照舊），只把這一個壓好放進去
+                chunkProto.Entities.Add(ForDisk(entityProto, mustCopy: false));
                 byte[] dataToSave = chunkProto.ToByteArray();
                 await File.WriteAllBytesAsync(filePath, dataToSave);
                 return true;
@@ -510,6 +550,7 @@ namespace InfiniteMap.Unity
                         {
                             byte[] data = await File.ReadAllBytesAsync(filePath);
                             ChunkProto chunkProto = ChunkProto.Parser.ParseFrom(data);
+                            ExpandAfterLoad(chunkProto);
                             shouldRetain = retainCondition.Invoke(chunkProto);
                         }
                     }
@@ -603,7 +644,7 @@ namespace InfiniteMap.Unity
                 // SwitchToThreadPool()，才會真的讓 ParseFrom 離開主執行緒，跟存檔側
                 // SaveChunkStateAsync 呼叫 ToByteArray() 前的 SwitchToThreadPool()對稱。
                 await UniTask.SwitchToThreadPool();
-                try { proto = ChunkProto.Parser.ParseFrom(data); }
+                try { proto = ChunkProto.Parser.ParseFrom(data); ExpandAfterLoad(proto); }
                 catch (Exception e) { Debug.LogError($"[IO] Protobuf 解析失敗，資料可能損毀 {cPos}: {e}"); }
             }
 
@@ -762,7 +803,8 @@ namespace InfiniteMap.Unity
                             // 活資料本身的參照(例如 StatusComponent.proto)，接下來要離開主執行緒
                             // 做 ToByteArray()，這段期間主執行緒可能仍在繼續修改同一個物件(例如子彈
                             // 打中一個還沒真正卸載的實體)，沒有這個 Clone 會有跨執行緒資料競爭。
-                            proto.Entities.Add(latestState.Clone());
+                            // （有壓縮時 ForDisk 複製後再壓，一樣不碰活資料）
+                            proto.Entities.Add(ForDisk(latestState, mustCopy: true));
                             // 不 Clone：latestState 就是活資料本身，跟 cache 已經是同一個物件，這行只是
                             // 確保「這個 guid 第一次出現在 cache 裡」時把關聯建立起來，之後都是同一份。
                             _entityStateCache[guid] = latestState;
@@ -779,7 +821,8 @@ namespace InfiniteMap.Unity
                             // 從不就地修改已存在的物件，所以這裡拿到的參照可以直接放進 proto.Entities，
                             // 不需要再複製一份——地板類 entity 數量龐大(一個 chunk 500~800 個)，每次存檔
                             // 省下等量的 Clone()/GC alloc。
-                            proto.Entities.Add(cachedState);
+                            // 有壓縮時 ForDisk 會另外複製一份再壓（快取本身維持完整資料）
+                            proto.Entities.Add(ForDisk(cachedState, mustCopy: false));
                         }
                     }
                     catch (Exception e)

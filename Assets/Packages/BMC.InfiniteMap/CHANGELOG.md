@@ -3,6 +3,15 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.0.20] - 2026-12-05
+
+### Added
+- 存檔壓縮掛點：`InfiniteWorldController.CompactEntityForSave`（寫檔前，拿到的是複本、可就地改）與
+  `ExpandEntityAfterLoad`（讀檔解析後，可能在背景執行緒）。上層用來只存「跟設定表不同」的值、讀回時補回，
+  改設定表就能套到舊存檔、chunk 檔也變小（遊戲端實測約 -40%）。不設就跟以前一樣原樣存讀。
+  - 套在：chunk 存檔（BuildChunkProto，含安全快取那條）、讀檔（LoadChunk 解析後）、跨 Zone 寫入的那一筆、WipeZone 的保留判定。
+  - 地圖編輯器烘焙（IsEditorMode）不壓，預設地圖檔保留完整資料。
+
 ## [1.0.18] - 2026-11-13
 
 ### Fixed
