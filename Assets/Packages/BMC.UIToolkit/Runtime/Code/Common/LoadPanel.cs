@@ -185,7 +185,7 @@ namespace BMC.UIToolkit
             ticker = Root.schedule.Execute(Tick).Every(0);
 
             Log.Info($"[{startTime}] Loading START");
-            SetProgress(0, "Loading START");
+            SetProgress(0, LoadingLanguage.StartTip);
 
             onStartAction?.Invoke();
 

@@ -3,6 +3,15 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.5.0] - 2026-12-06
+
+### Added
+- `LoadingLanguage`：讀取畫面在語系表與存檔載入前就要用的語言。語系表已載入用 `LocalMgr.CrtLang`；
+  之前讀 PlayerPrefs 記的上次語言（`Remember` 只在確定選擇後寫），沒有或壞值退回支援的系統語言、再退英文。
+
+### Changed
+- `LoadPanel` 起始提示改用 `LoadingLanguage.StartTip`（四語），不再固定寫英文 Loading START。
+
 ## [1.4.5] - 2026-11-17
 
 ### Changed
