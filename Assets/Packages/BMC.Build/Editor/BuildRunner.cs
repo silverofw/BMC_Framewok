@@ -205,7 +205,8 @@ namespace BMC.Build.Editor
         /// <summary>
         /// 只出熱更：母包已經發出去、不再重打時用。編熱更 DLL、打資源包、同步 CDN 資料夾，
         /// 但補充元資料用的 AOT dll 一律換回出母包時封存的那份(<see cref="BaseFreeze"/>)。
-        /// AOT 端有改動時會直接中止 —— 那種改動熱更送不出去，只能重出母包。
+        /// 熱更跟母包不相容(缺元資料、缺橋接簽名、版本不同、AOT 清單改過)或母包基準是 1.7 以前的格式時直接中止 ——
+        /// 那種情況熱更送不出去，只能重出母包。
         /// </summary>
         public static bool BuildCodePatch(BuildProfile profile, bool fullVersion = false)
         {

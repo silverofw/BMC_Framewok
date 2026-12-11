@@ -65,7 +65,8 @@ namespace BMC.Build.Editor
 
         /// <summary>
         /// 只出熱更，沿用已發出的母包。前一趟要先用同一個 Build Profile 跑 Generate：
-        /// BaseFreeze 會拿裁剪輸出的 AOT dll 跟母包基準比對，沒重生的話比到的是上次出包留下的舊檔。
+        /// BaseFreeze 會拿這次 Generate 出的 MethodBridge.cpp、AOTGenericReferences.cs 跟母包基準比對，
+        /// 沒重生的話比到的是上次出包留下的舊檔。
         /// </summary>
         public static void BuildCodePatch()
         {
