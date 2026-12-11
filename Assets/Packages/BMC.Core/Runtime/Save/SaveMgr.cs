@@ -528,7 +528,7 @@ namespace BMC.Core
                 // 所以第一次存檔的分支不能省。兩條路徑都是 2 次檔案操作。
                 if (File.Exists(path))
                 {
-                    File.Replace(tmpPath, path, null);
+                    ReplaceWithRetry(tmpPath, path);
                 }
                 else
                 {
@@ -565,6 +565,37 @@ namespace BMC.Core
                 // 真正的線索都在內層例外與堆疊裡，只看 Message 查不出來。
                 Debug.LogError($"[SaveMgr] 儲存失敗: {e}");
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// File.Replace 在 Windows 上，目的檔剛好被防毒／雲端同步／檔案總管等程式短暫開著時，
+        /// 會丟 IOException「無法移除要被取代的檔案」（ERROR_UNABLE_TO_REMOVE_REPLACED）。
+        /// 這種鎖通常只有幾十毫秒，所以先短暫重試；仍失敗就退回「覆蓋複製」：
+        /// 不是原子操作，但檔頭有 CRC，半截檔讀取時會被偵測，且 tmp 在複製成功前都留著。
+        /// </summary>
+        private static void ReplaceWithRetry(string tmpPath, string path)
+        {
+            const int MaxAttempts = 5;
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    File.Replace(tmpPath, path, null);
+                    return;
+                }
+                catch (IOException e)
+                {
+                    if (attempt < MaxAttempts)
+                    {
+                        System.Threading.Thread.Sleep(20 * attempt);
+                        continue;
+                    }
+                    Debug.LogWarning($"[SaveMgr] File.Replace 重試 {MaxAttempts} 次仍失敗，改用覆蓋複製: {e.Message}");
+                    File.Copy(tmpPath, path, true);
+                    File.Delete(tmpPath);
+                    return;
+                }
             }
         }
 
