@@ -2,6 +2,7 @@
 
 ## 1.0.21
 
+- wx-t732：PoolMgr.Get／Recycle 接 BMC.Core.Pool.Get／Recycle ProfilerMarker。
 - wx-t734 退回修改：Pool／擴充／AIPathHelper／UIPunct／LogService／MaterialModifier 改回 Game001 原 GUID。TimeMgr 維持新 GUID（遊戲端 GameTimeBootstrap 仍佔用原 GUID）。
 
 ## 1.0.20

@@ -1,6 +1,7 @@
 using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
 using System.Threading;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace BMC.Core
@@ -9,6 +10,10 @@ namespace BMC.Core
     [UnityEngine.Scripting.Preserve]
     public class PoolMgr : Singleton<PoolMgr>
     {
+        // 名稱與 wx-t732 PoolProfiler 一致；t732 合入後可改呼叫 PoolProfiler.Get／Recycle
+        static readonly ProfilerMarker s_get = new("BMC.Core.Pool.Get");
+        static readonly ProfilerMarker s_recycle = new("BMC.Core.Pool.Recycle");
+
         private Dictionary<string, (Transform, List<PoolGobj>)> dic = new();
         private GameObject mgrObj;
 
@@ -21,6 +26,8 @@ namespace BMC.Core
 
         public async UniTask<GameObject> Get(string path, Transform root = null, CancellationTokenSource token = null)
         {
+            using var _scope = s_get.Auto();
+
             if (!dic.TryGetValue(path, out var pools))
             {
                 var newPool = new GameObject(path);
@@ -50,6 +57,8 @@ namespace BMC.Core
 
         public void Recycle(GameObject go)
         {
+            using var _scope = s_recycle.Auto();
+
             if (go == null)
                 return;
 
