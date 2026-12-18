@@ -1,0 +1,10 @@
+{
+  "name": "com.bmc.lighting",
+  "version": "1.0.0",
+  "displayName": "BMC Lighting",
+  "description": "Shared pixel lighting, sprite shaders and game-day clock math.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.0.0"
+  }
+}
