@@ -1,0 +1,10 @@
+{
+  "name": "com.bmc.pixelui",
+  "version": "1.0.0",
+  "displayName": "BMC Pixel UI",
+  "description": "Reusable pixel UI components for Unity UI Toolkit.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.bmc.uitoolkit": "1.5.0"
+  }
+}

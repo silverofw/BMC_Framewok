@@ -1,0 +1,17 @@
+# BMC.PixelUI
+
+Reference BMC.PixelUI from the game hot-update assembly. Register BMC.PixelUI with HybridCLR and load BMC.PixelUI.dll before the game assembly. The base player and base framework packages should not reference it.
+
+Create the atlas with the consumer's sprite loader and complete each request on the UI thread. Pass null when a load fails. Focus and pager components accept a USS class-name mapping, and the pager accepts a predicate for scopes that manage their own navigation. Inject layout thresholds, frame theme identifiers and world-to-panel projection from the consumer.
+
+FrameSkin applies classes without reading game settings. TutorialImage creates and sizes the image; the consumer supplies loading, localization and input. The Editor assembly provides PixelTextureImport.ConfigureFrame and ConfigureIcon; asset paths and menu commands belong to the consuming project.
+
+## Generators
+
+All Python entry points support --help. The glyph and key generators use Pillow. Aseprite is required for glyph and frame export; key export can also fall back to Pillow.
+
+- gen_frame_uss.py takes the target USS, palette IDs and optional relative sprite directory.
+- gen_frame_set.lua takes Aseprite script parameters source-dir, sprites-dir, light-palettes and dark-palettes. Each palette file returns a table of entries with id, line, fill, light, dark, shadow and corner.
+- gen_dark_theme.py takes a JSON configuration: styles entries contain sources, output and optional extraRules. Optional lightPalettes and darkPalettes configure frame palette conversion. messageStyle selects a message-window stylesheet. Paths are relative to the calling working directory unless absolute.
+- gen_glyph_icons.py takes source and sprite directories, a catalog path, Aseprite and font paths, and the catalog sprite URL prefix. Keep existing PNG meta templates in the sprite directory.
+- gen_key_icons.py takes source and sprite directories and a palette JSON file mapping character keys to RGBA arrays (the background key maps to null). Existing KEYS.png.meta is preserved; new atlases use ICON.png.meta as a template.
