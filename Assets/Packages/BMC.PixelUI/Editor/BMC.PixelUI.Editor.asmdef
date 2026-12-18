@@ -1,0 +1,6 @@
+{
+  "name": "BMC.PixelUI.Editor",
+  "rootNamespace": "BMC.PixelUI.Editor",
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

@@ -1,0 +1,8 @@
+{
+  "name": "BMC.PixelUI",
+  "rootNamespace": "BMC.PixelUI",
+  "references": [
+    "BMC.UIToolkit"
+  ],
+  "autoReferenced": false
+}
