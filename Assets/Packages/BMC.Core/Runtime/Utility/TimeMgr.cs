@@ -12,7 +12,7 @@ namespace BMC.Core
         public TimerHandler timeHandler = new();
 
         /// <summary>回傳目前時間倍率（遊戲可設成 () =&gt; Game.Scale）。</summary>
-        public static Func<float> ScaleProvider = () => 1f;
+        public static Func<int> ScaleProvider = () => 1;
 
         /// <summary>回傳已跑幀數；未設時 GetGameTimeStr 用 realtime。</summary>
         public static Func<int> FrameProvider;
@@ -39,7 +39,7 @@ namespace BMC.Core
 
         void FixedUpdate()
         {
-            timeHandler.Tick(ScaleProvider != null ? ScaleProvider() : 1f);
+            timeHandler.Tick(ScaleProvider != null ? ScaleProvider() : 1);
         }
 
         public static long UtcNowTicks() => DateTime.UtcNow.Ticks;

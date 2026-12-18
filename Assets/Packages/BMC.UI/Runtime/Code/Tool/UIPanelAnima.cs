@@ -1,57 +1,74 @@
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
 using System;
+using System.Reflection;
 using System.Threading;
 using UnityEngine;
 
-
 namespace BMC.UI
 {
-
+    /// <summary>
+    /// 驅動同一個 GameObject 上的 DOTweenAnimation 開關動畫。
+    /// 透過反射存取 DOTweenPro.Scripts 的 DOTweenAnimation，使 BMC.UI 不強制相依 DOTweenPro asmdef。
+    /// </summary>
     public class UIPanelAnima : MonoBehaviour, IUIPanelAnimator
     {
-        private DOTweenAnimation[] animations = new DOTweenAnimation[0];
+        private static Type _animType;
+        private static FieldInfo _durationField;
+        private static FieldInfo _delayField;
+        private static MethodInfo _playBackwardsMethod;
+        private static MethodInfo _restartMethod;
+        private static bool _resolved;
+
+        private UnityEngine.Component[] animations = Array.Empty<UnityEngine.Component>();
+
+        private static void EnsureResolved()
+        {
+            if (_resolved) return;
+            _resolved = true;
+            _animType = Type.GetType("DG.Tweening.DOTweenAnimation, DOTweenPro.Scripts")
+                        ?? Type.GetType("DG.Tweening.DOTweenAnimation, Assembly-CSharp");
+            if (_animType == null) return;
+            _durationField = _animType.GetField("duration", BindingFlags.Instance | BindingFlags.Public);
+            _delayField = _animType.GetField("delay", BindingFlags.Instance | BindingFlags.Public);
+            _playBackwardsMethod = _animType.GetMethod("DOPlayBackwards", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null);
+            _restartMethod = _animType.GetMethod("DORestart", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null);
+        }
 
         void Awake()
         {
-            // 取得同一個 GameObject 上的所有 DOTweenAnimation
-            animations = GetComponents<DOTweenAnimation>();
+            EnsureResolved();
+            if (_animType != null)
+                animations = GetComponents(_animType);
         }
 
         public async UniTask PlayCloseAsync(CancellationToken token)
         {
-            if (animations.Length == 0) return;
+            if (animations == null || animations.Length == 0) return;
 
             float maxDuration = 0f;
-
-            // 1. 找出所有動畫中時間最長的 (包含延遲)
             foreach (var anim in animations)
             {
-                float thisDuration = anim.duration + anim.delay;
+                if (anim == null) continue;
+                float duration = _durationField != null ? (float)_durationField.GetValue(anim) : 0f;
+                float delay = _delayField != null ? (float)_delayField.GetValue(anim) : 0f;
+                float thisDuration = duration + delay;
                 if (thisDuration > maxDuration)
-                {
                     maxDuration = thisDuration;
-                }
 
-                // 執行倒放
-                anim.DOPlayBackwards();
+                _playBackwardsMethod?.Invoke(anim, null);
             }
 
-            // 2. 使用 UniTask.Delay 來取代原本的 DOVirtual.DelayedCall 與 Action callback
-            // 這樣無論動畫是否有實際移動，時間到了都會準時完成 Task
             if (maxDuration > 0f)
-            {
-                // 將秒數轉換為 TimeSpan 並等待，若 token 被取消則會拋出 OperationCanceledException
                 await UniTask.Delay(TimeSpan.FromSeconds(maxDuration), cancellationToken: token);
-            }
         }
 
         public void PlayOpen()
         {
+            if (animations == null || animations.Length == 0) return;
             foreach (var anim in animations)
             {
-                // 根據舊有腳本邏輯，這裡使用 DORestart() 確保從頭開始播放
-                anim.DORestart();
+                if (anim != null)
+                    _restartMethod?.Invoke(anim, null);
             }
         }
     }

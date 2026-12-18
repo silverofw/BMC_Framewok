@@ -4,7 +4,7 @@ namespace BMC.Core
 {
     public static class RectTransformExtension
     {
-        public static T GAComponent<T>(this RectTransform t) where T : Component
+        public static T GAComponent<T>(this RectTransform t) where T : UnityEngine.Component
         {
             var c = t.GetComponent<T>();
             if (c == null)

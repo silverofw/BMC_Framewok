@@ -102,6 +102,7 @@ namespace BMC.Core
                     string zipFileName = $"Logs_Archive_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.zip";
                     string zipPath = Path.Combine(logDirectory, zipFileName);
 
+                    using (var zipArchive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
                     {
                         foreach (var logFile in oldLogFiles)
                         {
@@ -166,6 +167,8 @@ namespace BMC.Core
 
             try
             {
+                using (var content = new MultipartFormDataContent())
+                using (var fileStream = File.OpenRead(filePath))
                 {
                     var streamContent = new StreamContent(fileStream);
                     content.Add(streamContent, "file", Path.GetFileName(filePath));
