@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
 using HybridCLR.Settings;
 #else
 using HybridCLR.Editor.Settings;
@@ -52,7 +52,7 @@ namespace BMC.Build.Editor
         /// <summary>產生出來的檔案路徑。HybridCLR 自己是用 $"{Application.dataPath}/{設定}" 組的。</summary>
         public static string GeneratedFilePath()
         {
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
             var settings = HybridCLRSettings.instance;
 #else
             var settings = HybridCLRSettings.Instance;

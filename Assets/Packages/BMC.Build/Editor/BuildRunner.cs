@@ -1,5 +1,5 @@
 using System;
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
 using HybridCLR.Commands;
 #else
 using HybridCLR.Editor.Commands;

@@ -1,4 +1,4 @@
-﻿#if UNITY_6000_7_OR_NEWER
+﻿#if HYBRIDCLR_9_OR_NEWER
 using HybridCLR;
 using HybridCLR.Commands;
 using HybridCLR.Settings;
@@ -469,7 +469,7 @@ namespace BMC.Build.Editor
         /// </summary>
         private static IEnumerable<string> GetHotUpdateAssemblies()
         {
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
             var settings = HybridCLRSettings.instance;
 #else
             var settings = HybridCLRSettings.Instance;

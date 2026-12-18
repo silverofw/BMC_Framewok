@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
 using HybridCLR;
 #else
 using HybridCLR.Editor;
@@ -296,7 +296,7 @@ namespace BMC.Build.Editor
             try
             {
                 BaselineArtifacts.PrepareCheckDir(baselineDir, CheckDir);
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
                 var checker = new HybridCLR.HotUpdate.MissingMetadataChecker(
                     CheckDir, SettingsUtil.HotUpdateAssemblyNamesIncludePreserved);
 #else

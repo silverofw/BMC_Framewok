@@ -6,7 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-#if UNITY_6000_7_OR_NEWER
+#if HYBRIDCLR_9_OR_NEWER
 using HybridCLR;
 using HybridCLR.Utils;
 #else
