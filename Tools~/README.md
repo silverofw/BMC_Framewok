@@ -11,7 +11,16 @@
 | `BMC_FRAMEWORK` | 本框架庫根；遊戲端轉呼叫腳本用來找這裡 |
 | `BMC_WIKI` | `wiki_lint.py` 的 wiki 目錄 |
 | `BMC_WIKI_DEPTS_JSON` | 可選；部門清單 JSON（見 `wiki_depts.json`） |
+| `BMC_WIKI_WE` | 可選；`wiki_refcheck.py` CLI 用的遊戲 `WebEditor~` |
 | `ASEPRITE` | 可選；`png2ase.py` 的 Aseprite.exe |
+
+## Wiki 頁面引擎（wx-t743）
+
+| 檔 | 用途 |
+| --- | --- |
+| `wiki_engine.py` | md 索引、`page`／`block`／`refcheck` 殼層；遊戲注入 generators／check_ref／wiring |
+| `wiki_refcheck.py` | 全站產生區塊／引用檢查引擎；遊戲 wrapper 提供 `data_keys` |
+| `wiki.html` | 瀏覽器頁面引擎（CSS／md 渲染／API 客戶端）；部門與參考庫由遊戲 `/wiki_site.js` 注入 |
 
 ## 遊戲端
 
@@ -24,3 +33,7 @@
 需要專案專用的出版設定時，傳 `-BuildSettingsPath` 的 JSON。依動作 `publish`、`steam`、`demo` 提供 `profile`、`method`、`arguments`、`output`、`requireCompletion`。未設定的欄位沿用框架預設。`output` 相對專案根，支援 `{version}`，設定時會檢查本輪的 exe 或 GameAssembly.dll。
 
 The default Demo action targets BMC.Build 1.11.0: Generate, then CI.BuildAll with -bmcOffline -bmcRequiredDefine BMC_DEMO.
+
+## Local editor HTTP
+
+Use editor_http.Router to register exact routes, prefix routes, static files, redirects, and browser bridge callbacks. Subclass EditorHandler with the configured router. Each consumer owns its URL table, input validation and storage policies.
