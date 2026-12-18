@@ -1,0 +1,10 @@
+{
+  "name": "com.bmc.steam",
+  "version": "1.0.0",
+  "displayName": "BMC Steam",
+  "description": "Steam lifecycle, player, language, storefront and entitlements.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.rlabrecque.steamworks.net": "2025.163.0"
+  }
+}
