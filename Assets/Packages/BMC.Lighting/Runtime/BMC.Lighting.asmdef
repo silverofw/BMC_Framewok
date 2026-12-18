@@ -1,0 +1,7 @@
+{
+  "name": "BMC.Lighting",
+  "rootNamespace": "BMC.Lighting",
+  "references": [],
+  "autoReferenced": false,
+  "noEngineReferences": false
+}
