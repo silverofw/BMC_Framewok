@@ -1,0 +1,19 @@
+{
+  "name": "com.bmc.pixelcamera",
+  "version": "1.0.0",
+  "displayName": "BMC Pixel Camera",
+  "description": "Integer pixel scale for world cameras, sharing the UI baseline grid.",
+  "unity": "6000.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/silverofw/BMC_Framewok.git"
+  },
+  "dependencies": {
+    "com.bmc.core": "1.0.0"
+  },
+  "author": {
+    "name": "BMC Studio",
+    "url": "https://github.com/silverofw"
+  },
+  "keywords": ["bmc", "camera", "pixel"]
+}

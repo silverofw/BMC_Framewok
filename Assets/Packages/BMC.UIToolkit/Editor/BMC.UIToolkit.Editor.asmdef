@@ -1,0 +1,18 @@
+{
+    "name": "BMC.UIToolkit.Editor",
+    "rootNamespace": "BMC.UIToolkit.Editor",
+    "references": [
+        "BMC.UIToolkit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

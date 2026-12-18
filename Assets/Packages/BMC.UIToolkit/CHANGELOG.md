@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-18
+
+### Added
+- wx-t736：`UitRootBootstrap`／`UitPixelScale`／`UiLayers`／`UITInputLock`（遮罩改回呼）／Editor `CreateUitPanelSettings`。基準格用 `BMC.Core.PixelGrid`。
+
 ## 1.6.1
 
 - 合併 wx-t732 量測點（原 1.5.1，見下）到 1.6.0 之上。

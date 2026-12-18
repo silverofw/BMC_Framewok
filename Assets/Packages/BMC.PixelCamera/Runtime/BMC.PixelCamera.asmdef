@@ -1,0 +1,16 @@
+{
+    "name": "BMC.PixelCamera",
+    "rootNamespace": "BMC.PixelCamera",
+    "references": [
+        "BMC.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
