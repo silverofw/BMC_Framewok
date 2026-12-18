@@ -23,6 +23,9 @@ namespace BMC.Build.Editor
     /// </summary>
     public static class BuildRunner
     {
+        /// <summary>Prepares shared assets before the first resource package is built.</summary>
+        public static event Action BeforeBuildPackages;
+
         // =========================================================
         // 選單
         // =========================================================
@@ -246,6 +249,7 @@ namespace BMC.Build.Editor
         /// </summary>
         private static bool BuildPackages(BuildProfile profile, BuildTarget target)
         {
+            BeforeBuildPackages?.Invoke();
             bool first = true;
             foreach (var entry in profile.packages)
             {
