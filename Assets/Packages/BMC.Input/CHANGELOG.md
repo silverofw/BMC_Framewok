@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0]
+
+### Added
+- `InputRemap`：實體↔邏輯鍵交換表；存檔字串由 `LoadRaw`／`PersistRaw` 注入。
+- `KeyGlyph`：KEYS 圖集切片名、Xbox／PS 鍵圖與鍵名、IconMode 存檔；`LoadMode`／`PersistMode`／`Localize`／`Slash` 由消費端注入。
+
 ## [1.2.0]
 
 ### Added

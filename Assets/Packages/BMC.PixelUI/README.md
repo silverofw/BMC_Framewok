@@ -6,6 +6,10 @@ Create the atlas with the consumer's sprite loader and complete each request on 
 
 FrameSkin applies classes without reading game settings. TutorialImage creates and sizes the image; the consumer supplies loading, localization and input. The Editor assembly provides PixelTextureImport.ConfigureFrame and ConfigureIcon; asset paths and menu commands belong to the consuming project.
 
+## 1.1 panels and hints
+
+SettingListPanel, KeyHint, QtyPicker and JoypadHintShell need BMC.Input 1.3.0. Wire localize, frame bind, icon apply, save keys and action-description callbacks from the consumer before first use. KeyboardPanel / named settings pages that open with UniTask stay in the game assembly; they subclass SettingListPanel when shared.
+
 ## Generators
 
 All Python entry points support --help. The glyph and key generators use Pillow. Aseprite is required for glyph and frame export; key export can also fall back to Pillow.

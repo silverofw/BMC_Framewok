@@ -2,7 +2,8 @@
   "name": "BMC.PixelUI",
   "rootNamespace": "BMC.PixelUI",
   "references": [
-    "BMC.UIToolkit"
+    "BMC.UIToolkit",
+    "BMC.Input"
   ],
   "autoReferenced": false
 }
