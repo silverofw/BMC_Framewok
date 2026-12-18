@@ -3,6 +3,11 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.5.1] - 2026-12-18
+
+### Added
+- wx-t732：面板開／關／換頁 ProfilerMarker（`BMC.UIToolkit.Open|Close|Switch.<PanelType>`），每個面板型別只配置一次名稱。
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

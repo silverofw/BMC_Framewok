@@ -508,39 +508,50 @@ namespace BMC.UIToolkit
         ///
         /// 場景層的面板沒有初始化時 Root 會是 null，所以要防呆。
         /// </summary>
-        public void BringToFront(UIPanel panel) => panel?.Root?.BringToFront();
+        public void BringToFront(UIPanel panel)
+        {
+            if (panel == null) return;
+            using (UITProfiler.Switch(panel.GetType()).Auto())
+                panel.Root?.BringToFront();
+        }
 
         private T CreatePanel<T>(VisualTreeAsset asset, UILayer layer) where T : UIPanel, new()
         {
-            var container = GetLayer(layer);
-            if (container == null)
-                return null;
+            using (UITProfiler.Open(typeof(T)).Auto())
+            {
+                var container = GetLayer(layer);
+                if (container == null)
+                    return null;
 
-            var root = asset.CloneTree();
+                var root = asset.CloneTree();
 
-            // VisualElement 不是 GameObject，不會出現在 Hierarchy，只能靠
-            // Window > UI Toolkit > Debugger 檢視。預設 TemplateContainer 沒有名稱，
-            // 在偵錯器裡是一片無名節點，因此明確命名成面板類別名稱。
-            root.name = typeof(T).Name;
+                // VisualElement 不是 GameObject，不會出現在 Hierarchy，只能靠
+                // Window > UI Toolkit > Debugger 檢視。預設 TemplateContainer 沒有名稱，
+                // 在偵錯器裡是一片無名節點，因此明確命名成面板類別名稱。
+                root.name = typeof(T).Name;
 
-            // CloneTree() 回傳的 TemplateContainer 預設不佔滿版面：若唯一子元素是 position:absolute
-            // （例如遮罩型面板），TemplateContainer 會因為子元素不參與版面而縮成 0 大小。
-            // 一律撐滿所在層級容器，讓面板內部自行決定要滿版還是置中顯示。
-            root.StretchToParentSize();
-            container.Add(root);
+                // CloneTree() 回傳的 TemplateContainer 預設不佔滿版面：若唯一子元素是 position:absolute
+                // （例如遮罩型面板），TemplateContainer 會因為子元素不參與版面而縮成 0 大小。
+                // 一律撐滿所在層級容器，讓面板內部自行決定要滿版還是置中顯示。
+                root.StretchToParentSize();
+                container.Add(root);
 
-            var panel = new T();
-            panels.Add(panel);
-            panel.InternalInit(root, layer);
-            return panel;
+                var panel = new T();
+                panels.Add(panel);
+                panel.InternalInit(root, layer);
+                return panel;
+            }
         }
 
         public void ClosePanel(UIPanel panel)
         {
             if (panel == null)
                 return;
-            panels.Remove(panel);
-            panel.InternalClose();
+            using (UITProfiler.Close(panel.GetType()).Auto())
+            {
+                panels.Remove(panel);
+                panel.InternalClose();
+            }
         }
 
         public void RemovePanel(UIPanel panel)
