@@ -16,6 +16,9 @@
         只出資源包與 CDN 資料夾，不出母包（等同選單 2b）。
         新資產要在遊戲裡載得到，除了 import 還要這一步。
 
+    powershell -File "Tools~\unity.ps1" audit [輸出資料夾]
+        批次 Project Auditor，輸出 .projectauditor、JSON 和 Markdown。
+
     powershell -File "Tools~\unity.ps1" publish
         完整出版：先 CI.Generate，等它結束，再 CI.BuildAll（帶 -bmcFullVersion）。
 
@@ -67,7 +70,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('import', 'method', 'bundles', 'patch', 'publish', 'demo', 'steam',
+    [ValidateSet('import', 'method', 'bundles', 'patch', 'publish', 'demo', 'steam', 'audit',
                  'status', 'play', 'stop', 'log', 'shot', 'cmd')]
     [string]$Action,
 
@@ -80,6 +83,7 @@ param(
     # 框架版：專案路徑／log 目錄由呼叫端或環境變數給（不寫死 Game001）
     [string]$ProjectPath = $env:BMC_PROJECT,
     [string]$LogDirPath = $env:BMC_LOG_DIR,
+    [string]$BuildSettingsPath,
 
     # cmd / log 會把後面沒認得的參數原封不動轉給 unity CLI
     [Parameter(ValueFromRemainingArguments = $true)]
@@ -152,6 +156,8 @@ if ($Action -in @('status', 'play', 'stop', 'log', 'shot', 'cmd')) {
             }
 
             $out = Invoke-Cli (@('command', 'console', 'get', '--result-only') + $pass) | Out-String
+            $code = $LASTEXITCODE
+            if ($code -ne 0) { Write-Output $out; exit $code }
             if ($raw) { Write-Output $out; exit 0 }
             # PowerShell 會把 JSON 空陣列 [] 轉成 $null，要用屬性存在與否判斷，再用 @() 包成陣列。
             try {
@@ -247,15 +253,15 @@ function Invoke-Unity([string]$tag, [string[]]$extra) {
     $argv = @('-batchmode', '-quit', '-nographics', '-projectPath', $Project, '-logFile', $log) + $extra
     # Start-Process 會把 ArgumentList 字串直接用空白串接，含空白的路徑（如 Build Profiles/Demo.asset）須加雙引號
     $quoted = $argv | ForEach-Object { if ($_ -match '\s' -and $_ -notmatch '^".*"$') { '"' + $_ + '"' } else { $_ } }
-    Write-Output "  Unity $version  $tag ..."
-    $p = Start-Process $Unity -ArgumentList $quoted -PassThru
+    Write-Host "  Unity $version  $tag ..."
+    $p = Start-Process $Unity -ArgumentList $quoted -PassThru -WindowStyle Hidden
     $deadline = (Get-Date).AddSeconds($Wait)
 
     # 等到「所有」Unity.exe 都不見了，不是只等 $p —— 見上面第 2 點
     do {
         Start-Sleep -Seconds 5
         if ((Get-Date) -gt $deadline) {
-            Write-Output "  逾時（$Wait 秒）。log: $log"
+            Write-Host "  逾時（$Wait 秒）。log: $log"
             return @{ ok = $false; log = $log; code = -1 }
         }
     } while (Test-UnityRunning)
@@ -286,11 +292,11 @@ function Test-Log([string]$log) {
 function Show-Result($run, [string]$name) {
     $v = Test-Log $run.log
     if ($v.ok) {
-        Write-Output "  [OK] $name 完成（exit $($run.code)）  log: $(Split-Path -Leaf $run.log)"
+        Write-Host "  [OK] $name 完成（exit $($run.code)）  log: $(Split-Path -Leaf $run.log)"
     } else {
-        Write-Output "  [失敗] $name 失敗：$($v.why)（exit $($run.code) —— 這個數字不可信，看 log）"
-        if ($v.detail -and -not $Quiet) { $v.detail | ForEach-Object { Write-Output "      $_" } }
-        Write-Output "  log: $($run.log)"
+        Write-Host "  [失敗] $name 失敗：$($v.why)（exit $($run.code) —— 這個數字不可信，看 log）"
+        if ($v.detail -and -not $Quiet) { $v.detail | ForEach-Object { Write-Host "      $_" } }
+        Write-Host "  log: $($run.log)"
     }
     $v.ok
 }
@@ -320,67 +326,73 @@ switch ($Action) {
         if (-not $r.ok) { exit 1 }
         if (Show-Result $r 'CI.BuildCodePatch') { exit 0 } else { exit 1 }
     }
-    'publish' {
-        # 兩趟不能合併：Generate 產出的 AOTGenericReferences.cs 必須被 Unity
-        # 重新編譯之後才算數，而那個編譯不會在同一次 executeMethod 之內完成。
-        $r1 = Invoke-Unity 'publish-gen' @('-executeMethod', 'BMC.Build.Editor.CI.Generate')
-        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate')) { exit 1 }
-        $r2 = Invoke-Unity 'publish-all' @('-executeMethod', 'BMC.Build.Editor.CI.BuildAll', '-bmcFullVersion')
-        if (-not $r2.ok) { exit 1 }
-        if (Show-Result $r2 'CI.BuildAll') { exit 0 } else { exit 1 }
-    }
-    'steam' {
-        # publish 的 Steam 版：只差兩趟都帶 -activeBuildProfile 與 -bmcActiveBuildProfile 指到 Steam。
-        # 資源照常走 CDN，母包跟開發版共用同一個版號與 CDN 資料夾（同一輪產出，見 build-publish-flow）。
-        $profile = 'Assets/Settings/Build Profiles/Steam.asset'
-        if (-not (Test-Path (Join-Path $Project $profile))) {
-            Write-Output "找不到 Unity Build Profile：$profile（用 File > Build Profiles 建一個叫 Steam 的，掛上 BMC_STEAM）"
-            exit 2
+    'audit' {
+        $outDir = if ($Method) {
+            if ([IO.Path]::IsPathRooted($Method)) { $Method } else { Join-Path $Project $Method }
+        } else { Join-Path $LogDir ("audit-{0}" -f (Get-Date -Format 'MMdd-HHmmss')) }
+        $r = Invoke-Unity 'audit' (@('-executeMethod', 'BMC.Build.Editor.CI.RunAudit', '-bmcAuditOut', $outDir) + $Rest)
+        if (-not $r.ok -or -not (Show-Result $r 'CI.RunAudit')) { exit 1 }
+        foreach ($name in @('audit_report.json', 'audit_report.md')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $outDir $name))) {
+                Write-Output "  [失敗] 找不到報告檔 ${name}。log: $($r.log)"
+                exit 1
+            }
         }
-        $r1 = Invoke-Unity 'steam-gen' @('-activeBuildProfile', $profile, '-bmcActiveBuildProfile', $profile, '-executeMethod', 'BMC.Build.Editor.CI.Generate')
-        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate (Steam)')) { exit 1 }
-        $r2 = Invoke-Unity 'steam-all' @('-activeBuildProfile', $profile, '-bmcActiveBuildProfile', $profile, '-executeMethod', 'BMC.Build.Editor.CI.BuildAll', '-bmcFullVersion')
-        if (-not $r2.ok -or -not (Show-Result $r2 'CI.BuildAll (Steam)')) { exit 1 }
-        $text = Get-Content $r2.log -Raw -Encoding UTF8
-        if ($text -notmatch '\[BuildRunner\] 全部完成') {
-            Write-Output "  [失敗] log 裡沒有「[BuildRunner] 全部完成」。log: $($r2.log)"
-            exit 1
-        }
-        Write-Output "  Steam 母包在 Builds\StandaloneWindows64\Steam\ 底下；CDN 資料夾已整理好，上傳走選單 3（或 -bmcDeploy）。"
+        Write-Output "  Project Auditor：$outDir"
         exit 0
     }
-    'demo' {
-        # 跟 publish 一樣兩趟，差別只有：兩趟都帶 -activeBuildProfile 指到 Demo（編譯符號 BMC_DEMO、
-        # 母包落在 Builds\<平台>\Demo\），第二趟換成專案自己的 DemoBuild.CI_BuildAll（離線包、不碰 CDN）。
-        # 第一趟也要帶 profile：AOT 清單是照那一趟的編譯符號產的，用開發版的清單打試玩版會對不上。
-        $profile = 'Assets/Settings/Build Profiles/Demo.asset'
-        if (-not (Test-Path (Join-Path $Project $profile))) {
-            Write-Output "找不到 Unity Build Profile：$profile（用 File > Build Profiles 建一個叫 Demo 的，掛上 BMC_DEMO）"
-            exit 2
+    { $_ -in @('publish', 'steam', 'demo') } {
+        $profileDirectory = 'Assets/Settings/Build Profiles'
+        $publish = @{
+            publish = @{ method = 'BMC.Build.Editor.CI.BuildAll'; arguments = @('-bmcFullVersion') }
+            steam = @{ profile = "$profileDirectory/Steam.asset"; method = 'BMC.Build.Editor.CI.BuildAll'; arguments = @('-bmcFullVersion'); requireCompletion = $true }
+            demo = @{ profile = "$profileDirectory/Demo.asset"; method = 'DemoBuild.CI_BuildAll'; output = 'Builds/StandaloneWindows64/Demo/v{version}'; requireCompletion = $true }
+        }
+        $selected = $publish[$Action]
+        if ($BuildSettingsPath) {
+            $settings = Get-Content -LiteralPath $BuildSettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $override = $settings.PSObject.Properties[$Action]
+            if ($override) {
+                foreach ($property in $override.Value.PSObject.Properties) {
+                    $selected[$property.Name] = $property.Value
+                }
+            }
+        }
+
+        $profile = $selected.profile
+        $profileArgs = @()
+        if ($profile) {
+            if (-not (Test-Path -LiteralPath (Join-Path $Project $profile))) {
+                Write-Output "找不到 Unity Build Profile：$profile"
+                exit 2
+            }
+            $profileArgs = @('-activeBuildProfile', $profile, '-bmcActiveBuildProfile', $profile)
         }
         $started = Get-Date
-        $r1 = Invoke-Unity 'demo-gen' @('-activeBuildProfile', $profile, '-executeMethod', 'BMC.Build.Editor.CI.Generate')
-        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate (Demo)')) { exit 1 }
-        $r2 = Invoke-Unity 'demo-all' @('-activeBuildProfile', $profile, '-executeMethod', 'DemoBuild.CI_BuildAll')
-        if (-not $r2.ok -or -not (Show-Result $r2 'DemoBuild.CI_BuildAll')) { exit 1 }
+        $r1 = Invoke-Unity "$Action-gen" ($profileArgs + @('-executeMethod', 'BMC.Build.Editor.CI.Generate'))
+        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate')) { exit 1 }
+        $buildArgs = $profileArgs + @('-executeMethod', $selected.method) + @($selected.arguments | Where-Object { $_ })
+        $r2 = Invoke-Unity "$Action-all" $buildArgs
+        if (-not $r2.ok -or -not (Show-Result $r2 $selected.method)) { exit 1 }
 
-        # 成敗看產出物：log 要有「全部完成」，而且 Demo 資料夾底下要有這一趟新寫出來的 exe
-        $text = Get-Content $r2.log -Raw -Encoding UTF8
-        if ($text -notmatch '\[BuildRunner\] 全部完成') {
-            Write-Output "  [失敗] log 裡沒有「[BuildRunner] 全部完成」。log: $($r2.log)"
+        if ($selected.requireCompletion -and ((Get-Content -LiteralPath $r2.log -Raw -Encoding UTF8) -notmatch '\[BuildRunner\] 全部完成')) {
+            Write-Output "  [失敗] log 沒有完整建置回報。log: $($r2.log)"
             exit 1
         }
-        $settings = Get-Content (Join-Path $Project 'ProjectSettings/ProjectSettings.asset') -Raw
-        $ver = ([regex]::Match($settings, 'bundleVersion:\s*(\S+)')).Groups[1].Value
-        $outDir = Join-Path $Project "Builds/StandaloneWindows64/Demo/v$ver"
-        $exe = Get-ChildItem $outDir -Filter *.exe -ErrorAction SilentlyContinue |
-               Where-Object { $_.LastWriteTime -gt $started } | Select-Object -First 1
-        if (-not $exe) {
-            Write-Output "  [失敗] $outDir 底下沒有這一趟新產出的 exe。log: $($r2.log)"
-            exit 1
+        if ($selected.output) {
+            $projectSettings = Get-Content -LiteralPath (Join-Path $Project 'ProjectSettings/ProjectSettings.asset') -Raw
+            $bundleVersion = ([regex]::Match($projectSettings, 'bundleVersion:\s*(\S+)')).Groups[1].Value
+            if (-not $bundleVersion) { Write-Output '找不到 bundleVersion'; exit 1 }
+            $outDir = Join-Path $Project $selected.output.Replace('{version}', $bundleVersion)
+            $fresh = Get-ChildItem -LiteralPath $outDir -File -Recurse -Depth 1 -ErrorAction SilentlyContinue |
+                Where-Object { ($_.Extension -eq '.exe' -or $_.Name -eq 'GameAssembly.dll') -and $_.LastWriteTime -ge $started } |
+                Select-Object -First 1
+            if (-not $fresh) {
+                Write-Output "  [失敗] $outDir 沒有本次產出的 exe 或 GameAssembly.dll。log: $($r2.log)"
+                exit 1
+            }
+            Write-Output "  母包：$outDir"
         }
-        Write-Output "  試玩版母包：$($exe.FullName)"
-        Write-Output "  （資源已整套包在 StreamingAssets，整個 v$ver 資料夾就是要交出去的東西；不需要也不要上傳 CDN）"
         exit 0
     }
 }
