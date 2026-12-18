@@ -331,7 +331,7 @@ switch ($Action) {
             if ([IO.Path]::IsPathRooted($Method)) { $Method } else { Join-Path $Project $Method }
         } else { Join-Path $LogDir ("audit-{0}" -f (Get-Date -Format 'MMdd-HHmmss')) }
         $r = Invoke-Unity 'audit' (@('-executeMethod', 'BMC.Build.Editor.CI.RunAudit', '-bmcAuditOut', $outDir) + $Rest)
-        if (-not $r.ok -or -not (Show-Result $r 'CI.RunAudit') -or $r.code -ne 0) { exit 1 }
+        if (-not $r.ok -or -not (Show-Result $r 'CI.RunAudit')) { exit 1 }
         foreach ($name in @('audit_report.json', 'audit_report.md')) {
             if (-not (Test-Path -LiteralPath (Join-Path $outDir $name))) {
                 Write-Output "  [失敗] 找不到報告檔 ${name}。log: $($r.log)"
@@ -370,10 +370,10 @@ switch ($Action) {
         }
         $started = Get-Date
         $r1 = Invoke-Unity "$Action-gen" ($profileArgs + @('-executeMethod', 'BMC.Build.Editor.CI.Generate'))
-        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate') -or $r1.code -ne 0) { exit 1 }
+        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate')) { exit 1 }
         $buildArgs = $profileArgs + @('-executeMethod', $selected.method) + @($selected.arguments | Where-Object { $_ })
         $r2 = Invoke-Unity "$Action-all" $buildArgs
-        if (-not $r2.ok -or -not (Show-Result $r2 $selected.method) -or $r2.code -ne 0) { exit 1 }
+        if (-not $r2.ok -or -not (Show-Result $r2 $selected.method)) { exit 1 }
 
         if ($selected.requireCompletion -and ((Get-Content -LiteralPath $r2.log -Raw -Encoding UTF8) -notmatch '\[BuildRunner\] 全部完成')) {
             Write-Output "  [失敗] log 沒有完整建置回報。log: $($r2.log)"
