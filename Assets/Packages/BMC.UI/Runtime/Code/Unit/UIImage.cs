@@ -47,17 +47,17 @@ namespace BMC.UI
         private void OnLanguageChanged(SystemLanguage language) => Local();
 
         // 改為大寫開頭的 public 方法，方便 Editor 腳本呼叫
-        public void Local()
+        public void Local() => Local(LocalMgr.Instance.CrtLang);
+
+        public void Local(SystemLanguage language)
         {
             if (image == null) image = GetComponent<Image>();
             if (image == null) return;
 
-            SystemLanguage crtLang = LocalMgr.Instance.CrtLang;
-
             // 尋找符合當前語言的圖片並替換
             foreach (var item in localizedSprites)
             {
-                if (item.language == crtLang)
+                if (item.language == language)
                 {
                     if (item.sprite != null)
                     {
