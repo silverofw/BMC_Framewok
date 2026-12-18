@@ -1,0 +1,20 @@
+{
+    "name": "BMC.Build.TestRunner.Editor",
+    "rootNamespace": "BMC.Build.Editor",
+    "references": [
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "defineConstraints": [
+        "BMC_BUILD_TEST_FRAMEWORK"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.test-framework",
+            "expression": "1.1.0",
+            "define": "BMC_BUILD_TEST_FRAMEWORK"
+        }
+    ]
+}

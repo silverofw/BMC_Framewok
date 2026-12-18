@@ -145,6 +145,37 @@ namespace BMC.Build.Editor
             Debug.Log("[BuildRunner] HybridCLR GenerateAll 完成。");
         }
 
+        /// <summary>Builds with all resource packages embedded and CDN steps disabled.</summary>
+        public static bool BuildOffline(BuildProfile profile, bool fastMode, bool buildPlayer, bool fullVersion = false)
+        {
+            if (profile == null)
+                return false;
+
+            var offline = UnityEngine.Object.Instantiate(profile);
+            try
+            {
+                if (offline.packages == null || offline.packages.Count == 0)
+                {
+                    Debug.LogError("[BuildRunner] 離線出版需要至少一個資源包。");
+                    return false;
+                }
+                offline.cdnRoot = string.Empty;
+                offline.cdnProjectName = string.Empty;
+                foreach (var entry in offline.packages)
+                {
+                    entry.bundledCopyOption = EBundledCopyOption.ClearAndCopyAll;
+                    entry.bundledCopyParams = string.Empty;
+                    entry.syncToCdn = false;
+                }
+
+                return BuildWithProfile(offline, fastMode, buildPlayer, fullVersion);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(offline);
+            }
+        }
+
         /// <summary>
         /// 第 2 趟：編熱更 DLL -> 複製到資源目錄 -> 打資源包 -> 同步 CDN 資料夾 -> 出母包。
         /// 任何一步失敗就中止並回傳 false。
@@ -154,6 +185,13 @@ namespace BMC.Build.Editor
         /// 「FullOnly」命名慣例的分組時，這個參數完全不影響任何行為，可以放心一直傳 false。
         /// </param>
         public static bool BuildAll(BuildProfile profile, bool fastMode, bool buildPlayer, bool fullVersion = false)
+        {
+            return profile != null && profile.offlineBuild
+                ? BuildOffline(profile, fastMode, buildPlayer, fullVersion)
+                : BuildWithProfile(profile, fastMode, buildPlayer, fullVersion);
+        }
+
+        private static bool BuildWithProfile(BuildProfile profile, bool fastMode, bool buildPlayer, bool fullVersion)
         {
             if (profile == null)
             {
@@ -220,6 +258,11 @@ namespace BMC.Build.Editor
             if (profile == null)
             {
                 Debug.LogError("[BuildRunner] 沒有 profile。");
+                return false;
+            }
+            if (profile.offlineBuild)
+            {
+                Debug.LogError("[BuildRunner] 離線母包的資源內建，請重新建置母包以更新。");
                 return false;
             }
 

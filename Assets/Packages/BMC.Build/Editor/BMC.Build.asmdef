@@ -2,6 +2,7 @@
     "name": "BMC.Build",
     "rootNamespace": "",
     "references": [
+        "BMC.Build.Runtime",
         "YooAsset",
         "YooAsset.Editor",
         "HybridCLR.Runtime",

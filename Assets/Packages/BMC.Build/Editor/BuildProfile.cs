@@ -65,6 +65,9 @@ namespace BMC.Build.Editor
         [Tooltip("相對於專案根目錄。實際輸出是 <這裡>/<平台>/<BuildProfile 名>/v<版本號>/")]
         public string buildOutputRoot = "Builds";
 
+        [Tooltip("離線母包：所有已設定的資源包會內建，並停用 CDN 整理與部署。")]
+        public bool offlineBuild;
+
         // =========================================================
         // CDN
         // =========================================================

@@ -18,6 +18,8 @@ namespace BMC.Build.Editor
     /// 支援的參數(接在 Unity 命令列後面)：
     ///   -bmcProfile &lt;資產路徑&gt;   指定要用哪一份 BuildProfile(專案有多份時)
     ///   -bmcNoPlayer             只出資源與 CDN 資料夾，不出母包
+    ///   -bmcOffline              資源全部內建，停用 CDN 整理與部署
+    ///   -bmcRequiredDefine       要求啟用的 Unity Build Profile 包含指定符號
     ///   -bmcFullGenerate         BuildAll 時連 AOT 一起重生(等同不分兩趟，通常不需要)
     ///   -bmcFullVersion          這趟是完全版建置——BuildRunner 會把消費端專案標記為
     ///                            「完全版限定」的收集群組切成啟用再打包(見 BuildRunner.BuildAll)。
@@ -51,14 +53,23 @@ namespace BMC.Build.Editor
                 var profile = ResolveProfile();
                 if (profile == null) return false;
 
-                bool ok = BuildRunner.BuildAll(
-                    profile,
-                    fastMode: !HasFlag("-bmcFullGenerate"),
-                    buildPlayer: !HasFlag("-bmcNoPlayer"),
-                    fullVersion: HasFlag("-bmcFullVersion"));
+                string requiredDefine = GetArg("-bmcRequiredDefine");
+                if (!string.IsNullOrEmpty(requiredDefine) &&
+                    !global::BMC.Build.PlayerBuildFlags.IsEnabled(requiredDefine, false))
+                {
+                    Debug.LogError($"[CI] Active Build Profile 缺少編譯符號 {requiredDefine}。");
+                    return false;
+                }
+
+                bool offline = profile.offlineBuild || HasFlag("-bmcOffline");
+                bool fast = !HasFlag("-bmcFullGenerate");
+                bool player = !HasFlag("-bmcNoPlayer");
+                bool full = HasFlag("-bmcFullVersion");
+                bool ok = offline ? BuildRunner.BuildOffline(profile, fast, player, full)
+                    : BuildRunner.BuildAll(profile, fast, player, full);
 
                 // 上傳要明確指定，理由見 BuildRunner.MenuDeployCdn（deployment 配額）
-                if (ok && HasFlag("-bmcDeploy")) CdnSync.Deploy(profile);
+                if (ok && !offline && HasFlag("-bmcDeploy")) CdnSync.Deploy(profile);
                 return ok;
             });
         }

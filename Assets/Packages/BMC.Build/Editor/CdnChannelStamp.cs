@@ -20,7 +20,7 @@ namespace BMC.Build.Editor
     /// </summary>
     public static class CdnChannelStamp
     {
-        public const string ResourceName = "BMCCdnChannel";
+        public const string ResourceName = global::BMC.Build.UpdateCdnPath.ChannelResource;
 
         const string Folder = "Assets/BMC.Generated";
         static string FilePath => Folder + "/Resources/" + ResourceName + ".txt";
