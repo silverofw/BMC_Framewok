@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>去背工具</title>
+<style>
+  :root { --bg:#1d1d22; --panel:#26262d; --line:#3a3a44; --fg:#e8e6e1; --dim:#9a98a0; --acc:#e0a040; --del:#e0566a; --add:#4cc38a; --pro:#4aa3ff; --ai:#b48cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, "Microsoft JhengHei", sans-serif; overflow:hidden; }
+  header { background:var(--panel); border-bottom:1px solid var(--line); padding:8px 12px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header h1 { font-size:15px; margin:0 6px 0 0; }
+  .grp { display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+  .grp > span.t { color:var(--dim); font-size:12px; margin-right:2px; }
+  .grp.ai { border:1px solid var(--ai); border-radius:6px; padding:2px 6px; }
+  .grp.ai > span.t { color:var(--ai); }
+  button, select { background:#33333c; color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:4px 9px; font:inherit; cursor:pointer; }
+  button:hover { border-color:#666; }
+  button.on { outline:2px solid var(--acc); background:#40362a; }
+  button.del.on { outline-color:var(--del); } button.add.on { outline-color:var(--add); } button.pro.on { outline-color:var(--pro); }
+  button:disabled { opacity:.45; cursor:default; }
+  .badge { font-size:10px; font-weight:bold; color:#1d1d22; background:var(--ai); border-radius:3px; padding:0 3px; margin-right:3px; vertical-align:1px; }
+  select { max-width:340px; }
+  kbd { font-size:11px; color:var(--dim); margin-left:3px; }
+  #status { padding:6px 12px; color:var(--dim); border-bottom:1px solid var(--line); min-height:32px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #status b { color:var(--fg); }
+  #status .warn { color:var(--del); } #status .ok { color:var(--add); }
+  #msg { flex:1; min-width:200px; }
+  #pend { display:none; gap:4px; }
+  #pend.show { display:flex; }
+  #wait { display:none; color:var(--ai); font-weight:bold; }
+  .busy #wait { display:inline; }
+  #wrap { overflow:auto; position:relative; padding:12px; background:#141417; }
+  #wrap.pan, #wrap.pan canvas { cursor:grabbing !important; }
+  #stage { position:relative; margin:0 auto; }        /* 圖比視窗窄時置中 */
+  #stage canvas { image-rendering:pixelated; display:block; }
+  #cv { cursor:crosshair; }
+  #cv.brush { cursor:none; }
+  #ov { pointer-events:none; position:fixed; z-index:3; }
+  .busy #cv { cursor:progress; }
+  #help { font-size:12px; color:var(--dim); padding:4px 12px 8px; }
+  input[type=range] { width:90px; }
+  #zoomv { min-width:44px; text-align:right; }
+</style>
+</head>
+<body>
+<header>
+  <h1>去背工具</h1>
+  <div class="grp"><span class="t">定稿</span><select id="pick"></select><button id="open" title="BiRefNet 出初稿＋SAM 2 讀圖，要等幾秒"><span class="badge">AI</span>開圖</button></div>
+  <div class="grp ai" id="modesAI"><span class="t">AI 點選（每點要等）</span>
+    <button data-m="del" class="del">刪這塊<kbd>D</kbd></button>
+    <button data-m="add" class="add">補回這塊<kbd>A</kbd></button>
+    <button data-m="pro" class="pro" title="不用等；刪這塊時 SAM 2 會避開">這是角色<kbd>P</kbd></button>
+  </div>
+  <div class="grp" id="modes"><span class="t">即時</span>
+    <button data-m="wand" class="del">魔術棒刪<kbd>W</kbd></button>
+    <span class="t">色差</span><input id="tol" type="range" min="4" max="120" value="28"><span id="tolv" class="t">28</span>
+    <button data-m="erase" class="del">筆刷擦<kbd>E</kbd></button>
+    <button data-m="paint" class="add">筆刷補<kbd>B</kbd></button>
+    <span class="t">筆刷</span><input id="brush" type="range" min="1" max="60" value="8"><span id="brushv" class="t">8</span>
+  </div>
+  <div class="grp"><span class="t">驗收規則</span>
+    <button id="snap" title="反覆削掉墨線外白邊、外緣背景碎屑直到 0；外緣混色那 1 px 留著，輸出時改半透明墨色">削白邊</button><button id="check">檢查白邊</button>
+    <button id="undo">復原<kbd>Ctrl+Z</kbd></button><button id="redo">重做<kbd>Ctrl+Y</kbd></button>
+  </div>
+  <div class="grp"><span class="t">顯示</span>
+    <select id="view"><option value="mag">背景塗洋紅</option><option value="chk">棋盤底</option><option value="org">原圖＋輪廓</option></select>
+    <button id="zout">－</button><span id="zoomv" class="t">100%</span><button id="zin">＋</button><button id="fit">符合視窗<kbd>0</kbd></button>
+  </div>
+  <div class="grp"><button id="save">存遮罩</button></div>
+</header>
+<div id="status">
+  <span id="wait"></span><span id="msg">選一張定稿按「開圖」。第一次開會載入模型，約 10～20 秒。</span>
+  <span id="pend"><button id="apply">套用<kbd>Enter</kbd></button><button id="cycle">換候選<kbd>Tab</kbd></button><button id="cancel">取消<kbd>Esc</kbd></button></span>
+</div>
+<div id="help">畫布：滾輪縮放、按住中鍵拖曳。① <b>刪這塊</b>（AI）：左鍵點要刪的道具，會先預覽（青＝會刪），再左鍵加點擴大、右鍵點排除不要的地方、Tab 換大小，Enter 套用；保護點（藍圈）會被當排除點。② <b>魔術棒刪</b>（即時）：滑鼠移上去就預覽，點下刪掉跟游標處顏色相近、墨線圍住的小塊（鬍鬚間、輪廓邊的碎片），範圍不對就調色差。③ <b>筆刷擦／補</b>：貼著輪廓的細線、點不到的地方；[ ] 調大小。④ <b>削白邊</b> → <b>檢查白邊</b>確認 0 再存。存成 <code>{檔名}_mask.png</code>（原本有就備份 <code>_mask_prev.png</code>），之後由 Art Master 驗收。</div>
+<div id="wrap"><div id="stage"><canvas id="cv"></canvas></div></div>
+<canvas id="ov"></canvas><!-- 預覽層只蓋可見範圍（不跟著圖放大，放大 8 倍也不會開出上億像素的畫布） -->
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d', { willReadFrequently: true });
+const ov = $('#ov'), octx = ov.getContext('2d');
+const wrap = $('#wrap'), stage = $('#stage');
+const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 3, 4, 6, 8];
+const WAND_CAP = 30000;
+let items = [], cur = null, W = 0, H = 0, orgData = null, ink = null, mask = null, halo = null, baseImg = null;
+let mode = 'del', zoom = 1, protect = [], undo = [], redo = [], busy = false, dragging = false;
+let pend = null;          // AI 點選預覽：{ pts:[[x,y,1|0]], cands:[Uint8Array], scores:[], k, layer }
+let wandPrev = null;      // 魔術棒預覽：{ x, y, tol, region:Int32Array|null, px, why, layer }
+let hover = null;         // 游標所在的圖像座標
+let pan = null;
+
+// ---------- 狀態列 ----------
+function setStatus(html) { $('#msg').innerHTML = html; }
+let waitTimer = 0;
+function setBusy(b, msg) {
+  busy = b; document.body.classList.toggle('busy', b);
+  clearInterval(waitTimer);
+  if (b) { const t0 = performance.now(), w = $('#wait'); const tick = () => w.textContent = `⏳ ${msg || '計算中'} ${((performance.now() - t0) / 1000).toFixed(1)} 秒`; tick(); waitTimer = setInterval(tick, 100); }
+}
+async function api(cmd, body) {
+  const r = await fetch((window.BMC_NOBG_CONFIG?.apiPrefix || '/api/nobg/') + cmd, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || (cmd + ' 失敗'));
+  return j;
+}
+function urlOf(p) { const i = p.toLowerCase().indexOf('artreference/'); return '/art/f/reference/' + p.slice(i + 'artreference/'.length); }
+function loadImg(src) { return new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ng(new Error('讀不到圖 ' + src)); im.src = src; }); }
+
+// ---------- 遮罩 ⇄ PNG base64（白＝人物） ----------
+async function decodeMask(b64) {
+  const im = await loadImg('data:image/png;base64,' + b64);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H);
+  for (let i = 0; i < m.length; i++) m[i] = d[i * 4] >= 128 ? 1 : 0;
+  return m;
+}
+function encodeMask(m) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), id = x.createImageData(W, H), d = id.data;
+  for (let i = 0; i < m.length; i++) { const v = m[i] ? 255 : 0; d[i*4] = d[i*4+1] = d[i*4+2] = v; d[i*4+3] = 255; }
+  x.putImageData(id, 0, 0);
+  return c.toDataURL('image/png').split(',')[1];
+}
+function count(m) { let n = 0; for (let i = 0; i < m.length; i++) n += m[i]; return n; }
+
+// 一組像素索引 → 小畫布（只涵蓋外框），疊在預覽層上
+function makeLayer(idx, rgba) {
+  if (!idx.length) return null;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (const i of idx) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
+  for (const i of idx) { const p = (((i / W) | 0) - y0) * w + (i % W - x0); d.set(rgba, p * 4); }
+  x.putImageData(id, 0, 0);
+  return { c, x0, y0 };
+}
+
+// ---------- 底圖（遮罩結果） ----------
+function draw(x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1) {
+  if (!mask) return;
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W - 1, x1); y1 = Math.min(H - 1, y1);
+  if (x1 < x0 || y1 < y0) return;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const out = ctx.createImageData(bw, bh), d = out.data, o = orgData, v = $('#view').value;
+  for (let y = y0, q = 0; y <= y1; y++) for (let x = x0; x <= x1; x++, q += 4) {
+    const i = y * W + x, p = i * 4;
+    let r = o[p], g = o[p+1], b = o[p+2];
+    if (!mask[i]) {
+      if (v === 'mag') { r = r * .25 + 191; g = g * .25; b = b * .25 + 191; }
+      else if (v === 'chk') { const c = ((x >> 4) + (y >> 4)) & 1 ? 200 : 150; r = g = b = c; }
+    } else if (v === 'org') {
+      const e = (x > 0 && !mask[i-1]) || (x < W-1 && !mask[i+1]) || (y > 0 && !mask[i-W]) || (y < H-1 && !mask[i+W]);
+      if (e) { r = 255; g = 0; b = 255; }
+    }
+    if (halo && halo[i]) { r = 255; g = 30; b = 30; }
+    d[q] = r; d[q+1] = g; d[q+2] = b; d[q+3] = 255;
+  }
+  ctx.putImageData(out, x0, y0);
+}
+
+// ---------- 預覽層：AI 預覽、魔術棒預覽、保護點、筆刷範圍 ----------
+let ovQueued = false, S = 1;
+function drawOv() { if (!ovQueued) { ovQueued = true; requestAnimationFrame(() => { ovQueued = false; renderOv(); }); } }
+function renderOv() {
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.clearRect(0, 0, ov.width, ov.height);
+  if (!mask) return;
+  // 圖像座標 → 預覽層像素（含 dpr，畫圈與點才不會糊）；線寬等用 1/S 換回螢幕 px
+  const dpr = window.devicePixelRatio || 1, rw = wrap.getBoundingClientRect(), rc = cv.getBoundingClientRect();
+  S = zoom;
+  octx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * (rc.left - rw.left), dpr * (rc.top - rw.top));
+  octx.imageSmoothingEnabled = false;
+  const L = pend ? pend.layer : (mode === 'wand' && wandPrev ? wandPrev.layer : null);
+  if (L) octx.drawImage(L.c, L.x0, L.y0);
+  const lw = 1.5 / S;
+  if (pend) for (const [x, y, l] of pend.pts) {
+    octx.lineWidth = lw * 1.5; octx.strokeStyle = '#000'; mark(x, y, l); octx.lineWidth = lw; octx.strokeStyle = l ? '#ffe14a' : '#4aa3ff'; mark(x, y, l);
+  }
+  octx.lineWidth = lw;
+  for (const [x, y] of protect) { octx.strokeStyle = '#4aa3ff'; octx.beginPath(); octx.arc(x + .5, y + .5, 7, 0, 7); octx.stroke(); octx.fillStyle = '#4aa3ff'; octx.fillRect(x, y, 1, 1); }
+  if (hover && (mode === 'erase' || mode === 'paint')) {
+    const r = +$('#brush').value;
+    octx.beginPath(); octx.arc(hover[0] + .5, hover[1] + .5, r + .5, 0, 7);
+    octx.strokeStyle = '#000'; octx.lineWidth = 3 / S; octx.stroke();
+    octx.strokeStyle = mode === 'paint' ? '#4cc38a' : '#ff7088'; octx.lineWidth = 1.5 / S; octx.stroke();
+    octx.fillStyle = '#fff'; octx.fillRect(hover[0], hover[1], 1, 1);
+  }
+}
+function mark(x, y, l) {
+  const s = 6 / S; x += .5; y += .5; octx.beginPath();
+  if (l) { octx.moveTo(x - s, y); octx.lineTo(x + s, y); octx.moveTo(x, y - s); octx.lineTo(x, y + s); }
+  else { octx.moveTo(x - s, y - s); octx.lineTo(x + s, y + s); octx.moveTo(x + s, y - s); octx.lineTo(x - s, y + s); }
+  octx.stroke();
+}
+
+// ---------- 縮放與拖曳 ----------
+function applyZoom(z, cx, cy) {
+  // (cx, cy)：螢幕座標，縮放時這一點底下的圖像位置不動
+  const r0 = cv.getBoundingClientRect();
+  const ix = cx == null ? null : (cx - r0.left) / zoom, iy = cy == null ? null : (cy - r0.top) / zoom;
+  zoom = z;
+  const w = Math.round(W * zoom), h = Math.round(H * zoom);
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  if (ov.width !== Math.round(wrap.clientWidth * (window.devicePixelRatio || 1)) || ov.height !== Math.round(wrap.clientHeight * (window.devicePixelRatio || 1))) layout();
+  $('#zoomv').textContent = Math.round(zoom * 100) + '%';
+  if (ix != null) {
+    const r1 = cv.getBoundingClientRect();
+    wrap.scrollLeft += r1.left + ix * zoom - cx; wrap.scrollTop += r1.top + iy * zoom - cy;
+  }
+  renderOv();
+}
+function stepZoom(dir, cx, cy) {
+  let i = ZOOMS.findIndex(z => z >= zoom - 1e-6);
+  if (i < 0) i = ZOOMS.length - 1;
+  if (dir > 0) i = ZOOMS[i] > zoom + 1e-6 ? i : i + 1; else i = i - 1;
+  i = Math.max(0, Math.min(ZOOMS.length - 1, i));
+  if (cx == null) { const r = wrap.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  applyZoom(ZOOMS[i], cx, cy);
+}
+function fitZoom() {
+  if (!W) return;
+  const z = Math.min((wrap.clientWidth - 24) / W, (wrap.clientHeight - 24) / H);
+  applyZoom(Math.max(0.1, Math.min(8, z))); wrap.scrollLeft = wrap.scrollTop = 0;
+}
+function layout() {
+  wrap.style.height = (window.innerHeight - wrap.getBoundingClientRect().top) + 'px';
+  const r = wrap.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  Object.assign(ov.style, { left: r.left + 'px', top: r.top + 'px', width: wrap.clientWidth + 'px', height: wrap.clientHeight + 'px' });
+  ov.width = Math.round(wrap.clientWidth * dpr); ov.height = Math.round(wrap.clientHeight * dpr);
+  renderOv();
+}
+window.addEventListener('resize', layout);
+wrap.addEventListener('scroll', drawOv);
+wrap.addEventListener('wheel', e => {
+  if (!mask) return;
+  e.preventDefault();
+  stepZoom(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY);
+}, { passive: false });
+wrap.addEventListener('mousedown', e => {
+  if (e.button !== 1) return;
+  e.preventDefault();                              // 擋掉瀏覽器的中鍵自動捲動
+  pan = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop };
+  wrap.classList.add('pan');
+});
+window.addEventListener('mousemove', e => {
+  if (!pan) return;
+  wrap.scrollLeft = pan.sl - (e.clientX - pan.x); wrap.scrollTop = pan.st - (e.clientY - pan.y);
+});
+window.addEventListener('mouseup', e => { if (pan && e.button === 1) { pan = null; wrap.classList.remove('pan'); } });
+wrap.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+
+// ---------- 開圖 ----------
+function push() { undo.push(mask.slice()); if (undo.length > 40) undo.shift(); redo = []; halo = null; }
+function pos(e) { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * W), Math.floor((e.clientY - r.top) / r.height * H)]; }
+function inImg(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
+
+async function openImg() {
+  cur = items[+$('#pick').value]; if (!cur || busy) return;
+  setBusy(true, 'AI 開圖中（第一次會載入 BiRefNet 與 SAM 2）');
+  try {
+    const im = await loadImg(urlOf(cur.path));
+    W = im.width; H = im.height; cv.width = W; cv.height = H;
+    ctx.drawImage(im, 0, 0); orgData = ctx.getImageData(0, 0, W, H).data;
+    ink = new Uint8Array(W * H);
+    for (let i = 0; i < ink.length; i++) ink[i] = Math.max(orgData[i*4], orgData[i*4+1], orgData[i*4+2]) < 60 ? 1 : 0;   // key_nobg.INK
+    const j = await api('open', { path: cur.path });
+    mask = await decodeMask(j.mask); protect = []; undo = []; redo = []; halo = null; pend = null; wandPrev = null;
+    setPend(null); fitZoom(); draw();
+    setStatus(`已開 <b>${cur.label}</b>（${W}×${H}）：BiRefNet 初稿，人物 ${count(mask).toLocaleString()} px。洋紅＝背景。${cur.has_mask ? ' <span class="warn">這張已經有 _mask.png，存檔會先備份。</span>' : ''}`);
+  } catch (e) { setStatus('<span class="warn">' + e.message + '</span>'); }
+  setBusy(false);
+}
+
+// ---------- AI 點選（SAM 2）：先預覽，Enter 才套用 ----------
+function setPend(p) { pend = p; $('#pend').classList.toggle('show', !!p); $('#cycle').disabled = !p || p.cands.length < 2; drawOv(); }
+function pendDiff(sm) {   // 套用後真的會改變的像素
+  const idx = [], del = mode === 'del';
+  for (let i = 0; i < sm.length; i++) if (sm[i] && (del ? mask[i] : !mask[i])) idx.push(i);
+  return idx;
+}
+function showPend() {
+  const sm = pend.cands[pend.k], idx = pendDiff(sm);
+  pend.idx = idx;
+  pend.layer = makeLayer(idx, mode === 'del' ? [0, 230, 255, 170] : [40, 230, 120, 170]);   // 刪＝青（畫裡少見，紅鳥居上也看得清楚）
+  let hitPro = 0;
+  if (mode === 'del') for (const [px, py] of protect) if (sm[py * W + px]) hitPro++;
+  pend.hitPro = hitPro;
+  const n = pend.pts.length;
+  setStatus(`預覽：會${mode === 'del' ? '刪' : '補回'} <b>${idx.length.toLocaleString()}</b> px（${mode === 'del' ? '青' : '綠'}色）` +
+    `，候選 ${pend.k + 1}/${pend.cands.length}、信心 ${pend.scores[pend.k]}、點 ${n} 個` +
+    (hitPro ? `，<span class="warn">蓋到 ${hitPro} 個保護點</span>` : '') +
+    `。左鍵加點、右鍵排除、Tab 換候選、Enter 套用、Esc 取消。`);
+  drawOv();
+}
+async function samClick(x, y, label) {
+  const pts = (pend ? pend.pts : []).concat([[x, y, label]]);
+  const send = pts.concat(mode === 'del' ? protect.map(p => [p[0], p[1], 0]) : []);
+  setBusy(true, 'AI（SAM 2）分割中');
+  try {
+    const j = await api('sam', { points: send });
+    const cands = [];
+    for (const c of j.cands) cands.push(await decodeMask(c.mask));
+    setPend({ pts, cands, scores: j.cands.map(c => c.score), k: 0 });
+    showPend();
+  } catch (e) { setStatus('<span class="warn">' + e.message + '</span>'); }
+  setBusy(false);
+}
+function applyPend() {
+  if (!pend || busy) return;
+  if (pend.hitPro && !confirm(`這一塊蓋到 ${pend.hitPro} 個保護點，確定要${mode === 'del' ? '刪' : '補回'}？`)) return;
+  push();
+  const v = mode === 'del' ? 0 : 1;
+  for (const i of pend.idx) mask[i] = v;
+  const n = pend.idx.length;
+  setPend(null); draw();
+  setStatus(`${mode === 'del' ? '刪' : '補回'}了 <b>${n.toLocaleString()}</b> px。`);
+}
+function cancelPend() { if (pend) { setPend(null); setStatus('取消預覽。'); } }
+function cyclePend() { if (pend && pend.cands.length > 1) { pend.k = (pend.k + 1) % pend.cands.length; showPend(); } }
+
+// ---------- 魔術棒（即時，在瀏覽器算）：跟起點顏色相近、純黑墨線擋住、只在人物範圍內 ----------
+function flood(sx, sy, tol) {
+  const s = sy * W + sx;
+  if (!mask[s]) return { region: null, why: '這裡已經是背景' };
+  if (ink[s]) return { region: null, why: '點在墨線上' };
+  const o = orgData, r0 = o[s*4], g0 = o[s*4+1], b0 = o[s*4+2];
+  const seen = new Uint8Array(W * H), out = [s], q = [s]; seen[s] = 1;
+  while (q.length) {
+    const i = q.pop(), x = i % W;
+    const nb = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W];
+    for (const j of nb) {
+      if (j < 0 || j >= W * H || seen[j]) continue;
+      seen[j] = 1;
+      if (!mask[j] || ink[j]) continue;
+      const p = j * 4;
+      if (Math.max(Math.abs(o[p] - r0), Math.abs(o[p+1] - g0), Math.abs(o[p+2] - b0)) > tol) continue;
+      out.push(j); q.push(j);
+      if (out.length > WAND_CAP) return { region: null, px: out.length, why: `超過 ${WAND_CAP.toLocaleString()} px，調小色差或改用「刪這塊」` };
+    }
+  }
+  return { region: out, px: out.length };
+}
+function wandHover(x, y) {
+  const tol = +$('#tol').value;
+  if (!inImg(x, y)) { wandPrev = null; drawOv(); return; }
+  if (wandPrev && wandPrev.x === x && wandPrev.y === y && wandPrev.tol === tol) return;
+  const f = flood(x, y, tol);
+  wandPrev = { x, y, tol, ...f, layer: f.region ? makeLayer(f.region, [0, 230, 255, 190]) : null };
+  setStatus(f.region ? `魔術棒：點下去會刪 <b>${f.px.toLocaleString()}</b> px（青色）。` : `<span class="warn">魔術棒：${f.why}</span>`);
+  drawOv();
+}
+function wandClick(x, y) {
+  wandPrev = null; wandHover(x, y);
+  if (!wandPrev || !wandPrev.region) return;
+  push(); for (const i of wandPrev.region) mask[i] = 0;
+  const n = wandPrev.px; wandPrev = null; draw(); drawOv();
+  setStatus(`魔術棒刪了 <b>${n.toLocaleString()}</b> px。`);
+}
+
+// ---------- 筆刷 ----------
+function brush(x, y) {
+  const r = +$('#brush').value, v = mode === 'paint' ? 1 : 0;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (dx * dx + dy * dy > r * r + r) continue;
+    const xx = x + dx, yy = y + dy;
+    if (inImg(xx, yy)) mask[yy * W + xx] = v;
+  }
+  draw(x - r - 1, y - r - 1, x + r + 1, y + r + 1);
+}
+let last = null;
+function brushLine(x, y) {   // 拖得快時兩點之間補滿
+  if (!last) { brush(x, y); last = [x, y]; return; }
+  const [lx, ly] = last, n = Math.max(Math.abs(x - lx), Math.abs(y - ly)), step = Math.max(1, (+$('#brush').value) >> 1);
+  for (let k = step; k <= n; k += step) brush(Math.round(lx + (x - lx) * k / n), Math.round(ly + (y - ly) * k / n));
+  brush(x, y); last = [x, y];
+}
+
+// ---------- 滑鼠 ----------
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  if (!mask || busy || e.button === 1) return;
+  const [x, y] = pos(e);
+  if (!inImg(x, y)) return;
+  if (mode === 'erase' || mode === 'paint') { if (e.button !== 0) return; push(); dragging = true; last = null; brushLine(x, y); return; }
+  if (mode === 'pro') { if (e.button !== 0) return; protect.push([x, y]); drawOv(); setStatus(`保護點 ${protect.length} 個（藍圈）。刪這塊時 SAM 2 會避開這些位置。`); return; }
+  if (mode === 'wand') { if (e.button === 0) wandClick(x, y); return; }
+  if (mode === 'del' || mode === 'add') {
+    if (e.button === 2 && !pend) { setStatus('先左鍵點要' + (mode === 'del' ? '刪' : '補回') + '的地方，再用右鍵排除。'); return; }
+    samClick(x, y, e.button === 2 ? 0 : 1);
+  }
+});
+cv.addEventListener('mousemove', e => {
+  if (!mask || pan) return;
+  const [x, y] = pos(e); hover = [x, y];
+  if (dragging) { brushLine(x, y); drawOv(); return; }
+  if (mode === 'wand' && !busy) wandHover(x, y);
+  else if (mode === 'erase' || mode === 'paint') drawOv();
+});
+cv.addEventListener('mouseleave', () => { hover = null; if (mode === 'wand') wandPrev = null; drawOv(); });
+window.addEventListener('mouseup', e => { if (dragging && e.button === 0) { dragging = false; last = null; setStatus('筆刷完成。'); } });
+
+// ---------- 按鈕與快捷鍵 ----------
+function setMode(m) {
+  if (pend && m !== mode) setPend(null);
+  mode = m; wandPrev = null;
+  document.querySelectorAll('#modes button, #modesAI button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  cv.classList.toggle('brush', m === 'erase' || m === 'paint');
+  drawOv();
+}
+document.querySelectorAll('#modes button, #modesAI button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('#brush').oninput = () => { $('#brushv').textContent = $('#brush').value; drawOv(); };
+$('#tol').oninput = () => { $('#tolv').textContent = $('#tol').value; if (wandPrev) { const { x, y } = wandPrev; wandPrev = null; wandHover(x, y); } };
+$('#view').onchange = () => draw();
+$('#zin').onclick = () => stepZoom(1); $('#zout').onclick = () => stepZoom(-1); $('#fit').onclick = fitZoom;
+$('#open').onclick = openImg;
+$('#apply').onclick = applyPend; $('#cancel').onclick = cancelPend; $('#cycle').onclick = cyclePend;
+$('#undo').onclick = () => { if (busy) return; setPend(null); if (undo.length) { redo.push(mask); mask = undo.pop(); halo = null; draw(); setStatus('復原。'); } };
+$('#redo').onclick = () => { if (busy) return; setPend(null); if (redo.length) { undo.push(mask); mask = redo.pop(); halo = null; draw(); setStatus('重做。'); } };
+$('#snap').onclick = async () => {
+  if (!mask || busy) return; setPend(null); setBusy(true, '削白邊中');
+  try {
+    const j = await api('snap', { mask: encodeMask(mask) }); push(); mask = await decodeMask(j.mask); draw();
+    setStatus(`削白邊：拿掉 <b>${j.removed.toLocaleString()}</b> px（白鬚例外照驗收規則）${j.left ? `，<span class="warn">還剩 ${j.left} px 削不掉</span>` : ''}。再按「檢查白邊」確認。`);
+  } catch (e) { setStatus('<span class="warn">' + e.message + '</span>'); }
+  setBusy(false);
+};
+$('#check').onclick = async () => {
+  if (!mask || busy) return; setBusy(true, '檢查中');
+  try {
+    const j = await api('check', { mask: encodeMask(mask) });
+    const gate = j.halo + (j.remnant || 0);
+    halo = gate ? await decodeMask(j.halo_mask) : null; draw();
+    const nums = `墨線外白邊 <b>${j.halo.toLocaleString()}</b>、外緣背景碎屑 <b>${(j.remnant || 0).toLocaleString()}</b> px`;
+    setStatus((gate ? `<span class="warn">${nums}（紅色），驗收不會過。</span>` : `<span class="ok">${nums}。</span>`) +
+              ` 遮罩 ${j.blobs} 塊${j.blobs > 1 ? '（有分離的小塊，確認是不是要的）' : ''}。`);
+  } catch (e) { setStatus('<span class="warn">' + e.message + '</span>'); }
+  setBusy(false);
+};
+$('#save').onclick = async () => {
+  if (!mask || busy || !cur) return;
+  if (!confirm(`存成 ${cur.label.split(' ').pop().replace('.png', '')}_mask.png？${cur.has_mask ? '原本的會備份成 _mask_prev.png。' : ''}` +
+               (cur.nobg_ok ? '\n\n⚠ 這張的去背已經驗收過（也是評分用的標準答案），覆蓋後要重新驗收。' : ''))) return;
+  setBusy(true, '存檔中');
+  try {
+    const j = await api('save', { path: cur.path, mask: encodeMask(mask) }); cur.has_mask = true;
+    if (j.revoked) cur.nobg_ok = false;
+    setStatus(`<span class="ok">已存</span> ${j.mask}${j.backup ? '（舊的備份在 ' + j.backup + '）' : ''}。${j.revoked ? '<span class="warn">原本的去背驗收已撤掉。</span>' : ''}接著請 Art Master 跑 key_nobg 驗收。`);
+  }
+  catch (e) { setStatus('<span class="warn">' + e.message + '</span>'); }
+  setBusy(false);
+};
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey && k === 'z') { e.preventDefault(); $('#undo').click(); return; }
+  if (e.ctrlKey && k === 'y') { e.preventDefault(); $('#redo').click(); return; }
+  if (e.ctrlKey) return;
+  if (k === 'enter' || k === ' ') { if (pend) { e.preventDefault(); applyPend(); } return; }
+  if (k === 'escape') { cancelPend(); return; }
+  if (k === 'tab') { if (pend) { e.preventDefault(); cyclePend(); } return; }
+  if (k === '[' || k === ']') { const b = $('#brush'); b.value = +b.value + (k === ']' ? 1 : -1) * Math.max(1, Math.round(b.value / 6)); b.oninput(); return; }
+  if (k === '+' || k === '=') { stepZoom(1); return; }
+  if (k === '-') { stepZoom(-1); return; }
+  if (k === '0') { fitZoom(); return; }
+  const m = { d: 'del', a: 'add', w: 'wand', p: 'pro', e: 'erase', b: 'paint' }[k];
+  if (m) setMode(m);
+});
+
+(async () => {
+  layout(); setMode('del');
+  try {
+    items = (await api('list')).items;
+    $('#pick').innerHTML = items.map((it, i) => `<option value="${i}">${it.label}${it.nobg_ok ? '（已驗收）' : it.has_mask ? '（有遮罩）' : ''}</option>`).join('');
+    // 網址 #open=<atom id> 直接開那一張（例 /nobg#open=666，從挑稿台連過來用）
+    const want = (location.hash.match(/open=(\d+)/) || [])[1];
+    const idx = want ? items.findIndex(it => String(it.atom) === want) : -1;
+    if (idx >= 0) { $('#pick').value = idx; openImg(); }
+  } catch (e) { setStatus('<span class="warn">讀不到定稿清單：' + e.message + '</span>'); }
+})();
+</script>
+</body>
+</html>
