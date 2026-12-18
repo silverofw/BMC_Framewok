@@ -1,0 +1,7 @@
+{
+    "name": "BMC.Build.Runtime",
+    "rootNamespace": "BMC.Build",
+    "references": [
+        "YooAsset"
+    ]
+}
