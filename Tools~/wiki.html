@@ -1,0 +1,894 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>BMC 開發 wiki</title>
+<link rel="stylesheet" href="/editor.css">
+<style>
+  .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;min-height:calc(100vh - 52px)}
+  nav{border-right:1px solid var(--line);padding:14px 0}
+  nav a{display:block;padding:7px 18px;text-decoration:none;color:var(--fg2);border-left:3px solid transparent}
+  nav a:hover{color:var(--fg);background:var(--panel)}
+  nav a.on{color:var(--gold);border-left-color:var(--gold);background:var(--panel)}
+  nav a{padding:5px 18px 5px 26px;font-size:13px}
+  nav details{margin:6px 0}
+  nav summary{cursor:pointer;list-style:none;padding:6px 18px;font-size:12px;color:var(--fg3);letter-spacing:.08em;user-select:none}
+  nav summary::-webkit-details-marker{display:none}
+  nav summary::before{content:"\25BE  ";color:var(--fg3)}
+  nav details:not([open]) summary::before{content:"\25B8  "}
+  nav summary i{font-style:normal;margin-left:6px;color:var(--fg3);opacity:.7}
+  article{padding:18px 28px 80px;max-width:1180px}
+  article h1{font-size:22px;margin:0 0 4px;white-space:normal}
+  .lead{color:var(--fg2);margin:0 0 6px}
+  .src{font-family:var(--mono);font-size:12px;color:var(--fg3);margin-bottom:16px}
+  .part{margin:26px 0 8px;display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--line2);padding-bottom:6px}
+  .part h2{margin:0;font-size:17px;color:var(--gold);letter-spacing:.06em}
+  .part .by{font-size:12px;color:var(--fg3)}
+  .part .by.auto{color:var(--ok)}
+  .block{margin:12px 0 18px}
+  .block h4{margin:0 0 6px;font-size:14px;color:var(--fg)}
+  .block .note{margin:4px 0 0}
+  td .sub{display:block;font-family:var(--mono);font-size:11px;color:var(--fg3)}
+  td.warn{color:var(--shu)}
+  td img{width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;margin-right:6px;background:#2a2622}
+  .sw{display:inline-block;width:18px;height:18px;border:1px solid #000;vertical-align:middle;margin-right:6px}
+  .check{padding:5px 10px;border-left:3px solid var(--ok);background:var(--panel);margin:3px 0;font-size:13px}
+  .check.warn{border-color:var(--shu)}
+  .const{border:1px solid var(--line);background:var(--panel);padding:8px 12px;margin:6px 0}
+  .const b{font-family:var(--mono);color:var(--gold);font-weight:400}
+  .const .v{font-family:var(--mono);font-size:12px;color:var(--fg);margin-left:8px;word-break:break-all}
+  .const .d{white-space:pre-wrap;font-size:12px;color:var(--fg2);margin-top:4px}
+  .refs summary{cursor:pointer;padding:4px 0;font-family:var(--mono);font-size:13px}
+  .refs summary span{color:var(--fg3)}
+  .refs ul{margin:2px 0 8px;padding-left:18px;font-family:var(--mono);font-size:12px}
+  .refs li{color:var(--fg2);margin:1px 0}
+  .refs a{color:var(--fg3);text-decoration:none}
+  .refs a:hover{color:var(--gold)}
+  .md{font-size:14px}
+  .md ul{margin:4px 0 10px;padding-left:22px}
+  .md li{margin:3px 0}
+  .md p{margin:6px 0}
+  .md strong{color:var(--fg)}
+  .md h5{margin:16px 0 4px;font-size:14px;color:var(--fg)}
+  .md .mdt{border-collapse:collapse;margin:6px 0 12px;font-size:13px}
+  .md .mdt th,.md .mdt td{border:1px solid var(--line2);padding:4px 10px;text-align:left;vertical-align:top}
+  .md .mdt th{font-weight:600}
+  .md .mdf{margin:8px 0 14px}
+  .md .mdf img{display:block;max-width:100%;height:auto;border-radius:6px}
+  .md .mdf figcaption{font-size:12px;color:var(--fg2);margin-top:4px}
+  .md img.mdi{height:64px;width:auto;vertical-align:middle;background:#F6F1E7;border-radius:4px;padding:3px}
+  .md img.mdi[src*="/CREST/"]{image-rendering:pixelated}
+  .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0}
+  .gcard{margin:0;border:1px solid var(--line2);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px}
+  .gcard.warn{border-color:#b8433a}
+  .gcard .gimg{background:#9aaa8c;border-radius:4px;min-height:56px;display:flex;align-items:center;justify-content:center;padding:4px;overflow:hidden}
+  .gcard .gimg img{image-rendering:pixelated;max-width:100%;height:auto}
+  .gcard .gimg span{font-size:11px;color:#3a3028}
+  .gcard figcaption{font-size:12px;line-height:1.35;display:flex;flex-direction:column}
+  .gcard figcaption code{font-size:11px;color:var(--fg2)}
+  .gcard figcaption span{font-size:11px;color:var(--fg2)}
+  .gcard .gprev{margin-top:auto;font-size:11px;padding:2px 6px;cursor:pointer}
+  #pvbox{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50}
+  #pvbox[hidden]{display:none}
+  #pvbox .pvin{background:var(--bg, #1e1b18);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;max-width:92vw;max-height:90vh;overflow:auto}
+  #pvbox .pvhead{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}
+  #pvbox .pvhead .pvclose{font-size:16px;line-height:1;padding:2px 8px;cursor:pointer}
+  #pvbox .pvzoom{display:flex;gap:2px;margin-left:auto}
+  #pvbox .pvzoom button{font-size:11px;padding:2px 6px;cursor:pointer;opacity:.7}
+  #pvbox .pvzoom button.on{opacity:1;outline:1px solid #e0b85a}
+  #pvbox .pvbody img{display:block;image-rendering:pixelated;background:#9aaa8c;border-radius:4px;padding:8px;margin-bottom:8px;height:auto;max-width:none}
+  td img.cimg{width:auto;height:auto;max-width:none;image-rendering:pixelated;background:#9aaa8c;border-radius:4px;padding:4px;margin:0}
+  .md .mdc{font-family:var(--mono);font-size:13px;line-height:1.7;background:rgba(127,127,127,.12);
+           padding:10px 14px;border-radius:6px;overflow-x:auto;margin:6px 0 12px}
+  .chip{font-family:var(--mono);font-size:12px;padding:1px 6px;border:1px solid var(--line2);
+        background:var(--panel2);white-space:nowrap}
+  .chip i{font-style:normal;color:var(--fg3);margin-left:4px}
+  .chip.bad{border-color:var(--shu);color:var(--shu)}
+  a.chip{text-decoration:none;color:inherit}
+  /* 自動連結（名詞、人物、城）：看起來是一般文字，點線底線，滑過出 summary */
+  .md a.al{color:inherit;text-decoration:underline dotted var(--fg3);text-underline-offset:3px}
+  .md a.al:hover{color:var(--gold);text-decoration-color:var(--gold)}
+  /* 產生區塊（```db）：表照常畫，表尾一行小字標資料來源 */
+  .md .dbnote{font-size:11px;color:var(--fg3);margin:-8px 0 12px}
+  .md img.dbimg{width:32px;height:32px;image-rendering:pixelated;vertical-align:middle}
+  .empty{color:var(--fg3);font-style:italic}
+  .todo .md li::marker{content:"？ ";color:var(--gold)}
+  .lazy{margin:10px 0}
+  .lazy > button{min-width:200px;text-align:left}
+  .lazy > button::before{content:"\25B8  ";color:var(--fg3)}
+  .lazy.open > button::before{content:"\25BE  "}
+  .lazy .slot:empty{display:none}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+  nav .tools{padding:10px 18px;border-top:1px solid var(--line);margin-top:14px;display:block}
+  nav .tools button{width:100%;margin-top:6px}
+  nav .tools .out{font-size:12px;margin-top:6px;white-space:pre-wrap}
+  /* 部門入口 */
+  body.picking .layout{grid-template-columns:minmax(0,1fr)}
+  body.picking nav{display:none}
+  .picker{max-width:1100px;margin:0 auto}
+  .picker > h1{font-size:26px;margin:10px 0 4px}
+  .depts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:18px 0}
+  .dept{display:flex;flex-direction:column;border:1px solid var(--line2);background:var(--panel);padding:20px 22px;
+        text-decoration:none;color:var(--fg);transition:border-color .12s,transform .12s;min-height:280px}
+  .dept:hover{border-color:var(--gold);transform:translateY(-2px)}
+  .dept .glyph{font-size:56px;line-height:1;color:var(--shu);font-weight:700;letter-spacing:0}
+  .dept .dt{display:flex;align-items:baseline;gap:10px;margin:12px 0 6px}
+  .dept .dt b{font-size:24px;letter-spacing:.14em}
+  .dept .dt span{font-family:var(--mono);font-size:11px;color:var(--fg3);letter-spacing:.1em}
+  .dept p{color:var(--fg2);font-size:13px;margin:0 0 12px;flex:1}
+  .dept .stat{font-size:12px;color:var(--gold)}
+  .dept .kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .dept .kinds span{font-size:11px;color:var(--fg3);border:1px solid var(--line2);padding:1px 6px}
+  .dept .kinds span.kc{border-style:dashed}
+  /* 頁的種類小標籤（導覽與部門首頁卡片）：系統不加色，規劃／劇本／筆記各一個淡色 */
+  .kt{font-style:normal;font-weight:normal;font-size:10px;line-height:1;padding:2px 4px;margin-left:6px;border:1px solid var(--line2);color:var(--fg3);vertical-align:1px;white-space:nowrap}
+  .kt.k-plan{color:var(--gold);border-color:var(--gold)}
+  .kt.k-script{color:#86c1e0;border-color:#86c1e0}
+  .kt.k-note{color:var(--fg3);border-style:dashed}
+  .picker .toolhead{font-size:14px;color:var(--fg2);margin:18px 0 6px;letter-spacing:.08em}
+  .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:0 0 14px}
+  .tcard{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line2);border-radius:6px;padding:6px 9px;text-decoration:none;background:var(--panel)}
+  .tcard:hover{border-color:var(--gold)}
+  .tcard b{font-size:13px;color:var(--gold)}
+  .tcard span{font-size:11px;color:var(--fg3);line-height:1.35}
+  .picker .note{font-size:13px;color:var(--fg3)}
+  .depttabs{display:flex;margin:0 12px 8px;border:1px solid var(--line2)}
+  .depttabs a{flex:1;text-align:center;padding:6px 0 !important;border-left:0 !important;font-size:13px !important}
+  .depttabs a.on{background:var(--shu) !important;color:#fff !important}
+  nav a.depthome{color:var(--fg);font-size:13px}
+  .toolbtn{display:inline-block;padding:5px 13px;border:1px solid var(--line2);background:var(--panel);color:var(--fg2);text-decoration:none;font-size:13px}
+  .toolbtn:hover{color:var(--fg);border-color:var(--fg3)}
+  .lcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:8px 0 16px}
+  .lcard{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line2);border-radius:6px;padding:8px 10px;text-decoration:none;color:var(--fg);background:var(--panel)}
+  .lcard:hover{border-color:var(--gold)}
+  .lcard b{font-size:13px;color:var(--gold)}
+  .lcard .lu{font-size:11px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lcard .lu i{font-style:normal;border:1px solid var(--line2);border-radius:3px;padding:0 4px;margin-right:6px}
+  .lcard .ld{font-size:12px;color:var(--fg2);line-height:1.4}
+  .pagecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin:8px 0 20px}
+  .pc{display:block;border:1px solid var(--line);background:var(--panel);padding:9px 12px;text-decoration:none;color:var(--fg);position:relative}
+  .pc:hover{border-color:var(--gold)}
+  .pc b{display:block;font-size:14px;margin-bottom:3px}
+  .pc span{display:block;font-size:12px;color:var(--fg3);line-height:1.5}
+  .pc i{position:absolute;top:8px;right:10px;font-style:normal;font-size:11px;color:var(--gold)}
+  table.nobu{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 10px}
+  table.nobu th,table.nobu td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+  table.nobu th{color:var(--fg3);font-weight:500;font-size:12px}
+  table.nobu td:first-child{color:var(--gold);white-space:nowrap}
+  .bar a.toolbtn{margin:0}
+
+.release-preview-hero{display:flex;flex-direction:column;gap:10px;padding:26px 30px;margin:12px 0 28px;background:linear-gradient(115deg,#234556,#18313e);border:1px solid #6e9eb1;text-decoration:none;color:#fff}.release-preview-hero span{font-size:12px;color:#aacdd8;letter-spacing:.12em}.release-preview-hero strong{font-size:26px;font-weight:600}.release-preview-hero small{color:#b8ccd4;font-size:14px}.release-preview-hero:hover{border-color:#d9be81;background:#284d5e}
+
+#page[data-page-id="release_hub"] .src,#page[data-page-id="release_hub"]>.bar{display:none}
+.lcards:has(>.lcard[href="/ui/steam-store.html"]){display:block}
+.lcard[href="/ui/steam-store.html"]{display:flex;flex-direction:column;gap:10px;padding:26px 30px;background:linear-gradient(115deg,#234556,#18313e);border:1px solid #6e9eb1;border-radius:0}
+.lcard[href="/ui/steam-store.html"] b{font-size:26px;color:#fff}
+.lcard[href="/ui/steam-store.html"] .lu{display:none}
+.lcard[href="/ui/steam-store.html"] .ld{font-size:14px;color:#b8ccd4}
+</style>
+
+<header>
+  <h1><a href="/" style="color:inherit;text-decoration:none">BMC 開發 wiki</a><span id="crumb" style="color:var(--gold)"></span></h1>
+  <span class="path">WebEditor~/wiki/&lt;部門&gt;/*.md　·　現況直接讀 LubanTool/Config/Datas 與 Assets/CodePatch</span>
+  <span class="spacer"></span>
+  <a href="/dungeon">地城編輯器</a>
+  <a href="/mapgen">地圖生成</a>
+  <a href="/scene">場景預覽</a>
+  <a href="/house">建築編輯器</a>
+  <a href="/stack">精靈堆疊預覽</a>
+  <a href="/ui">UI 設計</a>
+</header>
+
+<div class="layout">
+  <nav id="nav"></nav>
+  <article id="page"><p class="empty">讀取中…</p></article>
+</div>
+
+<script src="/editor.js"></script>
+<script src="/art_hub.js"></script>
+<!-- 人物資料庫（wx-t10）：person:／clan:／castle: 晶片直接顯示本作名；editor_server 沒重開、還沒有 /art/f/people/ 時這行載不到，晶片退回按「檢查指向」才帶名字 -->
+<script src="/art/f/people/data.js"></script>
+<!-- 遊戲站台內容（部門／參考庫／主題）：WebEditor~/wiki_site.js（wx-t743） -->
+<script src="/wiki_site.js"></script>
+<script>
+/* BMC.Tools wiki 頁面引擎（wx-t743）。部門與遊戲連結由 /wiki_site.js 注入。 */
+if (!window.WIKI_SITE || !WIKI_SITE.DEPTS) throw new Error('wiki_site.js 未載入（部門設定）');
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ROOT = '';
+const vscode = (f, l) => `vscode://file/${ROOT}/${f}:${l}`;
+let titles = {};   // id → 標題，給 [[id]] 連結用
+
+let refs = {};
+let page = null;
+
+const DEPTS = WIKI_SITE.DEPTS;
+const NOBU = WIKI_SITE.NOBU;
+const NOBU_TOOLS = WIKI_SITE.NOBU_TOOLS;
+const NOBU_TOPICS = WIKI_SITE.NOBU_TOPICS;
+const TOPICS = WIKI_SITE.TOPICS || {};
+const nobuPage = n => NOBU + 'wiki.html#' + encodeURIComponent(n);
+const toolLink = k => `<a href="${NOBU + NOBU_TOOLS[k][0]}" target="_blank" rel="noopener">${NOBU_TOOLS[k][1]}</a>`;
+function nobuBlock(dept) {
+  const topics = NOBU_TOPICS.filter(t => t.depts.includes(dept));
+  let h = `<div class="part" style="margin-top:22px"><h2>參考資料庫：信喵之野望</h2><span class="by">D:\\BMC\\AI\\nobunyaga　·　另一個工作階段維護　·　只作參考，角色名、文字、圖都不進遊戲</span></div>`;
+  h += `<div class="bar">${Object.keys(NOBU_TOOLS).map(k => toolLink(k).replace('<a ', '<a class="toolbtn" ')).join('')}</div>`;
+  h += `<table class="nobu"><tr><th>要做的事</th><th>信喵資料庫</th><th>工具</th><th>我們這邊</th></tr>` + topics.map(t => `<tr><td>${esc(t.name)}</td>
+    <td>${t.nobu.map(([n, label]) => `<a href="${nobuPage(n)}" target="_blank" rel="noopener">${esc(label)}</a>`).join('<br>')}</td>
+    <td>${t.tools.map(toolLink).join('<br>') || '—'}</td>
+    <td>${t.ours.filter(id => titles[id]).map(id => `<a href="#${id}">${esc(strip(titles[id]))}</a>`).join('<br>')}</td></tr>`).join('') + `</table>`;
+  return h;
+}
+// 四種頁：系統（現況，無 kind）、規劃（plan，定案未實作）、劇本（script，文案）、筆記（note，參考）
+const KINDS = [['', '系統（現況）'], ['plan', '規劃（未實作）'], ['script', '劇本（文案）'], ['note', '筆記（參考）']];
+const KIND_TAG = { '': '系統', plan: '規劃', script: '劇本', note: '筆記' };
+const KIND_ORDER = ['', 'plan', 'script', 'note'];
+const byKind = (a, b) => (KIND_ORDER.indexOf(a.kind || '') - KIND_ORDER.indexOf(b.kind || '')) || strip(a.title).localeCompare(strip(b.title), 'zh-Hant');
+const kindTag = p => `<b class="kt k-${p.kind || 'sys'}">${KIND_TAG[p.kind || ''] || p.kind}</b>`;
+let PAGES = [], curDept = '';
+const strip = t => t.replace(/^(規劃|劇本|筆記)：/, '');
+
+// 一個部門要列哪些頁，分組回傳 [[組名, 頁[]], ...]
+function deptGroups(d) {
+  if (d === 'release') {
+    const order = ['總覽','商店文案','商店素材','截圖與影片','交付與出版','驗收與待辦','規格與參考','歷史參考'];
+    const pages = PAGES.filter(p => (p.also || []).includes('release'));
+    return order.map(t => [t, pages.filter(p => (order.includes(p.topic) ? p.topic : '規格與參考') === t).sort(byKind)]).filter(g => g[1].length);
+  }
+  const own = PAGES.filter(p => p.dept === d);
+  // 主題照 TOPICS 的順序；清單外的主題接在後面（不吃掉），沒填的放「未分類」；組內照系統、規劃、劇本、筆記排
+  const order = (TOPICS[d] || []).slice();
+  for (const p of own) if (p.topic && !order.includes(p.topic)) order.push(p.topic);
+  const groups = order.map(t => [t, own.filter(p => p.topic === t).sort(byKind)]);
+  groups.push(['未分類', own.filter(p => !p.topic).sort(byKind)]);
+  groups.push(['跨部門', PAGES.filter(p => p.dept && p.dept !== d && (p.also || []).includes(d))]);
+  if (d === 'eng') groups.push(['系統接線（企劃頁）', PAGES.filter(p => p.dept && p.dept !== d && p.wired && !(p.also || []).includes(d))]);
+  groups.push(['共用', PAGES.filter(p => !p.dept)]);
+  return groups.filter(g => g[1].length);
+}
+const inDept = (p, d) => deptGroups(d).some(g => g[1].some(q => q.id === p.id));
+
+// 【讀表的東西一律是按鈕】xlsx 讀一次要一兩秒，開頁只讀手寫的 md，要看資料再點開。
+async function boot() {
+  const meta = await fetch('/api/meta').then(r => r.json()).catch(() => ({}));
+  if (meta.root) ROOT = meta.root;
+  const r = await fetch('/api/wiki').then(r => r.json());
+  if (r.error) { $('#page').innerHTML = `<div class="msg err">${esc(r.error)}</div>`; return; }
+  PAGES = r.pages;
+  for (const p of PAGES) titles[p.id] = p.title;
+  window.addEventListener('hashchange', route);
+  route();
+}
+
+function renderNav() {
+  const d = DEPTS[curDept];
+  const link = p => `<a href="#${p.id}" data-id="${p.id}" title="${esc(p.summary)}">${esc(strip(p.title))}${kindTag(p)}</a>`;
+  let html = `<div class="depttabs">${Object.entries(DEPTS).map(([k, v]) =>
+    `<a href="#@${k}" class="${k === curDept ? 'on' : ''}">${v.name}</a>`).join('')}</div>`;
+  html += `<a href="#@${curDept}" class="depthome" data-id="@${curDept}">${d.homeTitle || d.name+'部門首頁'}</a>`;
+  // 左邊只列標題，說明不放（使用者定）；每一類收成一個可收合的區塊
+  for (const [name, ps] of deptGroups(curDept))
+    html += `<details open><summary>${name}<i>${ps.length}</i></summary>` + ps.map(link).join('') + '</details>';
+  html += `<details open><summary>工具</summary>${d.tools.map(([u, t]) =>
+    `<a href="${u}"${(u.startsWith('http') || u === '/ui/steam-store.html') ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}</details>`;
+  if (curDept !== 'release') html += `<details open><summary>參考資料庫（信喵）</summary>${Object.keys(NOBU_TOOLS).map(toolLink).join('')}</details>`;
+  if (d.luban) html += `<div class="tools"><button id="bytescheck">檢查表與 bytes 一致</button>
+    <button id="luban">跑 Luban</button>
+    <div class="out" id="bytesout"></div></div>`;
+  $('#nav').innerHTML = html;
+  if (d.luban) {
+    $('#bytescheck').onclick = bytesCheck;
+    $('#luban').onclick = () => {
+      const out = $('#bytesout');
+      lubanStart((t, k) => { out.style.color = k === 'err' ? 'var(--shu)' : k === 'ok' ? 'var(--ok)' : ''; out.textContent = t; });
+    };
+  }
+}
+
+function setDept(d) {
+  document.body.classList.toggle('picking', !d);              // 一開始 curDept 就是空的，這行要在提早返回之前
+  if (d === curDept) return;
+  curDept = d;
+  $('#crumb').textContent = d ? '・' + DEPTS[d].name : '';
+  if (d) { renderNav(); try { sessionStorage.setItem('wikiDept', d); } catch (e) {} }
+}
+
+// 選擇部門或發行資料區
+// 開發首頁的小卡片：只放我們自己做的工具（外部參考放各部門的「參考網站」頁）
+const DEV_TOOLS = [
+    ['/cutscene', '小動畫時間軸', '即時調拍長、音效與配樂；備份存回 manifest'],
+  ['/skill', '技能預覽編輯器', '武器／技能逐幀格子預覽、96 幀數值預算與備份存回 skillConfig'],
+  ['/pixel', '像素編輯器', '圖層、多幀、規範檢查、PNG 匯出與 MCP 共編'],
+  ['/scene', '場景預覽', '地板、牆面、建築照執行期規則疊'],
+  ['/house', '建築編輯器', '建築零件、選項、縮圖與檢查'],
+  ['/stack', '精靈堆疊預覽', '4 視圖雕刻、任意角度轉盤與 4 向 Sprite Stacking 出圖'],
+  ['/mapgen', '地圖生成', '故事地圖與領地的設計檔'],
+  ['/dungeon', '地城編輯器', 'dungeonConfig 地城表、層與號段'],
+  ['/ui', 'UI 設計', '讀遊戲的 uxml／uss 改設計稿'],
+  ['/art/f/art/dressup777.html', '換裝台', '分層紙娃娃：部位、毛色、手持'],
+  ['/art/f/art/Aseprite/PLAYER/dark_tune.html', '立繪挑稿台', '彩色稿與遊戲立繪預覽並排挑稿，量暗部亮部'],
+  ['/art/f/people/index.html', '人物資料庫', '人物、家、城的查閱、篩選與關係圖'],
+  ['https://meowsiege-tickets.silverofw.workers.dev', '工單台', '排程、部門派工、資源鎖、完成百分比'],
+];
+function renderPicker() {
+  setDept('');
+  let h = `<div class="picker"><h1>開發 wiki</h1><p class="lead">選擇部門或發行資料區。發行資料集中索引，各頁保留原歸屬。頁的位置：<code>WebEditor~/wiki/&lt;部門&gt;/</code>，共用頁在 <code>wiki/</code> 根目錄。</p><div class="depts">`;
+  for (const [k, d] of Object.entries(DEPTS)) {
+    const groups = deptGroups(k), own = PAGES.filter(p => p.dept === k || (k === 'release' && (p.also || []).includes('release')));
+    const count = groups.reduce((n, g) => n + g[1].length, 0);
+    h += `<a class="dept" href="#@${k}"><div class="glyph">${d.glyph}</div>
+      <div class="dt"><b>${d.name}</b><span>${d.en}</span></div>
+      <p>${esc(d.desc)}</p>
+      <div class="stat">自己的頁 ${own.length}　·　導覽共 ${count} 頁</div>
+      <div class="kinds">${groups.map(([n, ps]) => `<span>${esc(n)} ${ps.length}</span>`).join('')}</div>
+      <div class="kinds">${KINDS.map(([kk]) => [KIND_TAG[kk], own.filter(p => (p.kind || '') === kk).length]).filter(x => x[1]).map(([n, c]) => `<span class="kc">${n} ${c}</span>`).join('')}</div></a>`;
+  }
+  h += `</div><h2 class="toolhead">開發工具</h2><div class="tcards">${DEV_TOOLS.map(([u, t, d]) =>
+    `<a class="tcard" href="${esc(u)}"${/^https?:|^\/art\/f\//.test(u) ? ' target="_blank" rel="noopener"' : ''}><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join('')}</div>`;
+  h += `<p class="note">共用：${PAGES.filter(p => !p.dept).map(p => `<a href="#${p.id}">${esc(p.title)}</a>`).join('、')}</p></div>`;
+  $('#page').innerHTML = h;
+}
+
+// 部門首頁：每組一張卡，列頁的標題與說明。美術部門的首頁上半是美術資源入口（art_hub.frag.html＋art_hub.js），
+// 不另開一個 /art 頁——使用者：「美術資源入口整合進美術部門，不要有兩個類似的東西」
+async function renderDeptHome(k) {
+  setDept(k);
+  const d = DEPTS[k];
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.id === '@' + k));
+  let h = `<h1>${d.homeTitle || d.name+'部門'}</h1><p class="lead">${esc(d.desc)}</p><div class="bar">${d.tools.map(([u, t]) =>
+    `<a class="toolbtn" href="${u}"${(u.startsWith('http') || u === '/ui/steam-store.html') ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}</div>`;
+  if (k === 'release') h = `<h1>發行資料區</h1><a class="release-preview-hero" href="/ui/steam-store.html" target="_blank" rel="noopener"><span>目前整體呈現</span><strong>開啟 Steam 商店模擬預覽 →</strong><small>主視覺・劇情與玩法預覽・完整商店圖文</small></a><p class="lead">以下依維護用途分類。版本與驗收結果只在各來源頁更新。</p>`;
+  if (k === 'design') h += nobuBlock(k);
+  if (d.hub) h += await fetch('/art/home').then(r => r.text()).catch(() => '<div class="msg err">讀不到美術資源入口</div>')
+    + `<div class="part" style="margin-top:28px"><h2>美術 wiki</h2></div>`;
+  for (const [name, ps] of deptGroups(k)) {
+    h += `<div class="part"><h2>${esc(name)}</h2><span class="by">${ps.length} 頁</span></div><div class="pagecards">`;
+    h += ps.map(p => `<a class="pc" href="#${p.id}"><b>${esc(strip(p.title))}${kindTag(p)}</b><span>${esc(p.summary)}</span>` +
+      (p.dept !== k ? `<i>${p.dept ? DEPTS[p.dept].name : '共用'}</i>` : '') + `</a>`).join('');
+    h += `</div>`;
+  }
+  if (k !== 'design' && k !== 'release') h += nobuBlock(k);
+  if (location.hash !== '#@' + k) return;                         // 等片段的時候已經換頁了
+  $('#page').innerHTML = h;
+  if (d.hub) artHubInit($('#page'));
+}
+
+async function bytesCheck() {
+  const btn = $('#bytescheck'), out = $('#bytesout');
+  btn.disabled = true; out.textContent = '讀取中…';
+  const r = await fetch('/api/wiki/bytescheck').then(r => r.json());
+  btn.disabled = false;
+  out.innerHTML = r.error ? `<span style="color:var(--shu)">${esc(r.error)}</span>`
+    : r.warnings.length ? r.warnings.map(w => `<div style="color:var(--shu)">${esc(w)}</div>`).join('')
+    : '<span style="color:var(--ok)">一致</span>';
+}
+
+async function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id) return renderPicker();
+  if (id.startsWith('@')) return DEPTS[id.slice(1)] ? renderDeptHome(id.slice(1)) : renderPicker();
+  const meta = PAGES.find(p => p.id === id);
+  // 導覽停在目前的部門；目前沒選（直接開連結）就用上次選的，那個部門看不到這頁才換到頁本身的部門
+  let d = curDept;
+  if (!d) { try { d = sessionStorage.getItem('wikiDept') || ''; } catch (e) {} }
+  if (meta && (!DEPTS[d] || !inDept(meta, d))) d = meta.dept || d || 'design';
+  setDept(DEPTS[d] ? d : 'design');
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.id === id));
+  $('#page').innerHTML = '<p class="empty">讀取中…</p>';
+  const p = await fetch('/api/wiki/page?id=' + encodeURIComponent(id)).then(r => r.json());
+  if (p.error) { $('#page').innerHTML = `<div class="msg err">${esc(p.error)}</div>`; return; }
+  page = p; refs = {};
+  render();
+}
+
+function render() {
+  const p = page;
+  $('#page').dataset.pageId = p.id;
+  let h = `<h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>
+           <div class="src">手寫部分：${esc(p.source)}</div>`;
+  for (const w of p.warnings) h += `<div class="msg warn">${inline(w)}</div>`;
+  h += '<div id="refwarn"></div>';
+  if (p.kind === 'plan') {
+    // 規劃頁：沒有產生器與接線；提醒讀的人這是定案不是現況，數字是暫定值
+    h += `<div class="msg warn">這一頁是<strong>規劃</strong>：寫的是使用者定案、還沒做進遊戲的規則；數字是暫定值，做進去後改成 const: 指向。現況看「系統」那一組。</div>`;
+  } else if (p.kind === 'script') {
+    h += `<div class="msg warn">這一頁是<strong>劇本</strong>：分鏡與台詞草稿，鍵名是建議；規則不在這裡，看「規劃」那一組。</div>`;
+  } else if (p.kind === 'note') {
+    h += `<div class="msg warn">這一頁是<strong>筆記</strong>：調研與參考資料，不是規則。</div>`;
+  } else {
+    // 只有真的接了產生器（md 頭 gen:）或接線（consts／valuetypes／symbols）才畫，沒接的那塊不畫；
+    // 沒接東西的美術頁、系統頁就兩塊都不出現（使用者直接交辦：以前只會顯示「這一頁沒有設定」）。
+    // 美術頁裡 house_options、village 有接產生器，照樣顯示。筆記、規劃、劇本頁走上面的分支，不畫。
+    if (p.generated.length) h += part('現況', '從設定表產生，點開才讀', true) + lazyList(p.generated);
+    if (p.wiring.length) h += part('接線', '從程式產生，點開才讀', true) + lazyList(p.wiring);
+  }
+  h += `<div class="bar"><button id="refcheck">檢查手寫說明的指向</button></div>`;
+  // 手寫區塊照 md 檔裡的順序全部畫出來（以前只畫規則／延伸點／待決定三塊，其餘寫了也看不到）。
+  // 建議順序見「wiki 寫法」頁：目的 → 規則 → 邊界情況 → 不做的事 → 調整旋鈕 → 延伸點 → 待決定（文件不放歷史，沒有變更記錄）
+  const names = Object.keys(p.sections);
+  for (const name of names.length ? names : ['規則', '延伸點', '待決定']) {
+    const body = p.sections[name];
+    const cls = name === '待決定' ? 'todo' : '';
+    h += part(name, '手寫', false);
+    h += `<div class="md ${cls}" data-md="${esc(name)}">${body ? md(body, alCtx()) : '<p class="empty">還沒寫</p>'}</div>`;
+  }
+  $('#page').innerHTML = h;
+
+  document.querySelectorAll('.lazy > button').forEach(b => b.onclick = () => toggle(b.parentElement));
+  document.querySelectorAll('.lazy[data-open]').forEach(el => toggle(el));     // 產生器標了 auto_open 的一進來就讀開
+  $('#refcheck').onclick = refCheck;
+  loadCfg();
+}
+
+// 產生區塊要的設定表：一張一個請求，全部回來後只重畫手寫段（跟 refCheck 一樣）
+async function loadCfg() {
+  const want = [...cfgWant].filter(n => !(n in CFG));
+  cfgWant.clear();
+  if (!want.length) return;
+  const pid = page && page.id;
+  await Promise.all(want.map(n => fetch('/api/wiki/cfg?s=' + encodeURIComponent(n)).then(r => r.json())
+    .then(r => { CFG[n] = r.error ? { error: r.error } : r.rows; }).catch(e => { CFG[n] = { error: String(e) }; })));
+  if (!page || page.id !== pid) return;                  // 讀的時候已經換頁
+  document.querySelectorAll('[data-md]').forEach(el => {
+    const body = page.sections[el.dataset.md];
+    if (body && /```db\s+cfg:|>cfg:/.test(body)) el.innerHTML = md(body, alCtx());
+  });
+  if ([...cfgWant].some(n => !(n in CFG))) loadCfg();     // 重畫時才發現要的（>cfg: 跨表取欄）再補讀一輪
+}
+
+function lazyList(items) {
+  if (!items.length) return '<p class="empty">（這一頁沒有設定）</p>';
+  return items.map(i =>
+    `<div class="lazy" data-key="${esc(i.key)}" ${i.open ? 'data-open="1"' : ''}><button>${esc(i.title)}</button><div class="slot"></div></div>`).join('');
+}
+
+async function toggle(el) {
+  const slot = el.querySelector('.slot'), btn = el.querySelector('button');
+  if (el.classList.contains('open')) { el.classList.remove('open'); slot.hidden = true; return; }
+  el.classList.add('open'); slot.hidden = false;
+  if (slot.dataset.loaded) return;                       // 讀過就只是收合／展開，不重讀
+  btn.disabled = true; slot.innerHTML = '<p class="empty">讀取中…</p>';
+  const r = await fetch(`/api/wiki/block?id=${encodeURIComponent(page.id)}&k=${encodeURIComponent(el.dataset.key)}`)
+    .then(r => r.json()).catch(e => ({error: String(e)}));
+  btn.disabled = false;
+  if (r.error) { slot.innerHTML = `<div class="msg err">${esc(r.error)}</div>`; return; }
+  slot.innerHTML = block(r);
+  slot.dataset.loaded = '1';
+  slot.querySelectorAll('[data-preview]').forEach(b => b.onclick = () => showPreview(b.dataset.preview, b.dataset.title));
+}
+
+// 卡片的「套用預覽」：跳一個視窗，畫這個選項套在範例建築上的樣子（伺服器現畫）
+async function showPreview(url, title) {
+  let box = $('#pvbox');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'pvbox';
+    box.innerHTML = '<div class="pvin"><div class="pvhead"><b></b><span class="pvzoom">' +
+      [1, 2, 3, 4, 5, 6, 7, 8].map(z => `<button data-z="${z}">${z}x</button>`).join('') + '</span><button class="pvclose" title="關閉">×</button></div><div class="pvbody"></div></div>';
+    box.querySelectorAll('[data-z]').forEach(b => b.onclick = () => setPvZoom(+b.dataset.z));
+    box.onclick = e => { if (e.target === box || e.target.closest('.pvclose')) box.hidden = true; };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; });
+    document.body.appendChild(box);
+  }
+  box.hidden = false;
+  box.querySelector('.pvhead b').textContent = title + '（套用預覽）';
+  const body = box.querySelector('.pvbody');
+  body.innerHTML = '<p class="empty">畫圖中…</p>';
+  const r = await fetch(url).then(r => r.json()).catch(e => ({ error: String(e) }));
+  body.innerHTML = r.error ? `<div class="msg err">${esc(r.error)}</div>` : (r.imgs || [r.img]).map(u => `<img src="${esc(u)}" alt="">`).join('');
+  body.querySelectorAll('img').forEach(im => { if (im.complete) setPvZoom(); else im.onload = () => setPvZoom(); });
+}
+
+// 預覽倍率（1～8 倍，記在這台瀏覽器）：圖是 1 倍原圖，照倍率放大、像素不模糊
+function setPvZoom(z) {
+  if (z) { try { localStorage.setItem('wiki.pvzoom', z); } catch (e) {} }
+  let cur = 4;
+  try { cur = +localStorage.getItem('wiki.pvzoom') || 4; } catch (e) {}
+  const box = $('#pvbox');
+  if (!box) return;
+  box.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('on', +b.dataset.z === cur));
+  box.querySelectorAll('.pvbody img').forEach(im => { if (im.naturalWidth) im.style.width = im.naturalWidth * cur + 'px'; });
+}
+
+async function refCheck() {
+  const btn = $('#refcheck');
+  btn.disabled = true; btn.textContent = '檢查中…';
+  const r = await fetch('/api/wiki/refcheck?id=' + encodeURIComponent(page.id)).then(r => r.json());
+  btn.disabled = false; btn.textContent = '重新檢查手寫說明的指向';
+  if (r.error) { $('#refwarn').innerHTML = `<div class="msg err">${esc(r.error)}</div>`; return; }
+  refs = r.refs;
+  $('#refwarn').innerHTML = r.warnings.length
+    ? r.warnings.map(w => `<div class="msg err">${inline(w)}</div>`).join('')
+    : '<div class="msg ok">手寫說明的指向全部有效</div>';
+  // 只重畫手寫那幾段，讓指向的晶片帶上名字；已經點開的表格保持原狀
+  document.querySelectorAll('[data-md]').forEach(el => {
+    const body = page.sections[el.dataset.md];
+    if (body) el.innerHTML = md(body, alCtx());
+  });
+}
+
+function part(title, by, auto) {
+  return `<div class="part"><h2>${esc(title)}</h2><span class="by ${auto ? 'auto' : ''}">${esc(by)}</span></div>`;
+}
+
+function block(b) {
+  if (b.type === 'gallery') {                              // 圖卡格：一列放好幾個（選項總覽這種一圖一名的）
+    const card = it => `<figure class="gcard ${it.warn ? 'warn' : ''}"><div class="gimg">${it.img ? `<img src="${esc(it.img)}" alt="">` : `<span>${esc(it.text || '')}</span>`}</div>
+      <figcaption><b>${esc(it.title)}</b>${it.sub ? `<code>${esc(it.sub)}</code>` : ''}${it.note ? `<span>${esc(it.note)}</span>` : ''}</figcaption>
+      ${it.preview ? `<button class="gprev" data-preview="${esc(it.preview)}" data-title="${esc(it.title)}">套用預覽</button>` : ''}</figure>`;
+    return `<div class="block"><h4>${esc(b.title)}</h4><div class="gal">${b.items.map(card).join('') || '<p class="empty">（沒有資料）</p>'}</div>
+      ${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}</div>`;
+  }
+  if (b.type === 'table') {
+    const head = b.columns.map(c => `<th>${esc(c)}</th>`).join('');
+    const rows = b.rows.map(r => '<tr>' + r.map(cell).join('') + '</tr>').join('');
+    return `<div class="block"><h4>${esc(b.title)}</h4>
+      <table><thead><tr>${head}</tr></thead><tbody>${rows || '<tr><td class="empty">（沒有資料）</td></tr>'}</tbody></table>
+      ${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}</div>`;
+  }
+  if (b.type === 'checks')
+    return `<div class="block"><h4>${esc(b.title)}</h4>` +
+      b.items.map(i => `<div class="check ${i.level}">${esc(i.text)}</div>`).join('') + '</div>';
+  if (b.type === 'consts')
+    return `<div class="block"><h4>${esc(b.title)}</h4>` + b.items.map(c =>
+      `<div class="const"><b>${esc(c.name)}</b><span class="v">= ${esc(c.value)}</span>
+        ${c.file ? `<a class="sub" href="${vscode(c.file, c.line)}">${esc(c.file)}:${c.line}</a>` : ''}
+        ${c.doc ? `<div class="d">${esc(c.doc)}</div>` : ''}</div>`).join('') + '</div>';
+  if (b.type === 'refs')
+    return `<div class="block refs"><h4>${esc(b.title)}</h4>` + b.items.map(s =>
+      `<details><summary>${esc(s.symbol)} <span>${s.refs.length}${s.refs.length >= 40 ? '+' : ''} 處</span></summary><ul>` +
+      s.refs.map(r => `<li><a href="${vscode(r.file, r.line)}">${esc(r.file.replace('Assets/CodePatch/', ''))}:${r.line}</a>　${esc(r.text)}</li>`).join('') +
+      '</ul></details>').join('') + '</div>';
+  return '';
+}
+
+function cell(c) {
+  let inner = '';
+  if (c.icon) inner += `<img src="/asset?p=${encodeURIComponent(c.icon)}" alt="">`;
+  if (c.img) inner += `<img class="cimg" src="${esc(c.img)}" alt="">`;   // 產生器畫好的圖（data URL），原尺寸、像素不模糊
+  if (c.swatch) inner += `<span class="sw" style="background:${esc(c.swatch)}"></span>`;
+  inner += esc(c.text);
+  if (c.sub) inner += `<span class="sub">${esc(c.sub)}</span>`;
+  return `<td class="${c.warn ? 'warn' : ''}">${inner}</td>`;
+}
+
+// 很小的 markdown：清單（兩格縮排一層）、段落、**粗體**、`種類:值` 指向資料、
+// ### 小標、| 表格 |（第二列的 |---| 分隔線會被略過）、``` 包起來的區塊（公式、關係圖，照原樣等寬顯示）
+function md(text, ctx) {
+  const lines = text.split('\n');
+  let out = '', depth = 0, para = [], table = [], code = null;
+  const flushPara = () => { if (para.length) { out += `<p>${inline(para.join(' '), ctx)}</p>`; para = []; } };
+  const closeList = () => { while (depth > 0) { out += '</ul>'; depth--; } };
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table.filter(r => !/^\|[\s:|-]+\|$/.test(r))
+      .map(r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+    table = [];
+    if (!rows.length) return;
+    out += '<table class="mdt"><thead><tr>' + rows[0].map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>'
+         + rows.slice(1).map(r => '<tr>' + r.map(c => `<td>${inline(c, ctx)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  };
+  let links = null;   // ```links 區塊：一行一張超連結卡片「標題 | 網址 | 說明」
+  let dbt = null;     // ```db <資料> [篩選…] 區塊：一行一欄「表頭 | 欄位」，用 data.js 在原位置畫表（wx-t14）
+  for (const raw of lines) {
+    if (links !== null) {
+      if (raw.trim() === '```') { out += linkCards(links); links = null; }
+      else if (raw.trim()) links.push(raw.trim());
+      continue;
+    }
+    if (dbt !== null) {
+      if (raw.trim() === '```') { out += dbTable(dbt.head, dbt.cols); dbt = null; }
+      else if (raw.trim()) dbt.cols.push(raw.trim());
+      continue;
+    }
+    if (code !== null) {
+      if (raw.trim() === '```') { out += `<pre class="mdc">${esc(code.join('\n'))}</pre>`; code = null; }
+      else code.push(raw);
+      continue;
+    }
+    if (raw.trim() === '```links') { flushPara(); closeList(); flushTable(); links = []; continue; }
+    if (/^```db\s+\S/.test(raw.trim())) { flushPara(); closeList(); flushTable(); dbt = { head: raw.trim().slice(5).trim(), cols: [] }; continue; }
+    if (raw.trim() === '```') { flushPara(); closeList(); flushTable(); code = []; continue; }
+    if (/^\s*\|.*\|\s*$/.test(raw)) { flushPara(); closeList(); table.push(raw.trim()); continue; }
+    flushTable();
+    // 單獨一行的 ![說明](網址) 是一張圖（說明當圖說）；圖放 wiki/<部門>/img/，網址寫 /art/f/wiki/<部門>/img/<檔名>
+    const im = raw.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    if (im) { flushPara(); closeList(); out += `<figure class="mdf"><img src="${esc(im[2])}" alt="${esc(im[1])}" loading="lazy">${im[1] ? `<figcaption>${inline(im[1])}</figcaption>` : ''}</figure>`; continue; }
+    const hd = raw.match(/^###\s+(.*)$/);
+    if (hd) { flushPara(); closeList(); out += `<h5>${inline(hd[1])}</h5>`; continue; }
+    const m = raw.match(/^(\s*)- (.*)$/);
+    if (m) {
+      flushPara();
+      const d = Math.floor(m[1].length / 2) + 1;
+      while (depth < d) { out += '<ul>'; depth++; }
+      while (depth > d) { out += '</ul>'; depth--; }
+      out += `<li>${inline(m[2], ctx)}</li>`;
+    } else if (raw.trim() === '') {
+      flushPara();
+      while (depth > 0) { out += '</ul>'; depth--; }
+    } else {
+      while (depth > 0) { out += '</ul>'; depth--; }
+      para.push(raw.trim());
+    }
+  }
+  flushPara();
+  flushTable();
+  if (links !== null) out += linkCards(links);
+  if (dbt !== null) out += dbTable(dbt.head, dbt.cols);
+  if (code !== null) out += `<pre class="mdc">${esc(code.join('\n'))}</pre>`;
+  while (depth > 0) { out += '</ul>'; depth--; }
+  return out;
+}
+
+// 產生區塊（wiki_guide〈產生區塊〉）：```db <資料> [欄位=值 欄位!=值 …] 開頭，一行一欄「表頭 | 欄位」。
+// 資料：slot koku ring story job signal tier（C 類企劃資料庫）、person clan castle term；全部讀 data.js，不經伺服器。
+// 欄位：name.en 這種點號取子欄；「欄位>種類」把值畫成那種資料的晶片（例 kokudaka>koku）；「欄位:range」陣列用～連；「#」這一筆本身。
+// 值是陣列就用「、」串；{tc,…} 取 tc；字串照 md 行內語法畫（atom: 等晶片照樣作用）。
+// 修飾：「欄位:head／:tail」取全形冒號前／後；「:code」當行內碼（vt: 晶片）；「欄位@甲,乙,丙」數字換成第幾個字；「欄位~文字」空值時顯示的字。
+// 樣板：欄位那格含 { 就是樣板，{欄位} 換值，[…] 段裡有值是空的整段省掉，例「{floors}[（{floor_names}）]」。
+// 跨資料庫：「欄位>種類.子欄」取那一筆的欄（例 open_kokudaka>koku.level）；「欄位*5」「欄位+10」先算再用（例 id+10>cfg:equipConfig.des 取隔壁那筆）；「:img」DefaultPackage 圖（atom 的 icon 欄）；「:slash」陣列用／連；「:atom」當 atom 晶片；「:page」當 [[頁]] 連結；樣板後接「~~文字」整格空時顯示；「@甲=乙,…」照值對照（對不到算空）；「~=欄位」空值改取別欄。
+// 開頭行選項：sort:欄位／sort:-欄位（可多個，可用 >種類.子欄）、each:陣列欄（一個元素一列，叫 it）、join:名=資料.欄位?篩選（例 join:daimyo=person.clan?roles=daimyo）。
+// 「| a | b |」開頭的行是手寫列：寫在欄位行前面是頭列、後面是尾列。
+// 設定表：資料寫 cfg:<xlsx 檔名>（cfg:atomConfig、cfg:equipConfig、cfg:loc＝語系表…），欄名照 ##var；atomConfig 另有 valueMap{} 與 loc{tc,en,jp,sc}。
+// 篩選另有 >= <= ^=，= 的值可寫 a,b,c；「@ id id …」行只取這幾筆並照順序（沒有的標紅）；「= id | 甲 | 乙」行掛手寫欄，用 _1、_2 取。
+// 遊戲設定表（```db cfg:<表>，wx-t15）：/api/wiki/cfg 讀 LubanTool/Config/Datas 的 xlsx；開頁先畫 md，再非同步補讀（伺服器依 mtime 快取）
+const CFG = {};                     // 表名 → 列陣列，或 {error}
+const cfgWant = new Set();          // 這次畫頁時有人要、還沒讀的表
+function dbSource(src) {
+  if (src.startsWith('cfg:')) { const n = src.slice(4); if (!(n in CFG)) { cfgWant.add(n); return undefined; } return Array.isArray(CFG[n]) ? CFG[n] : null; }
+  if (!DB0) return null;
+  if ((DB0.cdb || {})[src]) return DB0.cdb[src];
+  return { person: DB0.people, clan: DB0.clans, castle: DB0.castles, term: DB0.terms }[src] || null;
+}
+function dbGet(r, path) {
+  return path.split('.').reduce((v, k) => (v == null ? v : v[k]), r);
+}
+function dbFmt(v) {
+  if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '—';
+  if (Array.isArray(v)) return v.map(dbFmt).join('、');
+  if (typeof v === 'boolean') return v ? '是' : '否';
+  if (typeof v === 'object') return v.tc != null ? inline(String(v.tc)) : esc(JSON.stringify(v));
+  return inline(String(v));
+}
+function dbTable(head, cols) {
+  const [src, ...opts] = head.split(/\s+/);
+  const isCfg = src.startsWith('cfg:');
+  const data = dbSource(src);
+  if (isCfg && data === undefined) return `<div class="msg dbwait">讀設定表 ${esc(src.slice(4))}…</div>`;
+  if (isCfg && !data) return `<div class="msg err">產生區塊：讀不到設定表「${esc(src.slice(4))}」${CFG[src.slice(4)] && CFG[src.slice(4)].error ? '（' + esc(CFG[src.slice(4)].error) + '）' : ''}</div>`;
+  if (!isCfg && !DB0) return `<div class="msg err">讀不到 data.js（/art/f/people/data.js），產生區塊「${esc(head)}」畫不出來</div>`;
+  if (!data) return `<div class="msg err">產生區塊：沒有「${esc(src)}」這個資料庫</div>`;
+  // 篩選：= != 相等（值寫 a,b,c 是「其中之一」；欄位是陣列時含有就算）、>= <= 比數字、^= 開頭是
+  const match = (r, conds) => conds.every(([, f, op, want]) => {
+    const v = dbGet(r, f);
+    if (op === '>=' || op === '<=') return v != null && v !== '' && (op === '>=' ? Number(v) >= Number(want) : Number(v) <= Number(want));
+    if (op === '^=') return v != null && String(v).startsWith(want);
+    const wants = want.split(',');
+    const hit = (Array.isArray(v) ? v.map(String) : [String(v == null ? '' : v)]).some(x => wants.includes(x));
+    return op === '=' ? hit : !hit;
+  });
+  const cond = c => c.match(/^([\w.]+)(!=|>=|<=|\^=|=)(.*)$/);
+  // 開頭行的選項：sort:欄位（-欄位 倒序）、each:陣列欄（一個元素一列，元素叫 it）、join:名=資料.欄位?篩選…（另一個資料庫裡該欄等於這筆 id 的第一筆）
+  const sorts = [], joins = [];
+  let each = null;
+  const filt = [];
+  for (const o of opts) {
+    let m;
+    if ((m = o.match(/^sort:(-?)(.+)$/))) sorts.push([m[1] ? -1 : 1, m[2]]);
+    else if ((m = o.match(/^each:([\w.]+)$/))) each = m[1];
+    else if ((m = o.match(/^join:(\w+)=(cfg:[\w#]+|\w+)\.([\w.]+)((?:\?[^?]+)*)$/))) joins.push([m[1], m[2], m[3], m[4].split('?').filter(Boolean).map(cond).filter(Boolean)]);
+    else if ((m = cond(o))) filt.push(m);
+  }
+  // 取原始值：欄位、欄位>種類.子欄（到那個資料庫取那一筆的欄）
+  const raw = (r, path, kind, sub, op, n) => {
+    let v = dbGet(r, path);
+    if (op && v != null && v !== '' && !isNaN(Number(v))) v = op === '*' ? Number(v) * Number(n) : Number(v) + Number(n);   // 欄位*5、欄位+10（先算再去別的資料庫取）
+    if (kind && sub) {
+      const rows2 = dbSource(kind) || [];
+      const get1 = x => { const t = rows2.find(y => String(y.id) === String(x)); return t ? dbGet(t, sub) : null; };
+      v = Array.isArray(v) ? v.map(get1).filter(x => x != null) : (v == null ? null : get1(v));
+    }
+    return v;
+  };
+  const EXPR = /^([\w.]+)(?:([*+])(\d+))?(?:>(cfg:[\w#]+|\w+)(?:\.([\w.]+))?)?(?::(\w+))?(?:@([^~]+))?(?:~(=?)(.+))?$/;
+  // 「@ id id …」行：只取這幾筆、照寫的順序（挑名單用，例 loc 的鍵）
+  const pick = cols.filter(l => l.startsWith('@')).flatMap(l => l.slice(1).split(/[\s,]+/).filter(Boolean));
+  // 「= id | 甲 | 乙」行：這一筆的手寫欄，欄位寫 _1、_2 取（資料欄從表來、說明欄留手寫）
+  const notes = new Map();
+  for (const l of cols) if (l.startsWith('= ')) { const cs = l.slice(2).split('|').map(c => c.trim()); notes.set(cs[0], cs.slice(1)); }
+  let rows = data.filter(r => match(r, filt));
+  if (pick.length) { const by = new Map(rows.map(r => [String(r.id), r])); rows = pick.map(k => by.get(k) || { id: k, _missing: true }); }
+  if (notes.size) rows = rows.map(r => { const n = notes.get(String(r.id)); if (!n) return r; const o = Object.assign({}, r); n.forEach((c, i) => { o['_' + (i + 1)] = c; }); return o; });
+  if (joins.length) rows = rows.map(r => {
+    const o = Object.assign({}, r);
+    for (const [name, s2, f2, cs] of joins) o[name] = (dbSource(s2) || []).find(x => String(dbGet(x, f2)) === String(r.id) && match(x, cs)) || null;
+    return o;
+  });
+  if (each) rows = rows.flatMap(r => (dbGet(r, each) || []).map(it => Object.assign({}, r, { it })));
+  if (sorts.length) {
+    const key = (r, e) => { const m = e.match(EXPR); return m ? raw(r, m[1], m[4], m[5], m[2], m[3]) : null; };
+    rows = rows.map((r, i) => [r, i]).sort(([a, i], [b, j]) => {
+      for (const [dir, e] of sorts) {
+        const x = key(a, e), y = key(b, e);
+        if (x == null && y == null) continue;
+        if (x == null) return 1;
+        if (y == null) return -1;
+        const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+        if (c) return c * dir;
+      }
+      return i - j;
+    }).map(([r]) => r);
+  }
+  // 一行一欄「表頭 | 欄位」；| 開頭的行是手寫列（寫在欄位行之前＝頭列，之後＝尾列），照 md 表格列畫
+  const spec = [], headRows = [], tailRows = [];
+  for (const l of cols) {
+    if (l.startsWith('@') || l.startsWith('= ')) continue;
+    if (l.startsWith('|')) { (spec.length ? tailRows : headRows).push(l.replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()))); continue; }
+    const i = l.lastIndexOf('|');
+    spec.push([l.slice(0, i).trim(), l.slice(i + 1).trim()]);
+  }
+  // 單一欄位：回傳 html，值是空的回 null（樣板的可省段靠這個判斷）
+  const one = (r, expr) => {
+    if (expr === '#') return r._missing ? `<span class="chip bad" title="設定表裡沒有這一筆">${esc(r.id)}</span>`
+      : src === 'cfg:atomConfig' ? inline('`atom:' + r.id + '`') : isCfg ? esc(String(r.id)) : personChip(src, r.id);
+    const m = expr.match(EXPR);
+    if (!m) return `<span class="chip bad">${esc(expr)}</span>`;
+    let v = raw(r, m[1], m[4], m[5], m[2], m[3]);
+    if (m[7] && v != null) {
+      const map = m[7].split(',');
+      if (map.some(x => x.includes('='))) { const hit = map.find(x => x.split('=')[0] === String(v)); v = hit ? hit.slice(hit.indexOf('=') + 1) : null; }
+      else v = map[Number(v)] != null ? map[Number(v)] : v;
+    }
+    if (m[6] === 'head' || m[6] === 'tail') {
+      const s = v == null ? '' : String(v), i = s.indexOf('：');
+      v = i < 0 ? (m[6] === 'head' ? s : '') : (m[6] === 'head' ? s.slice(0, i) : s.slice(i + 1));
+    }
+    if (v == null || v === '' || (Array.isArray(v) && !v.length))
+      return m[9] == null ? null : (m[8] ? one(r, m[9]) : inline(m[9]));
+    if (m[4] && !m[5]) return (Array.isArray(v) ? v : [v]).map(x => personChip(m[4], String(x))).join('、');
+    if (m[6] === 'range' && Array.isArray(v)) return esc(v.filter(x => x != null).join('～'));
+    if (m[6] === 'slash') return Array.isArray(v) ? v.map(dbFmt).join('／') : esc(String(v)).split('|').join('／');
+    if (m[6] === 'code') return (Array.isArray(v) ? v : [v]).map(x => inline('`' + x + '`')).join('、');
+    if (m[6] === 'atom') return (Array.isArray(v) ? v : [v]).map(x => inline('`atom:' + x + '`')).join('、');
+    if (m[6] === 'img') return `<img class="dbimg" src="/asset?p=${encodeURIComponent(v)}" alt="">`;
+    if (m[6] === 'page') return (Array.isArray(v) ? v : [v]).map(x => inline('[[' + x + ']]')).join('、');
+    return dbFmt(v);
+  };
+  // 樣板：{欄位} 換成值、[…] 裡有任一個值是空的整段省掉；其餘字照 md 行內語法
+  const fill = (r, t) => {
+    let empty = false;
+    const out = t.replace(/\{([^{}]+)\}|([^{}]+)/g, (_, e, lit) => {
+      if (lit != null) return inline(lit);
+      const h = one(r, e.trim());
+      if (h == null) empty = true;
+      return h == null ? '' : h;
+    });
+    return [out, empty];
+  };
+  const cell = (r, expr0) => {
+    const fb = expr0.match(/^(.*[}\]])~~(.+)$/);           // 樣板整格空掉時的字：「樣板~~文字」
+    const expr = fb ? fb[1] : expr0;
+    if (!expr.includes('{')) { const h = one(r, expr); return h == null ? '—' : h; }
+    const html = expr.replace(/\[([^\[\]]*\{[^\[\]]*)\]|([^\[\]]+|[\[\]])/g, (_, opt, rest) => {
+      if (opt != null) { const [h, empty] = fill(r, opt); return empty ? '' : h; }
+      return fill(r, rest)[0];
+    });
+    return html || (fb ? inline(fb[2]) : '—');
+  };
+  const lit = rs => rs.map(cs => '<tr>' + spec.map((_, i) => `<td>${cs[i] != null ? cs[i] : ''}</td>`).join('') + '</tr>').join('');
+  return `<table class="mdt dbt"><thead><tr>${spec.map(([h]) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>`
+    + lit(headRows)
+    + rows.map(r => '<tr>' + spec.map(([, e]) => `<td>${cell(r, e)}</td>`).join('') + '</tr>').join('')
+    + lit(tailRows)
+    + `</tbody></table><p class="dbnote">${isCfg ? `由設定表 <code>${esc(src.slice(4))}</code> 產生` : `由資料庫 <a href="${LOOKUP}${CDB_TAB[src] || src}" target="_blank" rel="noopener">${esc(src)}</a> 產生`}，${rows.length} 筆${headRows.length + tailRows.length ? `（另有手寫 ${headRows.length + tailRows.length} 列）` : ''}；${isCfg ? '改內容改 <code>LubanTool/Config/Datas/</code> 的表' : '改內容改 <code>WebEditor~/data/</code> 再跑 people_db.py'}</p>`;
+}
+const CDB_TAB = { person: 'person', clan: 'clan', castle: 'castle', term: 'term' };
+
+// 超連結卡片：每行「標題 | 網址 | 說明」。站外開新視窗並標「外站」；/art/f/ 底下的本機唯讀資源標「本機」；其餘是這個網站的頁或編輯器
+function linkCards(rows) {
+  const card = r => {
+    const [t, u, d] = r.split('|').map(c => c.trim());
+    if (!u) return '';
+    const ext = /^https?:/.test(u);
+    const tag = ext ? '外站' : u.startsWith('/art/f/') ? '本機' : u.startsWith('/#') ? 'wiki' : '工具';
+    const host = ext ? u.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : u;
+    return `<a class="lcard" href="${esc(u)}"${ext || u.startsWith('/art/f/') || u === '/ui/steam-store.html' ? ' target="_blank" rel="noopener"' : ''}>`
+         + `<b>${inline(t || u)}</b><span class="lu"><i>${tag}</i>${esc(host)}</span>${d ? `<span class="ld">${inline(d)}</span>` : ''}</a>`;
+  };
+  return `<div class="lcards">${rows.map(card).join('')}</div>`;
+}
+
+// 人物資料庫的連結：person:／clan:／castle: → 查閱頁那一筆（新分頁）；id 找不到照原字標紅（規格 design/ref_people_db）
+// 名詞、神祇、C 類企劃資料庫（wx-t13，規格 design/ref_wiki_db）也在同一份 data.js：term: 晶片連到名詞的主頁，其餘連查閱頁
+const DB0 = window.PEOPLE_DB;
+const PDB = DB0 ? (() => {
+  const m = {
+    person: Object.fromEntries(DB0.people.map(p => [p.id, p.name ? p.name.tc : (p.name_hist || p.id)])),
+    clan: Object.fromEntries(DB0.clans.map(c => [c.id, c.name.tc])),
+    castle: Object.fromEntries(DB0.castles.map(c => [c.id, c.name.tc])),
+    term: Object.fromEntries((DB0.terms || []).map(t => [t.id, t.name.tc])),
+    kami: DB0.kami_names || {},
+  };
+  for (const [k, rows] of Object.entries(DB0.cdb || {})) m[k] = Object.fromEntries(rows.map(r => [r.id, (r.name && r.name.tc) || r.key || r.id]));
+  return m;
+})() : null;
+const TERMS = DB0 ? Object.fromEntries((DB0.terms || []).map(t => [t.id, t])) : {};
+const LOOKUP = '/art/f/people/index.html#';
+function personChip(k, v) {
+  const label = PDB ? (PDB[k] || {})[v] : (refs[`${k}:${v}`] || {}).label;
+  const known = PDB ? label != null : (refs[`${k}:${v}`] || {}).ok;
+  if (!known && (PDB || refs[`${k}:${v}`]))
+    return `<span class="chip bad" title="${PDB && !PDB[k] ? `還沒有 ${k} 的資料庫` : '資料庫裡沒有這一筆'}">${k}:${esc(v)}</span>`;
+  if (!known) return `<span class="chip">${k}:${esc(v)}</span>`;
+  const t = k === 'term' ? TERMS[v] : null;
+  const href = t ? '#' + t.page : LOOKUP + k + '/' + v;
+  return `<a class="chip" href="${esc(href)}"${t ? '' : ' target="_blank" rel="noopener"'} title="${k}:${esc(v)}${t ? ' — ' + esc(t.summary) : ''}">${esc(label)}</a>`;
+}
+
+// 自動連結（ref_wiki_db〈自動連結〉）：terms 的名字與別名、人物的本作名與史實名、城名，最長優先、英數整詞；
+// 一個 ## 區塊（md() 一次）同一個對象只連第一次；不連自己的主頁、depts 不含這一部門的、auto:false 與沒寫 auto:true 的一個字；
+// 家名不連（太常出現）。不連的地方：標題、表頭、程式碼、links 卡片、已經是連結或晶片的字、{!文字}；frontmatter autolink: off 整頁不連。
+// wikidb.py 的反向索引與檢查用同一套規則，改這裡要回去同步。
+const AL = DB0 ? (() => {
+  const isA = s => /^[\x00-\x7f]+$/.test(s);
+  const ents = [];
+  for (const t of DB0.terms || []) {
+    if (t.auto === false) continue;
+    for (const w of [t.name.tc].concat(t.aliases || [])) if (w && !(w.length === 1 && t.auto !== true)) ents.push([w, 'term', t.id, t]);
+  }
+  for (const p of DB0.people) for (const w of [p.name && p.name.tc, p.name_hist]) if (w && w.length > 1) ents.push([w, 'person', p.id, null]);
+  for (const c of DB0.castles) if (c.name.tc && c.name.tc.length > 1) ents.push([c.name.tc, 'castle', c.id, null]);
+  const seen = new Set(), uniq = [];
+  for (const e of ents) { const k = isA(e[0]) ? e[0].toLowerCase() : e[0]; if (!seen.has(k)) { seen.add(k); uniq.push(e); } }
+  uniq.sort((a, b) => b[0].length - a[0].length);
+  const rxEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return {
+    isA, by: new Map(uniq.map(e => [isA(e[0]) ? e[0].toLowerCase() : e[0], e])),
+    rx: new RegExp(uniq.map(e => isA(e[0]) ? `(?<![A-Za-z0-9])${rxEsc(e[0])}(?![A-Za-z0-9])` : rxEsc(e[0])).join('|'), 'gi'),
+  };
+})() : null;
+const alCtx = () => (AL && page && page.autolink !== 'off') ? { seen: new Set() } : null;
+const PROT = /`[^`]+`|\[\[[\w\-]+\]\]|!?\[[^\]]*\]\([^)\s]+\)|\{![^}]*\}/g;
+
+/** 把會連的字換成記號（\uE000n\uE001），連結 html 先放 stash，inline 最後才換回去，免得被 esc 與其他替換動到。 */
+function autolink(s, ctx, stash) {
+  const keep = h => { stash.push(h); return '\uE000' + (stash.length - 1) + '\uE001'; };
+  const plain = t => !ctx ? t : t.replace(AL.rx, m => {
+    const e = AL.by.get(AL.isA(m) ? m.toLowerCase() : m);
+    if (!e) return m;
+    const [, kind, id, term] = e;
+    if (term && (term.page === page.id || (term.depts && !term.depts.includes(page.dept)))) return m;
+    if (ctx.seen.has(kind + ':' + id)) return m;
+    ctx.seen.add(kind + ':' + id);
+    const title = term ? term.summary : (kind === 'person' ? '人物：' : '城：') + (PDB[kind][id] || id);
+    const href = term ? '#' + term.page : LOOKUP + kind + '/' + id;
+    return keep(`<a class="al" data-k="${kind}:${id}" href="${esc(href)}"${term ? '' : ' target="_blank" rel="noopener"'} title="${esc(title)}">${esc(m)}</a>`);
+  });
+  let out = '', last = 0;
+  s.replace(PROT, (tok, off) => {
+    out += plain(s.slice(last, off)) + (tok.startsWith('{!') ? keep(esc(tok.slice(2, -1))) : tok);
+    last = off + tok.length;
+    return tok;
+  });
+  return out + plain(s.slice(last));
+}
+
+function inline(s, ctx) {
+  const stash = [];
+  s = autolink(s, ctx, stash);
+  return esc(s)
+    .replace(/`(person|clan|castle|term|kami|slot|koku|ring|story|job|signal|tier|sound):([\w-]+)`/g, (_, k, v) => personChip(k, v))
+    .replace(/`(atom|formula|const|loc|vt|npc):([^`]+)`/g, (_, k, v) => {
+      const r = refs[`${k}:${v}`];
+      if (!r) return `<span class="chip">${k}:${v}</span>`;
+      return `<span class="chip ${r.ok ? '' : 'bad'}" title="${r.ok ? '' : '資料裡已經沒有它了'}">${k}:${v}<i>${esc(r.label)}</i></span>`;
+    })
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    // [[id]] 連到另一頁（顯示那一頁的標題）；[文字](網址) 一般連結，站外開新視窗
+    .replace(/\[\[([\w\-]+)\]\]/g, (_, id) => `<a href="#${id}">${esc((titles[id] || id).replace(/^(規劃|劇本|筆記)：/, ''))}</a>`)
+    // 行內小圖 ![說明](網址)：表格裡並排比較用（單獨一行的圖在 md() 變成有圖說的大圖）
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, t, u) => `<img class="mdi" src="${u}" alt="${t}" title="${t}" loading="lazy">`)
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => /^https?:/.test(u) ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : `<a href="${u}">${t}</a>`)
+    .replace(/\uE000(\d+)\uE001/g, (_, i) => stash[+i]);
+}
+
+boot();
+</script>
