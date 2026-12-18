@@ -6,8 +6,13 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+#if UNITY_6000_7_OR_NEWER
+using HybridCLR;
+using HybridCLR.Utils;
+#else
 using HybridCLR.Editor;
 using HybridCLR.Editor.Meta;
+#endif
 using UnityEngine;
 
 namespace BMC.Build.Editor
@@ -32,7 +37,11 @@ namespace BMC.Build.Editor
         public static List<string> MissingFiles(string baselineDir) =>
             RequiredFiles.Where(f => !File.Exists(Path.Combine(baselineDir, f))).ToList();
 
-        public static string CurrentMethodBridgePath() => Path.Combine(SettingsUtil.GeneratedCppDir, "MethodBridge.cpp");
+        public static string CurrentMethodBridgePath()
+        {
+            string inc = Path.Combine(SettingsUtil.GeneratedCppDir, "MethodBridge.inc");
+            return File.Exists(inc) ? inc : Path.Combine(SettingsUtil.GeneratedCppDir, "MethodBridge.cpp");
+        }
 
         static string HybridClrPackageDir() =>
             UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(SettingsUtil).Assembly)?.resolvedPath;
@@ -116,7 +125,7 @@ namespace BMC.Build.Editor
 
         // ---------------------------------------------------------------- MethodBridge 簽名
 
-        static readonly Regex TableHeader = new Regex(@"hybridclr::interpreter::g_(\w+)Stub\[\]", RegexOptions.Compiled);
+        static readonly Regex TableHeader = new Regex(@"hybridclr::(?:interpreter|interp)::g_(\w+)Stub\[\]", RegexOptions.Compiled);
         static readonly Regex Entry = new Regex("^\\s*\\{\\s*\"([^\"]*)\"\\s*,\\s*(?:\"([^\"]*)\"|.*)\\}", RegexOptions.Compiled);
         static readonly Regex StructAlias = new Regex(@"s(\d+)", RegexOptions.Compiled);
 

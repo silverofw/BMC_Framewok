@@ -4,7 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+#if UNITY_6000_7_OR_NEWER
+using HybridCLR;
+#else
 using HybridCLR.Editor;
+#endif
 using UnityEditor;
 using UnityEngine;
 
@@ -292,8 +296,13 @@ namespace BMC.Build.Editor
             try
             {
                 BaselineArtifacts.PrepareCheckDir(baselineDir, CheckDir);
+#if UNITY_6000_7_OR_NEWER
+                var checker = new HybridCLR.HotUpdate.MissingMetadataChecker(
+                    CheckDir, SettingsUtil.HotUpdateAssemblyNamesIncludePreserved);
+#else
                 var checker = new HybridCLR.Editor.HotUpdate.MissingMetadataChecker(
                     CheckDir, SettingsUtil.HotUpdateAssemblyNamesIncludePreserved);
+#endif
                 var failed = hotUpdateDllPaths.Where(p => !checker.Check(p)).Select(Path.GetFileName).ToList();
                 if (failed.Count == 0)
                     return true;

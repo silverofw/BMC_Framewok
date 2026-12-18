@@ -1,4 +1,12 @@
-﻿using HybridCLR.Editor.Commands;
+﻿#if UNITY_6000_7_OR_NEWER
+using HybridCLR;
+using HybridCLR.Commands;
+using HybridCLR.Settings;
+#else
+using HybridCLR.Editor;
+using HybridCLR.Editor.Commands;
+using HybridCLR.Editor.Settings;
+#endif
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -401,7 +409,7 @@ namespace BMC.Build.Editor
             var hotUpdateAssemblies = GetHotUpdateAssemblies();
 
             // HybridCLR 熱更新 DLL 的輸出目錄
-            string hotUpdateDllsDir = Path.Combine(HybridCLR.Editor.Settings.HybridCLRSettings.Instance.hotUpdateDllCompileOutputRootDir, EditorUserBuildSettings.activeBuildTarget.ToString());
+            string hotUpdateDllsDir = SettingsUtil.GetHotUpdateDllsOutputDirByTarget(EditorUserBuildSettings.activeBuildTarget);
 
             // 您的 YooAssets 資源目標目錄
             string destinationDir = "Assets/yoo/DefaultPackage/DLL";
@@ -435,7 +443,7 @@ namespace BMC.Build.Editor
             {
                 foreach (var dllName in PatchedAOTAssemblyList)
                 {
-                    string aotDllsDir = Path.Combine(HybridCLR.Editor.Settings.HybridCLRSettings.Instance.strippedAOTDllOutputRootDir, EditorUserBuildSettings.activeBuildTarget.ToString());
+                    string aotDllsDir = SettingsUtil.GetAssembliesPostIl2CppStripDir(EditorUserBuildSettings.activeBuildTarget);
                     string sourceFile = Path.Combine(aotDllsDir, dllName);
 
                     if (File.Exists(sourceFile))
@@ -461,7 +469,11 @@ namespace BMC.Build.Editor
         /// </summary>
         private static IEnumerable<string> GetHotUpdateAssemblies()
         {
-            var settings = HybridCLR.Editor.Settings.HybridCLRSettings.Instance;
+#if UNITY_6000_7_OR_NEWER
+            var settings = HybridCLRSettings.instance;
+#else
+            var settings = HybridCLRSettings.Instance;
+#endif
 
             // 使用 HashSet 自動處理重複的名稱
             var hotUpdateAssemblies = new HashSet<string>();
