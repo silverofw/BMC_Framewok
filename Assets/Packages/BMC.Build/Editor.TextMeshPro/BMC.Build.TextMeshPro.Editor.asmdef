@@ -1,0 +1,22 @@
+{
+    "name": "BMC.Build.TextMeshPro.Editor",
+    "rootNamespace": "BMC.Build.Editor",
+    "references": [
+        "BMC.Build",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "BMC_BUILD_TMP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "2.0.0",
+            "define": "BMC_BUILD_TMP"
+        }
+    ]
+}
