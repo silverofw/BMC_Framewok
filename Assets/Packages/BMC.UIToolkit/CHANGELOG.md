@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- Add USS frame animations, mouse drag scrolling and UI Toolkit click effects. EFM callers and UXML must use the BMC.UIToolkit namespace.
+
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 

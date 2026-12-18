@@ -1,0 +1,12 @@
+{
+    "name": "BMC.UI.Editor",
+    "rootNamespace": "BMC.UI.Editor",
+    "references": [
+        "BMC.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

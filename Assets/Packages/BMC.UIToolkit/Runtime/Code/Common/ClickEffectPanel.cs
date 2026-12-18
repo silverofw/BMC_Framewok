@@ -1,0 +1,124 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace BMC.UIToolkit
+{
+    /// <summary>Displays pointer effects on a non-interactive UI Toolkit overlay.</summary>
+    public class ClickEffectPanel : UIPanel
+    {
+        private const float EffectSize = 60f;
+        private const float StartScale = 0.2f;
+        private const float EndScale = 1.5f;
+        private const float DurationMs = 400f;
+        private const float EffectAlpha = 0.5f;
+
+        private readonly Queue<VisualElement> pool = new Queue<VisualElement>();
+        private readonly List<ActiveEffect> active = new List<ActiveEffect>();
+        private IVisualElementScheduledItem tickHandle;
+        private VisualElement inputRoot;
+
+        private class ActiveEffect
+        {
+            public VisualElement element;
+            public float startTime;
+        }
+
+        protected override void OnInit()
+        {
+            Root.pickingMode = PickingMode.Ignore;
+            Root.RegisterCallback<AttachToPanelEvent>(_ => BindInput());
+            Root.RegisterCallback<DetachFromPanelEvent>(_ => UnbindInput());
+            BindInput();
+            tickHandle = Root.schedule.Execute(() => AdvanceEffects(Time.unscaledTime)).Every(16);
+        }
+
+        protected override void OnClose()
+        {
+            UnbindInput();
+            tickHandle?.Pause();
+            tickHandle = null;
+        }
+
+        private void BindInput()
+        {
+            if (inputRoot != null || Root.panel == null) return;
+            inputRoot = Root.panel.visualTree;
+            inputRoot.RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
+        }
+
+        private void UnbindInput()
+        {
+            if (inputRoot == null) return;
+            inputRoot.UnregisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
+            inputRoot = null;
+        }
+
+        private void OnPointerDown(PointerDownEvent evt)
+        {
+            if (evt.button == 0 && Root.visible && Root.resolvedStyle.display != DisplayStyle.None)
+                ShowAt(Root.WorldToLocal(evt.position));
+        }
+
+        /// <summary>Plays an effect at a screen position with a bottom-left origin.</summary>
+        public void PlayEffect(Vector2 screenPosition)
+        {
+            if (Root?.panel == null) return;
+            screenPosition.y = Screen.height - screenPosition.y;
+            ShowAt(Root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(Root.panel, screenPosition)));
+        }
+
+        private void ShowAt(Vector2 panelPos)
+        {
+            var element = GetFromPool();
+            element.style.left = panelPos.x - EffectSize / 2f;
+            element.style.top = panelPos.y - EffectSize / 2f;
+            element.style.scale = new StyleScale(new Scale(Vector3.one * StartScale));
+            element.style.opacity = EffectAlpha;
+            element.style.display = DisplayStyle.Flex;
+
+            active.Add(new ActiveEffect { element = element, startTime = Time.unscaledTime });
+        }
+
+        private void AdvanceEffects(float now)
+        {
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                var eff = active[i];
+                float t = Mathf.Clamp01((now - eff.startTime) * 1000f / DurationMs);
+                float eased = 1f - (1f - t) * (1f - t); // Ease.OutQuad
+
+                float scale = Mathf.LerpUnclamped(StartScale, EndScale, eased);
+                eff.element.style.scale = new StyleScale(new Scale(Vector3.one * scale));
+                eff.element.style.opacity = EffectAlpha * (1f - eased);
+
+                if (t >= 1f)
+                {
+                    ReturnToPool(eff.element);
+                    active.RemoveAt(i);
+                }
+            }
+        }
+
+        private VisualElement GetFromPool()
+        {
+            if (pool.Count > 0)
+                return pool.Dequeue();
+            return CreateEffectElement();
+        }
+
+        private void ReturnToPool(VisualElement element)
+        {
+            element.style.display = DisplayStyle.None;
+            pool.Enqueue(element);
+        }
+
+        private VisualElement CreateEffectElement()
+        {
+            var element = new VisualElement { pickingMode = PickingMode.Ignore };
+            element.AddToClassList("click-effect");
+            Root.Add(element);
+            return element;
+        }
+    }
+}
