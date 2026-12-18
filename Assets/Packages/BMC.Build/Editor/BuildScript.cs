@@ -34,30 +34,33 @@ namespace BMC.Build.Editor
         // --- 獲取當前 Build Profile 名稱 ---
         internal static string GetActiveProfileName()
         {
-            string profileName = "DefaultProfile";
-
-            try
-            {
-                // 根據 Unity 源碼：internal static BuildProfile activeBuildProfile { get; set; }
-                // 因為是 internal，必須使用反射 (Reflection) 加上 NonPublic 標籤才能合法存取
-                var propertyInfo = typeof(EditorUserBuildSettings).GetProperty(
-                    "activeBuildProfile",
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
-
-                if (propertyInfo != null && propertyInfo.GetValue(null) is UnityEngine.Object profileObj && profileObj != null)
-                {
-                    profileName = profileObj.name;
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[BuildScript] 無法讀取 Build Profile，將使用預設名稱。錯誤: {e.Message}");
-            }
-
-            return profileName;
+            var active = UnityEditor.Build.Profile.BuildProfile.GetActiveBuildProfile();
+            if (active != null && !string.IsNullOrEmpty(active.name))
+                return active.name;
+            return "DefaultProfile";
         }
 
-        // 修改 BuildForTarget：移除硬編碼的 subfolder，改為自動讀取當前的 Build Profile 名稱
+        private static string ResolveBuildFolder(UnityEditor.Build.Profile.BuildProfile activeProfile, BuildTarget target, string profileName)
+        {
+#if UNITY_6000_7_OR_NEWER
+            if (activeProfile != null)
+            {
+                var dest = activeProfile.GetComponent<UnityEditor.Build.Profile.BuildDestinationSettings>();
+                if (dest != null && !string.IsNullOrWhiteSpace(dest.buildPath))
+                {
+                    string custom = dest.buildPath.Trim();
+                    string verSeg = $"v{Application.version}";
+                    if (custom.EndsWith(verSeg, StringComparison.OrdinalIgnoreCase))
+                        return custom;
+                    return Path.Combine(custom, verSeg);
+                }
+            }
+#endif
+            return Path.Combine("Builds", target.ToString(), profileName, $"v{Application.version}");
+        }
+
+        // 修改 BuildForTarget：優先透過 BuildPlayerWithProfileOptions 建置，讓 Unity 6.7 per-profile
+        // 的 PlayerSettings／GraphicsSettings（Shader 除錯符號）／最佳化等級與 BuildDestinationSettings 完整生效。
         internal static UnityEditor.Build.Reporting.BuildReport BuildForTarget(BuildTarget target, string fileExtension)
         {
             // 防呆機制：如果不是透過 "Build Active Platform" 呼叫，確保目前編輯器平台與目標平台一致
@@ -80,27 +83,44 @@ namespace BMC.Build.Editor
                 UnityEditor.WindowsStandalone.UserBuildSettings.createSolution = false;
 #endif
 
-            // 安全獲取當前 Active 的 Build Profile 名稱
-            string profileName = GetActiveProfileName();
+            var activeProfile = UnityEditor.Build.Profile.BuildProfile.GetActiveBuildProfile();
+            string profileName = (activeProfile != null && !string.IsNullOrEmpty(activeProfile.name))
+                ? activeProfile.name
+                : "DefaultProfile";
 
-            // 路徑格式: Builds/<平台>/<BuildProfile>/v<版本號>
-            string buildPath = Path.Combine("Builds", target.ToString(), profileName, $"v{Application.version}");
+            // 路徑格式：有設 BuildDestinationSettings.buildPath 時用 <buildPath>/v<版本號>，否則 Builds/<平台>/<BuildProfile>/v<版本號>
+            string buildPath = ResolveBuildFolder(activeProfile, target, profileName);
             if (!Directory.Exists(buildPath)) { Directory.CreateDirectory(buildPath); }
 
             // exe 固定叫 <productName>.exe（Unity 會跟著產生 <productName>_Data），版本只放在上面的資料夾名稱。
             // Steam 的啟動選項要固定檔名，檔名帶版本號的話每次上傳都得手動改名。
             string locationPathName = Path.Combine(buildPath, $"{Application.productName}{fileExtension}");
 
-            BuildPlayerOptions buildPlayerOptions = new BuildPlayerOptions
+            UnityEditor.Build.Reporting.BuildReport report;
+            if (activeProfile != null)
             {
-                scenes = GetEnabledScenes(),
-                locationPathName = locationPathName,
-                target = target,
-                options = EditorUserBuildSettings.development ? BuildOptions.Development : BuildOptions.None,
-            };
+                var profileOptions = new BuildPlayerWithProfileOptions
+                {
+                    buildProfile = activeProfile,
+                    locationPathName = locationPathName,
+                    options = BuildOptions.None,
+                };
+                Debug.Log($"Starting build for {target} using BuildProfile '{profileName}' (BuildPlayerWithProfileOptions) to {locationPathName}...");
+                report = BuildPipeline.BuildPlayer(profileOptions);
+            }
+            else
+            {
+                var buildPlayerOptions = new BuildPlayerOptions
+                {
+                    scenes = GetEnabledScenes(),
+                    locationPathName = locationPathName,
+                    target = target,
+                    options = EditorUserBuildSettings.development ? BuildOptions.Development : BuildOptions.None,
+                };
+                Debug.Log($"Starting build for {target} using default platform settings to {locationPathName}...");
+                report = BuildPipeline.BuildPlayer(buildPlayerOptions);
+            }
 
-            Debug.Log($"Starting build for {target} using profile '{profileName}' to {locationPathName}...");
-            var report = BuildPipeline.BuildPlayer(buildPlayerOptions);
             var summary = report.summary;
 
             if (summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
