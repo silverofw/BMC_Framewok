@@ -83,6 +83,22 @@ namespace BMC.Build.Editor
             });
         }
 
+        /// <summary>
+        /// 批次執行 Unity Project Auditor（需 Unity 6.7+），輸出 .projectauditor、JSON 與 Markdown 到指定資料夾。
+        /// 支援參數：
+        ///   -bmcAuditOut &lt;資料夾&gt;    輸出目錄（預設 Logs/audit-&lt;時間&gt;）
+        ///   -bmcAuditFlags &lt;flags&gt;   CodeAnalysisFlags（預設 All，含 Player／Editor／Packages／Tests）
+        /// </summary>
+        public static void RunAudit()
+        {
+            Run("RunAudit", () =>
+            {
+                string outDir = GetArg("-bmcAuditOut");
+                string flags = GetArg("-bmcAuditFlags");
+                return ProjectAuditorRunner.Run(outDir, flags);
+            });
+        }
+
         // =========================================================
 
         private static void Run(string name, Func<bool> body)
