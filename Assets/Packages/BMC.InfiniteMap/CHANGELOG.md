@@ -3,6 +3,12 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.1.0] - 2026-12-18
+
+### Added
+- wx-t742（Game001 框架第 4 批）：從遊戲搬入迷宮產生（`MazeAlgorithm`，`StampRoomsIntoMaze` 的門寬改 `minPassableWidth` 參數）、散佈規則執行（`ScatterPlacer`＋`IScatterRule`／`IScatterNoiseBand`／`IScatterArea`，atom footprint 與規則資料由遊戲注入）、`MapNoise.SeedOffset`、Editor `TileAssetCloneCore`（複製重指核心；atom id／MenuItem 留遊戲）、`Tools~/ruletile_sim.py`（套件根可設）。
+- EFM：未使用迷宮／散佈／Tile 複製時無行為變化；新增型別皆在 `BMC.InfiniteMap`／`BMC.InfiniteMap.Editor` 命名空間。
+
 ## [1.0.21] - 2026-12-18
 
 ### Added
