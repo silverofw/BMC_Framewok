@@ -1,0 +1,353 @@
+﻿<#
+.SYNOPSIS
+  不開 Unity 介面時驅動 Unity 的統一入口。
+
+.DESCRIPTION
+  用法（在專案根目錄）：
+
+    powershell -File "Tools~\unity.ps1" import
+        只讓 Unity 重新匯入資產。加了新美術／新 .meta 之後要跑這個，
+        它們才會真的進到 Library，遊戲才載得到。
+
+    powershell -File "Tools~\unity.ps1" method BMC.Build.Editor.CI.Generate
+        跑任何一個 public static 方法（-executeMethod）。
+
+    powershell -File "Tools~\unity.ps1" bundles
+        只出資源包與 CDN 資料夾，不出母包（等同選單 2b）。
+        新資產要在遊戲裡載得到，除了 import 還要這一步。
+
+    powershell -File "Tools~\unity.ps1" publish
+        完整出版：先 CI.Generate，等它結束，再 CI.BuildAll（帶 -bmcFullVersion）。
+
+    powershell -File "Tools~\unity.ps1" patch
+        只出熱更（等同選單 2c，呼叫 CI.BuildCodePatch，沿用已封存的母包基準 AOT DLL）。
+
+    powershell -File "Tools~\unity.ps1" demo
+        出試玩版（離線包）：兩趟都用 Unity Build Profile「Demo」，第二趟走 DemoBuild.CI_BuildAll
+        （資源整套進母包、不碰 CDN）。母包在 Builds\<平台>\Demo\v<版本>\。根目錄的 build_demo.bat 就是它。
+
+    powershell -File "Tools~\unity.ps1" steam
+        出 Steam 正式版：流程跟 publish 完全一樣（資源走 CDN），只是兩趟都用 Build Profile「Steam」
+        （編譯符號 BMC_STEAM），母包落在 Builds\<平台>\Steam\v<版本>\。根目錄的 build_steam.bat 就是它。
+
+  ---- 以下要 Unity **開著**（走 Unity CLI + com.unity.pipeline）----
+
+    ... unity.ps1 status     Editor 狀態（是否在 Play、是否在編譯）
+    ... unity.ps1 play       進 Play mode
+    ... unity.ps1 stop       離開 Play mode
+    ... unity.ps1 log [--tail N] [--level warn] [--raw]   讀 console
+                             預設只印訊息；--raw 才給完整 JSON（含堆疊）
+    ... unity.ps1 shot [camera|screen]
+                             截遊戲畫面存到 Logs/shot-<時間>.png。
+                             預設：Play 中用 screen（含 UI），沒在 Play 用 camera（只有場景）。
+    ... unity.ps1 cmd <名稱> [--參數 值 ...]   任意 pipeline 指令（清單：unity list）
+
+  共用開關：
+    -Wait <秒>   最長等多久（預設 1800）
+    -Quiet       只印結論，不印 log 摘要
+
+.NOTES
+  這支存在的理由是三個踩過的坑，每一個都會讓人誤判成功：
+
+  1. **Unity 開著就不能跑 batchmode**。它會卡在搶 Temp/UnityLockfile，
+     或直接開一個第二實例把專案弄壞。所以先擋。
+     （Temp/UnityLockfile 這個檔案關掉 Unity 之後還會留著，
+     光看它存不存在會誤判，一定要看行程。）
+
+  2. **PowerShell 的 `& $unity` 會提早返回**。Unity 在 domain reload 之後會重啟
+     自己，`&` 等到的是先結束的那個父行程 —— 於是「跑完了」的時候工作其實還在跑，
+     接著發動下一趟就會撞上還被佔用的 lockfile。要用 Start-Process -PassThru
+     再等到**所有** Unity.exe 都消失。
+
+  3. **exit code 0 不代表成功**。實測過兩種假成功：Unity crash 了仍回 0；
+     以及 -executeMethod 根本沒被執行（腳本需要重編時會被跳過）也回 0。
+     所以一律回頭讀 log 找 Crash!!! / 例外 / 編譯錯誤，並由呼叫端檢查產出物。
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true, Position = 0)]
+    [ValidateSet('import', 'method', 'bundles', 'patch', 'publish', 'demo', 'steam',
+                 'status', 'play', 'stop', 'log', 'shot', 'cmd')]
+    [string]$Action,
+
+    [Parameter(Position = 1)]
+    [string]$Method,
+
+    [int]$Wait = 1800,
+    [switch]$Quiet,
+
+    # 框架版：專案路徑／log 目錄由呼叫端或環境變數給（不寫死 Game001）
+    [string]$ProjectPath = $env:BMC_PROJECT,
+    [string]$LogDirPath = $env:BMC_LOG_DIR,
+
+    # cmd / log 會把後面沒認得的參數原封不動轉給 unity CLI
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Rest = @()
+)
+
+$ErrorActionPreference = 'Stop'
+if (-not $ProjectPath) {
+    Write-Output "BMC.Tools unity.ps1 需要 -ProjectPath 或環境變數 BMC_PROJECT（框架腳本不推斷專案根）。"
+    exit 2
+}
+$Project = (Resolve-Path $ProjectPath).Path
+$LogDir = if ($LogDirPath) { $LogDirPath } else { Join-Path $Project 'Logs' }
+
+# 這個函式下面兩段都要用，所以定義擺在最前面 —— PowerShell 由上往下執行，
+# 定義在使用之後會直接 CommandNotFoundException。
+function Test-UnityRunning {
+    $null -ne (Get-Process -Name 'Unity' -ErrorAction SilentlyContinue |
+                 Where-Object { $_.Path -notlike '*\Unity Hub\*' })
+}
+
+# ====== Unity 開著時走這條：Unity CLI + com.unity.pipeline（預設 port 7800）======
+#
+# 【跟下面的 batchmode 是互補的，不是二選一】
+#   batchmode : Unity 必須**關著**，起來 -> 跑一個方法 -> 結束
+#   pipeline  : Unity 必須**開著**，對正在跑的 Editor 下指令（HTTP + JSON）
+# 平常 Unity 都開著，所以「看畫面／進 Play／讀 console」都走這一條。
+$UnityCli = Join-Path $env:LOCALAPPDATA ('Unity' + [IO.Path]::DirectorySeparatorChar + 'bin' + [IO.Path]::DirectorySeparatorChar + 'unity.exe')
+
+function Invoke-Cli([string[]]$cliArgs) {
+    if (-not (Test-Path $UnityCli)) {
+        Write-Output "找不到 Unity CLI：$UnityCli（安裝方式見 build-publish-flow 記憶）"
+        exit 2
+    }
+    if (-not (Test-UnityRunning)) {
+        Write-Output "Unity 沒開 —— 這個動作是對「正在跑的 Editor」下指令，請先開專案。"
+        exit 2
+    }
+    & $UnityCli @cliArgs
+}
+
+# 這幾個動作要在 batchmode 的「Unity 開著就擋」檢查之前處理掉，
+# 因為它們要的正好相反：Unity 一定要開著。
+if ($Action -in @('status', 'play', 'stop', 'log', 'shot', 'cmd')) {
+    switch ($Action) {
+        'status' { Invoke-Cli @('command', 'editor_status'); exit $LASTEXITCODE }
+        'play'   { Invoke-Cli @('command', 'editor_play');   exit $LASTEXITCODE }
+        'stop'   { Invoke-Cli @('command', 'editor_stop');   exit $LASTEXITCODE }
+        'log' {
+            # 【預設只印訊息】console 沒有「不要堆疊」的參數，每一筆都夾一大串原生
+            # 堆疊（3 筆就上萬字元）。要原始 JSON 就加 --raw。
+            $raw = $Rest -contains '--raw'
+            $pass = $Rest | Where-Object { $_ -ne '--raw' }
+            $out = Invoke-Cli (@('command', 'console', '--json') + $pass) | Out-String
+            if ($raw) { Write-Output $out; exit 0 }
+            try { $entries = ($out | ConvertFrom-Json).data.result.entries } catch { $entries = $null }
+            if ($null -eq $entries) { Write-Output $out; exit 1 }
+            foreach ($e in $entries) {
+                # 去掉 Log.Info 包的 <color=...> 標籤，那是給 Console 視窗上色用的
+                $msg = ($e.message -replace '</?color[^>]*>', '')
+                Write-Output ("{0,6}  {1,-5}  {2}" -f $e.seq, $e.level, $msg)
+            }
+            exit 0
+        }
+        'cmd'    {
+            if (-not $Method) { Write-Output "cmd 要給指令名稱。全部清單：unity list"; exit 2 }
+            Invoke-Cli (@('command', $Method) + $Rest); exit $LASTEXITCODE
+        }
+        'shot' {
+            # 【不要用 --save_path】pipeline 的路徑是相對 authoring root(= Assets/)解析的，
+            # 就算給絕對路徑也一樣落在 Assets/ 底下 —— 截圖會被 Unity 當成專案資產匯進去。
+            # 所以改成收 base64 自己寫檔，落在 Logs/（本來就在 .gitignore）。
+            if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
+            # 【來源不選 screen 就截不到 UI】capture_game_view 預設 source=camera，
+            # 那是「渲染一顆相機」—— Screen Space - Overlay 的 canvas 與 UI Toolkit 的面板
+            # 都不在相機的渲染結果裡。症狀是「面板明明開著，截圖卻只有場景」，而且不會有
+            # 任何錯誤訊息（2026-09-08 查換裝面板時就這樣白繞了兩張圖）。
+            # source=screen 抓的是合成後的 backbuffer，含所有 UI，但**只有 Play mode 能用**，
+            # 所以沒在 Play 就自動退回 camera。要自己指定：unity.ps1 shot camera|screen
+            $source = $Method
+            if ($source) {
+                if ($source -notin @('camera', 'screen')) {
+                    Write-Output "來源只能是 camera 或 screen，收到：$source"; exit 2
+                }
+            }
+            else {
+                $st = Invoke-Cli @('command', 'editor_status', '--json') | Out-String
+                $source = if ($st -match '"playMode"\s*:\s*"playing"') { 'screen' } else { 'camera' }
+            }
+
+            $png = Join-Path $LogDir ("shot-{0}.png" -f (Get-Date -Format 'MMdd-HHmmss'))
+            $raw = Invoke-Cli @('command', 'capture_game_view', '--source', $source, '--json') | Out-String
+            $b64 = $null
+            # 欄位名是 base64（不是 image）—— 猜錯的話會靜默拿到 null 然後說截圖失敗
+            try { $b64 = ($raw | ConvertFrom-Json).data.result.base64 } catch { }
+            if (-not $b64) {
+                Write-Output "截圖失敗，原始回應："
+                Write-Output $raw
+                exit 1
+            }
+            [IO.File]::WriteAllBytes($png, [Convert]::FromBase64String($b64))
+            Write-Output "  $png  (source=$source)"
+            exit 0
+        }
+    }
+}
+
+# Unity 版本以 ProjectVersion.txt 為準 —— 這台機器裝了三個版本，
+# 寫死路徑的話換版就會靜默用錯的那個開專案（Unity 會「幫你」升級專案，很難救）。
+$verLine = Get-Content (Join-Path $Project 'ProjectSettings\ProjectVersion.txt') |
+           Where-Object { $_ -match '^m_EditorVersion:' }
+$version = ($verLine -split ':\s*')[1].Trim()
+$Unity = "C:\Program Files\Unity\Hub\Editor\$version\Editor\Unity.exe"
+if (-not (Test-Path $Unity)) {
+    Write-Output "找不到 Unity $version：$Unity"
+    Write-Output "（專案要的版本寫在 ProjectSettings/ProjectVersion.txt，用 Hub 裝起來）"
+    exit 2
+}
+
+if (Test-UnityRunning) {
+    Write-Output "Unity 正開著 —— batchmode 會搶不到 Temp/UnityLockfile。請先關掉編輯器。"
+    exit 2
+}
+
+# 每一趟一個 log，不要覆蓋上一趟 —— 出問題時常常要比對前後兩趟
+function New-LogPath([string]$tag) {
+    if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
+    Join-Path $LogDir ("cli-{0}-{1}.log" -f $tag, (Get-Date -Format 'MMdd-HHmmss'))
+}
+
+function Invoke-Unity([string]$tag, [string[]]$extra) {
+    $log = New-LogPath $tag
+    $argv = @('-batchmode', '-quit', '-nographics', '-projectPath', $Project, '-logFile', $log) + $extra
+    # Start-Process 會把 ArgumentList 字串直接用空白串接，含空白的路徑（如 Build Profiles/Demo.asset）須加雙引號
+    $quoted = $argv | ForEach-Object { if ($_ -match '\s' -and $_ -notmatch '^".*"$') { '"' + $_ + '"' } else { $_ } }
+    Write-Output "  Unity $version  $tag ..."
+    $p = Start-Process $Unity -ArgumentList $quoted -PassThru
+    $deadline = (Get-Date).AddSeconds($Wait)
+
+    # 等到「所有」Unity.exe 都不見了，不是只等 $p —— 見上面第 2 點
+    do {
+        Start-Sleep -Seconds 5
+        if ((Get-Date) -gt $deadline) {
+            Write-Output "  逾時（$Wait 秒）。log: $log"
+            return @{ ok = $false; log = $log; code = -1 }
+        }
+    } while (Test-UnityRunning)
+
+    $code = try { $p.ExitCode } catch { -1 }
+    @{ ok = $true; log = $log; code = $code }
+}
+
+# exit code 會騙人，所以真正的判斷在這裡：回頭讀 log
+function Test-Log([string]$log) {
+    if (-not (Test-Path $log)) { return @{ ok = $false; why = 'log 沒產生，Unity 根本沒起來' } }
+    $text = Get-Content $log -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+    if (-not $text) { return @{ ok = $false; why = 'log 是空的' } }
+
+    if ($text -match 'Crash!!!') { return @{ ok = $false; why = 'log 裡有 Crash!!!' } }
+
+    $cs = [regex]::Matches($text, '(?m)^.*\berror CS\d+.*$')
+    if ($cs.Count -gt 0) {
+        return @{ ok = $false; why = "編譯錯誤 $($cs.Count) 筆"; detail = ($cs | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() }) }
+    }
+    $ex = [regex]::Matches($text, '(?m)^\w+(\.\w+)*Exception:.*$')
+    if ($ex.Count -gt 0) {
+        return @{ ok = $false; why = "例外 $($ex.Count) 筆"; detail = ($ex | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() }) }
+    }
+    @{ ok = $true }
+}
+
+function Show-Result($run, [string]$name) {
+    $v = Test-Log $run.log
+    if ($v.ok) {
+        Write-Output "  [OK] $name 完成（exit $($run.code)）  log: $(Split-Path -Leaf $run.log)"
+    } else {
+        Write-Output "  [失敗] $name 失敗：$($v.why)（exit $($run.code) —— 這個數字不可信，看 log）"
+        if ($v.detail -and -not $Quiet) { $v.detail | ForEach-Object { Write-Output "      $_" } }
+        Write-Output "  log: $($run.log)"
+    }
+    $v.ok
+}
+
+switch ($Action) {
+    'import' {
+        # 沒有 -executeMethod：Unity 啟動時本來就會做一次資產庫 refresh，
+        # 那正好就是「把新檔案匯進來」這件事。
+        $r = Invoke-Unity 'import' @()
+        if (-not $r.ok) { exit 1 }
+        if (Show-Result $r '匯入資產') { exit 0 } else { exit 1 }
+    }
+    'method' {
+        if (-not $Method) { Write-Output "method 要給方法全名，例如 BMC.Build.Editor.CI.Generate"; exit 2 }
+        $tag = 'method-' + ($Method -replace '[^A-Za-z0-9]', '_')
+        $r = Invoke-Unity $tag @('-executeMethod', $Method)
+        if (-not $r.ok) { exit 1 }
+        if (Show-Result $r $Method) { exit 0 } else { exit 1 }
+    }
+    'bundles' {
+        $r = Invoke-Unity 'bundles' @('-executeMethod', 'BMC.Build.Editor.CI.BuildAll', '-bmcNoPlayer')
+        if (-not $r.ok) { exit 1 }
+        if (Show-Result $r '資源包') { exit 0 } else { exit 1 }
+    }
+    'patch' {
+        $r = Invoke-Unity 'patch' @('-executeMethod', 'BMC.Build.Editor.CI.BuildCodePatch')
+        if (-not $r.ok) { exit 1 }
+        if (Show-Result $r 'CI.BuildCodePatch') { exit 0 } else { exit 1 }
+    }
+    'publish' {
+        # 兩趟不能合併：Generate 產出的 AOTGenericReferences.cs 必須被 Unity
+        # 重新編譯之後才算數，而那個編譯不會在同一次 executeMethod 之內完成。
+        $r1 = Invoke-Unity 'publish-gen' @('-executeMethod', 'BMC.Build.Editor.CI.Generate')
+        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate')) { exit 1 }
+        $r2 = Invoke-Unity 'publish-all' @('-executeMethod', 'BMC.Build.Editor.CI.BuildAll', '-bmcFullVersion')
+        if (-not $r2.ok) { exit 1 }
+        if (Show-Result $r2 'CI.BuildAll') { exit 0 } else { exit 1 }
+    }
+    'steam' {
+        # publish 的 Steam 版：只差兩趟都帶 -activeBuildProfile 與 -bmcActiveBuildProfile 指到 Steam。
+        # 資源照常走 CDN，母包跟開發版共用同一個版號與 CDN 資料夾（同一輪產出，見 build-publish-flow）。
+        $profile = 'Assets/Settings/Build Profiles/Steam.asset'
+        if (-not (Test-Path (Join-Path $Project $profile))) {
+            Write-Output "找不到 Unity Build Profile：$profile（用 File > Build Profiles 建一個叫 Steam 的，掛上 BMC_STEAM）"
+            exit 2
+        }
+        $r1 = Invoke-Unity 'steam-gen' @('-activeBuildProfile', $profile, '-bmcActiveBuildProfile', $profile, '-executeMethod', 'BMC.Build.Editor.CI.Generate')
+        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate (Steam)')) { exit 1 }
+        $r2 = Invoke-Unity 'steam-all' @('-activeBuildProfile', $profile, '-bmcActiveBuildProfile', $profile, '-executeMethod', 'BMC.Build.Editor.CI.BuildAll', '-bmcFullVersion')
+        if (-not $r2.ok -or -not (Show-Result $r2 'CI.BuildAll (Steam)')) { exit 1 }
+        $text = Get-Content $r2.log -Raw -Encoding UTF8
+        if ($text -notmatch '\[BuildRunner\] 全部完成') {
+            Write-Output "  [失敗] log 裡沒有「[BuildRunner] 全部完成」。log: $($r2.log)"
+            exit 1
+        }
+        Write-Output "  Steam 母包在 Builds\StandaloneWindows64\Steam\ 底下；CDN 資料夾已整理好，上傳走選單 3（或 -bmcDeploy）。"
+        exit 0
+    }
+    'demo' {
+        # 跟 publish 一樣兩趟，差別只有：兩趟都帶 -activeBuildProfile 指到 Demo（編譯符號 BMC_DEMO、
+        # 母包落在 Builds\<平台>\Demo\），第二趟換成專案自己的 DemoBuild.CI_BuildAll（離線包、不碰 CDN）。
+        # 第一趟也要帶 profile：AOT 清單是照那一趟的編譯符號產的，用開發版的清單打試玩版會對不上。
+        $profile = 'Assets/Settings/Build Profiles/Demo.asset'
+        if (-not (Test-Path (Join-Path $Project $profile))) {
+            Write-Output "找不到 Unity Build Profile：$profile（用 File > Build Profiles 建一個叫 Demo 的，掛上 BMC_DEMO）"
+            exit 2
+        }
+        $started = Get-Date
+        $r1 = Invoke-Unity 'demo-gen' @('-activeBuildProfile', $profile, '-executeMethod', 'BMC.Build.Editor.CI.Generate')
+        if (-not $r1.ok -or -not (Show-Result $r1 'CI.Generate (Demo)')) { exit 1 }
+        $r2 = Invoke-Unity 'demo-all' @('-activeBuildProfile', $profile, '-executeMethod', 'DemoBuild.CI_BuildAll')
+        if (-not $r2.ok -or -not (Show-Result $r2 'DemoBuild.CI_BuildAll')) { exit 1 }
+
+        # 成敗看產出物：log 要有「全部完成」，而且 Demo 資料夾底下要有這一趟新寫出來的 exe
+        $text = Get-Content $r2.log -Raw -Encoding UTF8
+        if ($text -notmatch '\[BuildRunner\] 全部完成') {
+            Write-Output "  [失敗] log 裡沒有「[BuildRunner] 全部完成」。log: $($r2.log)"
+            exit 1
+        }
+        $settings = Get-Content (Join-Path $Project 'ProjectSettings/ProjectSettings.asset') -Raw
+        $ver = ([regex]::Match($settings, 'bundleVersion:\s*(\S+)')).Groups[1].Value
+        $outDir = Join-Path $Project "Builds/StandaloneWindows64/Demo/v$ver"
+        $exe = Get-ChildItem $outDir -Filter *.exe -ErrorAction SilentlyContinue |
+               Where-Object { $_.LastWriteTime -gt $started } | Select-Object -First 1
+        if (-not $exe) {
+            Write-Output "  [失敗] $outDir 底下沒有這一趟新產出的 exe。log: $($r2.log)"
+            exit 1
+        }
+        Write-Output "  試玩版母包：$($exe.FullName)"
+        Write-Output "  （資源已整套包在 StreamingAssets，整個 v$ver 資料夾就是要交出去的東西；不需要也不要上傳 CDN）"
+        exit 0
+    }
+}

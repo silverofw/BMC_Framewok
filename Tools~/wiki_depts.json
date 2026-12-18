@@ -1,0 +1,5 @@
+{
+  "depts": ["", "eng", "design", "art"],
+  "names": { "": "共用", "eng": "程式", "design": "企劃", "art": "美術" },
+  "hash_depts": ["art", "design", "eng", "release"]
+}
