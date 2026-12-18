@@ -1,11 +1,20 @@
 # Changelog
 
+## 1.6.1
+
+- 合併 wx-t732 量測點（原 1.5.1，見下）到 1.6.0 之上。
+
 ## 1.6.0
 
 - Add USS frame animations, mouse drag scrolling and UI Toolkit click effects. EFM callers and UXML must use the BMC.UIToolkit namespace.
 
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
+
+## [1.5.1] - 2026-12-18
+
+### Added
+- wx-t732：面板開／關／換頁 ProfilerMarker（`BMC.UIToolkit.Open|Close|Switch.<PanelType>`），每個面板型別只配置一次名稱。
 
 ## [1.5.0] - 2026-12-06
 

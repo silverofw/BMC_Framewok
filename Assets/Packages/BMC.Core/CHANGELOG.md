@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-- 合併 wx-t745（1.1.0）與 wx-t734／wx-t732（1.0.20～1.0.21）兩條線，內容如下兩段。
+- 合併 wx-t745（1.1.0）、wx-t734（1.0.20～1.0.21）與 wx-t732 量測點三條線，內容如下。
 
 ## 1.1.0
 
@@ -16,3 +16,6 @@
 ## 1.0.20
 
 - 收錄 Game001 通用工具（wx-t734）：PoolMgr／PoolGobj、TimeMgr（Scale／Frame 注入）、MaterialModifier、Transform／RectTransform 擴充、AIPathHelper、UIPunct、LogService（上傳網址可設）。新型別在 BMC.Core 命名空間。
+
+### wx-t732 量測點
+- wx-t732：EventHandler.Send 加 ProfilerMarker（名稱帶 event id，每 id 只配置一次）；新增 PoolProfiler（供 PoolMgr 接線）、MemorySnapshotCmd（開發包／Editor 記憶體快照，正式包空實作）。

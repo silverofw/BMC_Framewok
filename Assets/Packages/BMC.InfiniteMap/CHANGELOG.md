@@ -3,6 +3,11 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.0.21] - 2026-12-18
+
+### Added
+- wx-t732：區塊載入／卸載／生成 ProfilerMarker（`BMC.InfiniteMap.Chunk.Load|Unload|Generate`）。
+
 ## [1.0.20] - 2026-12-05
 
 ### Added

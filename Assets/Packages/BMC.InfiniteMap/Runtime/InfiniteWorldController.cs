@@ -598,6 +598,8 @@ namespace InfiniteMap.Unity
 
         private async UniTask<Chunk> LoadChunkFromDiskAsync(CPos cPos)
         {
+            using var _loadScope = InfiniteMapProfiler.ChunkLoad.Auto();
+
             foreach (var s in ActiveSubsystems)
             {
                 s.OnChunkLoaded(cPos);
@@ -656,8 +658,11 @@ namespace InfiniteMap.Unity
 
             if (proto == null && OnGenerateEmptyChunk != null)
             {
-                try { proto = OnGenerateEmptyChunk.Invoke(WorldId, cPos); }
-                catch (Exception e) { Debug.LogError($"[Generator] 呼叫 OnGenerateEmptyChunk 發生錯誤 {cPos}: {e}"); }
+                using (InfiniteMapProfiler.ChunkGenerate.Auto())
+                {
+                    try { proto = OnGenerateEmptyChunk.Invoke(WorldId, cPos); }
+                    catch (Exception e) { Debug.LogError($"[Generator] 呼叫 OnGenerateEmptyChunk 發生錯誤 {cPos}: {e}"); }
+                }
             }
 
             if (proto != null)
@@ -865,6 +870,8 @@ namespace InfiniteMap.Unity
 
         private async UniTask SaveAndUnloadChunkAsync(Chunk chunk)
         {
+            using var _unloadScope = InfiniteMapProfiler.ChunkUnload.Auto();
+
             foreach (var s in ActiveSubsystems)
             {
                 s.OnChunkUnloaded(chunk.Pos);

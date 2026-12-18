@@ -67,31 +67,67 @@ namespace BMC.Core
         // 0 Args
         public void Register(int id, Action callback) => AddDelegate(id, callback);
         public void UnRegister(int id, Action callback) => RemoveDelegate(id, callback);
-        public void Send(int id) { if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action)?.Invoke(); }
+        public void Send(int id)
+        {
+            using (EventProfiler.Send(id).Auto())
+            {
+                if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action)?.Invoke();
+            }
+        }
 
         // 1 Arg
         public void Register<T>(int id, Action<T> callback) => AddDelegate(id, callback);
         public void UnRegister<T>(int id, Action<T> callback) => RemoveDelegate(id, callback);
-        public void Send<T>(int id, T arg) { if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T>)?.Invoke(arg); }
+        public void Send<T>(int id, T arg)
+        {
+            using (EventProfiler.Send(id).Auto())
+            {
+                if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T>)?.Invoke(arg);
+            }
+        }
 
         // 2 Args
         public void Register<T, T1>(int id, Action<T, T1> callback) => AddDelegate(id, callback);
         public void UnRegister<T, T1>(int id, Action<T, T1> callback) => RemoveDelegate(id, callback);
-        public void Send<T, T1>(int id, T arg, T1 arg1) { if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1>)?.Invoke(arg, arg1); }
+        public void Send<T, T1>(int id, T arg, T1 arg1)
+        {
+            using (EventProfiler.Send(id).Auto())
+            {
+                if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1>)?.Invoke(arg, arg1);
+            }
+        }
 
         // 3 Args
         public void Register<T, T1, T2>(int id, Action<T, T1, T2> callback) => AddDelegate(id, callback);
         public void UnRegister<T, T1, T2>(int id, Action<T, T1, T2> callback) => RemoveDelegate(id, callback);
-        public void Send<T, T1, T2>(int id, T arg, T1 arg1, T2 arg2) { if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1, T2>)?.Invoke(arg, arg1, arg2); }
+        public void Send<T, T1, T2>(int id, T arg, T1 arg1, T2 arg2)
+        {
+            using (EventProfiler.Send(id).Auto())
+            {
+                if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1, T2>)?.Invoke(arg, arg1, arg2);
+            }
+        }
 
         // 4 Args
         public void Register<T, T1, T2, T3>(int id, Action<T, T1, T2, T3> callback) => AddDelegate(id, callback);
         public void UnRegister<T, T1, T2, T3>(int id, Action<T, T1, T2, T3> callback) => RemoveDelegate(id, callback);
-        public void Send<T, T1, T2, T3>(int id, T arg, T1 arg1, T2 arg2, T3 arg3) { if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1, T2, T3>)?.Invoke(arg, arg1, arg2, arg3); }
+        public void Send<T, T1, T2, T3>(int id, T arg, T1 arg1, T2 arg2, T3 arg3)
+        {
+            using (EventProfiler.Send(id).Auto())
+            {
+                if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1, T2, T3>)?.Invoke(arg, arg1, arg2, arg3);
+            }
+        }
 
         // 5 Args
         public void Register<T, T1, T2, T3, T4>(int id, Action<T, T1, T2, T3, T4> callback) => AddDelegate(id, callback);
         public void UnRegister<T, T1, T2, T3, T4>(int id, Action<T, T1, T2, T3, T4> callback) => RemoveDelegate(id, callback);
-        public void Send<T, T1, T2, T3, T4>(int id, T arg, T1 arg1, T2 arg2, T3 arg3, T4 arg4) { if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1, T2, T3, T4>)?.Invoke(arg, arg1, arg2, arg3, arg4); }
+        public void Send<T, T1, T2, T3, T4>(int id, T arg, T1 arg1, T2 arg2, T3 arg3, T4 arg4)
+        {
+            using (EventProfiler.Send(id).Auto())
+            {
+                if (callbackDic.TryGetValue(id, out Delegate del)) (del as Action<T, T1, T2, T3, T4>)?.Invoke(arg, arg1, arg2, arg3, arg4);
+            }
+        }
     }
 }
