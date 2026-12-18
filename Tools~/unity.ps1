@@ -35,12 +35,13 @@
     ... unity.ps1 status     Editor 狀態（是否在 Play、是否在編譯）
     ... unity.ps1 play       進 Play mode
     ... unity.ps1 stop       離開 Play mode
-    ... unity.ps1 log [--tail N] [--level warn] [--raw]   讀 console
-                             預設只印訊息；--raw 才給完整 JSON（含堆疊）
+    ... unity.ps1 log [--tail N] [--level warn|error|log] [--raw]   讀 console
+                             預設 --level error；先印 console status 錯誤數，再印訊息。
+                             --raw 才給完整 JSON（含堆疊）
     ... unity.ps1 shot [camera|screen]
                              截遊戲畫面存到 Logs/shot-<時間>.png。
                              預設：Play 中用 screen（含 UI），沒在 Play 用 camera（只有場景）。
-    ... unity.ps1 cmd <名稱> [--參數 值 ...]   任意 pipeline 指令（清單：unity list）
+    ... unity.ps1 cmd <group> <name> [--參數 值 ...]   任意 pipeline 指令（清單：unity command）
 
   共用開關：
     -Wait <秒>   最長等多久（預設 1800）
@@ -123,19 +124,51 @@ function Invoke-Cli([string[]]$cliArgs) {
 # 這幾個動作要在 batchmode 的「Unity 開著就擋」檢查之前處理掉，
 # 因為它們要的正好相反：Unity 一定要開著。
 if ($Action -in @('status', 'play', 'stop', 'log', 'shot', 'cmd')) {
+    # Unity CLI 1.0.1 / com.unity.pipeline 1.0.1：指令改成「group name」兩段
+    # （舊名 editor_status／editor_play／capture_game_view／console 單段已失效）
     switch ($Action) {
-        'status' { Invoke-Cli @('command', 'editor_status'); exit $LASTEXITCODE }
-        'play'   { Invoke-Cli @('command', 'editor_play');   exit $LASTEXITCODE }
-        'stop'   { Invoke-Cli @('command', 'editor_stop');   exit $LASTEXITCODE }
+        'status' { Invoke-Cli @('command', 'editor', 'status'); exit $LASTEXITCODE }
+        'play'   { Invoke-Cli @('command', 'editor.playmode', 'start'); exit $LASTEXITCODE }
+        'stop'   { Invoke-Cli @('command', 'editor.playmode', 'stop');  exit $LASTEXITCODE }
         'log' {
-            # 【預設只印訊息】console 沒有「不要堆疊」的參數，每一筆都夾一大串原生
-            # 堆疊（3 筆就上萬字元）。要原始 JSON 就加 --raw。
+            # 先印 console status（含 compilationFailed、consoleErrors 實際數），再取 entries。
+            # 預設 --level error；console get 沒有「不要堆疊」的參數，每一筆都夾原生堆疊，
+            # 所以預設只印訊息，--raw 才給完整 JSON。
             $raw = $Rest -contains '--raw'
-            $pass = $Rest | Where-Object { $_ -ne '--raw' }
-            $out = Invoke-Cli (@('command', 'console', '--json') + $pass) | Out-String
+            $pass = @($Rest | Where-Object { $_ -ne '--raw' })
+            if ($pass -notcontains '--level') {
+                $pass = @('--level', 'error') + $pass
+            }
+
+            $stOut = Invoke-Cli @('command', 'console', 'status', '--result-only') | Out-String
+            try {
+                $st = $stOut | ConvertFrom-Json
+                $gt = $st.groundTruth
+                Write-Output ("console status: compilationFailed={0} consoleErrors={1} consoleWarnings={2} (buffer error={3} warn={4} log={5})" -f `
+                    $gt.compilationFailed, $gt.consoleErrors, $gt.consoleWarnings, `
+                    $st.counts.error, $st.counts.warn, $st.counts.log)
+            } catch {
+                Write-Output $stOut.TrimEnd()
+            }
+
+            $out = Invoke-Cli (@('command', 'console', 'get', '--result-only') + $pass) | Out-String
             if ($raw) { Write-Output $out; exit 0 }
-            try { $entries = ($out | ConvertFrom-Json).data.result.entries } catch { $entries = $null }
+            # PowerShell 會把 JSON 空陣列 [] 轉成 $null，要用屬性存在與否判斷，再用 @() 包成陣列。
+            try {
+                $j = $out | ConvertFrom-Json
+                if ($j.PSObject.Properties.Name -contains 'entries') {
+                    $entries = @($j.entries)
+                } elseif ($j.data -and $j.data.result -and ($j.data.result.PSObject.Properties.Name -contains 'entries')) {
+                    $entries = @($j.data.result.entries)
+                } else {
+                    $entries = $null
+                }
+            } catch { $entries = $null }
             if ($null -eq $entries) { Write-Output $out; exit 1 }
+            if ($entries.Count -eq 0) {
+                Write-Output "(no entries)"
+                exit 0
+            }
             foreach ($e in $entries) {
                 # 去掉 Log.Info 包的 <color=...> 標籤，那是給 Console 視窗上色用的
                 $msg = ($e.message -replace '</?color[^>]*>', '')
@@ -144,20 +177,17 @@ if ($Action -in @('status', 'play', 'stop', 'log', 'shot', 'cmd')) {
             exit 0
         }
         'cmd'    {
-            if (-not $Method) { Write-Output "cmd 要給指令名稱。全部清單：unity list"; exit 2 }
+            if (-not $Method) { Write-Output "cmd 要給 group／name。全部清單：unity command"; exit 2 }
+            # 例：cmd editor status；cmd capture game_view --source camera
             Invoke-Cli (@('command', $Method) + $Rest); exit $LASTEXITCODE
         }
         'shot' {
-            # 【不要用 --save_path】pipeline 的路徑是相對 authoring root(= Assets/)解析的，
-            # 就算給絕對路徑也一樣落在 Assets/ 底下 —— 截圖會被 Unity 當成專案資產匯進去。
-            # 所以改成收 base64 自己寫檔，落在 Logs/（本來就在 .gitignore）。
+            # 優先收 base64 寫到 Logs/（gitignore），避免舊版把圖寫進 Assets/。
+            # 1.0.1 的 --output-path 已可相對專案根、不產 .meta，但 LogDir 可能被改指向專案外，
+            # 所以仍自己寫檔以尊重 $LogDir。
             if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir | Out-Null }
-            # 【來源不選 screen 就截不到 UI】capture_game_view 預設 source=camera，
-            # 那是「渲染一顆相機」—— Screen Space - Overlay 的 canvas 與 UI Toolkit 的面板
-            # 都不在相機的渲染結果裡。症狀是「面板明明開著，截圖卻只有場景」，而且不會有
-            # 任何錯誤訊息（2026-09-08 查換裝面板時就這樣白繞了兩張圖）。
-            # source=screen 抓的是合成後的 backbuffer，含所有 UI，但**只有 Play mode 能用**，
-            # 所以沒在 Play 就自動退回 camera。要自己指定：unity.ps1 shot camera|screen
+            # source=screen 抓 Game 視窗合成結果（含 Overlay／UIT）；Edit Mode 仍建議 camera。
+            # 沒指定時：Play → screen，否則 camera。要自己指定：unity.ps1 shot camera|screen
             $source = $Method
             if ($source) {
                 if ($source -notin @('camera', 'screen')) {
@@ -165,15 +195,18 @@ if ($Action -in @('status', 'play', 'stop', 'log', 'shot', 'cmd')) {
                 }
             }
             else {
-                $st = Invoke-Cli @('command', 'editor_status', '--json') | Out-String
+                $st = Invoke-Cli @('command', 'editor', 'status', '--result-only') | Out-String
                 $source = if ($st -match '"playMode"\s*:\s*"playing"') { 'screen' } else { 'camera' }
             }
 
             $png = Join-Path $LogDir ("shot-{0}.png" -f (Get-Date -Format 'MMdd-HHmmss'))
-            $raw = Invoke-Cli @('command', 'capture_game_view', '--source', $source, '--json') | Out-String
+            $raw = Invoke-Cli @('command', 'capture', 'game_view', '--source', $source, '--result-only') | Out-String
             $b64 = $null
             # 欄位名是 base64（不是 image）—— 猜錯的話會靜默拿到 null 然後說截圖失敗
-            try { $b64 = ($raw | ConvertFrom-Json).data.result.base64 } catch { }
+            try {
+                $j = $raw | ConvertFrom-Json
+                $b64 = if ($j.base64) { $j.base64 } else { $j.data.result.base64 }
+            } catch { }
             if (-not $b64) {
                 Write-Output "截圖失敗，原始回應："
                 Write-Output $raw
