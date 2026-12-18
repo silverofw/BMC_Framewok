@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小動畫時間軸</title>
+<link rel="stylesheet" href="/cutscene.css">
+<header><div><a href="/" target="_blank" rel="noopener">開發 wiki</a><h1>小動畫時間軸</h1><span>調節奏、配音效，確定後再正式產出。</span></div><a href="/#art_cutscene_editor" target="_blank" rel="noopener">使用說明 ↗</a></header>
+<section class="librarybar"><label>動畫 <select id="animation"><option value="">手動指定來源</option></select></label><span id="product-status"></span><button id="build" disabled>正式產出</button></section>
+<section class="sourcebar"><label>原圖資料夾<input id="src" spellcheck="false"></label><label>像素幀資料夾<input id="out" spellcheck="false"></label><button id="load">載入</button><button id="save" disabled>儲存 manifest</button></section>
+<div class="statusline"><span id="status" role="status">尚未載入</span><span id="dirty"></span><span id="backup"></span></div>
+<section id="build-state" hidden><strong id="build-label"></strong><progress id="build-progress" max="100" value="0"></progress><div id="build-errors"></div><details><summary>產出紀錄</summary><pre id="build-log"></pre></details></section>
+<main>
+ <section class="work">
+  <div class="routebar"><label>路線 <select id="route" disabled></select></label><span id="route-meta"></span><label class="check"><input type="checkbox" id="focus-toggle">顯示焦點</label></div>
+  <div class="stage" id="stage"><canvas id="canvas" width="146" height="82"></canvas><div id="missing" hidden>未轉換</div></div>
+  <div class="transport"><button id="play" disabled>▶ 播放</button><button id="from" disabled>從選取拍播放</button><button id="stop" disabled>■ 停止</button><span id="clock">0.000 / 0.000 秒</span><span id="audio-state">音軌尚未準備</span></div>
+ </section>
+ <aside>
+  <section id="beat-inspector" class="inspector" tabindex="0" aria-label="每拍細節，可上下捲動"><h2 id="beat-title">選取一拍</h2><p id="shared" class="notice" hidden></p><p id="beat-frame" class="muted"></p>
+   <div class="fields"><label>拍長（ms）<input id="ms" type="number" min="1" max="30000" step="10"></label><label>景別<select id="shot"></select></label><label>故事位置<select id="role"></select></label><label class="check"><input id="cut" type="checkbox">硬切鏡</label><label>焦點 X<input id="fx" type="number" min="0" max="145"></label><label>焦點 Y<input id="fy" type="number" min="0" max="81"></label></div>
+   <label>這一拍要看懂什麼<textarea id="read" rows="3"></textarea></label>
+   <div class="section-head"><h3>音效與配樂</h3><button id="add-sfx" disabled>＋ 新增</button></div><div id="sounds"></div><datalist id="sfx-ids"></datalist><p class="muted">支援專案音效、file: WAV、synth: 配方。旋律例：<code>synth:seq:150:C5/8 E5/8 G5/4:C3/4</code></p>
+  </section>
+  <section class="validation-pane"><div class="section-head"><h2>即時檢查</h2><span id="lint-count"></span></div><div id="issues"><p class="muted">載入後執行鏡頭檢查。</p></div></section>
+ </aside>
+ <section class="timeline-work" aria-label="多軌時間軸">
+  <div class="timeline-head"><strong>時間軸</strong><span>拖右邊界調整拍長 · 10 ms 一格</span><label>縮放 <select id="zoom"><option value="100">100 px／秒</option><option value="180" selected>180 px／秒</option><option value="360">360 px／秒</option><option value="600">600 px／秒</option></select></label><button id="undo" disabled>復原</button><button id="redo" disabled>重做</button></div>
+  <div class="track-layout"><div id="track-labels"></div><div id="timeline-scroll"><div id="ruler" title="點擊或拖曳刻度定位播放位置"></div><div id="timeline"></div><div id="camera-track" class="aux-track camera-track"></div><div id="sfx-track" class="aux-track audio-track"></div><div id="music-track" class="aux-track audio-track"></div><div id="fx-track" class="aux-track fx-track"></div><div id="checks-track" class="aux-track checks-track"></div><div id="playhead" role="slider" tabindex="0" aria-label="播放位置" aria-valuemin="0" title="拖曳紅線定位；方向鍵微調，Home／End移到開頭／結尾"></div></div></div>
+  <div class="legend"><span>拖紅線／刻度定位</span><span>音效／配樂標記可跨拍拖曳</span><span>特效為已烘焙的唯讀資訊</span></div>
+ </section>
+</main>
+<footer>未儲存的調整只在此分頁；儲存前自動備份。按「正式產出」才更新成品，frames／opts 不會在此編輯。</footer>
+<script type="module" src="/cutscene.js"></script>
+</html>
