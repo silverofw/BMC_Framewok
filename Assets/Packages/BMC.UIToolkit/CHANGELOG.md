@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- Add the opt-in UIT_Common_Unity67.uss sample stylesheet for native message-row spacing. Unity 6.5 consumers continue loading UIT_Common.uss. For Unity 6.7 add the optional stylesheet after UIT_Common.uss in UIT_MsgPanel.uxml.
+
 ## 1.6.1
 
 - 合併 wx-t732 量測點（原 1.5.1，見下）到 1.6.0 之上。

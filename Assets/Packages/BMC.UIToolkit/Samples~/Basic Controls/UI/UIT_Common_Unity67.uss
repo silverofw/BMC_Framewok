@@ -1,0 +1,10 @@
+/* Optional Unity 6.7 UI Toolkit layout for the common message action row. */
+.bmc-button-row#button-row {
+    column-gap: var(--bmc-msg-column-gap, 12px);
+    padding-left: var(--bmc-msg-edge-left, 6px);
+    padding-right: var(--bmc-msg-edge-right, 6px);
+}
+.bmc-button-row#button-row > .bmc-button {
+    margin-left: 0;
+    margin-right: 0;
+}
