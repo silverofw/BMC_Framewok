@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+using Steamworks;
+#endif
+
+namespace BMC.Steam
+{
+    [DisallowMultipleComponent]
+    public sealed class SteamManager : MonoBehaviour
+    {
+#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+        private static SteamManager instance;
+        private static bool attempted;
+        private static bool initialized;
+        private static SteamAPIWarningMessageHook_t warningHook;
+
+        public static bool Initialized => initialized;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetState()
+        {
+            instance = null;
+            attempted = false;
+            initialized = false;
+            warningHook = null;
+        }
+
+        public static bool TryInitialize(SteamSettings settings)
+        {
+            if (attempted) return initialized;
+            if (settings == null || settings.AppId == 0)
+            {
+                Debug.LogError("[BMC.Steam] Configure a valid Steam App ID before startup.");
+                return false;
+            }
+
+            attempted = true;
+            try
+            {
+                if (settings.RestartThroughSteam && SteamAPI.RestartAppIfNecessary(new AppId_t(settings.AppId)))
+                {
+                    Application.Quit();
+                    return false;
+                }
+
+                if (!Packsize.Test() || !DllCheck.Test())
+                {
+                    Debug.LogError("[BMC.Steam] Steamworks.NET ABI check failed.");
+                    return false;
+                }
+
+                if (!SteamAPI.Init())
+                {
+                    Debug.LogError("[BMC.Steam] SteamAPI.Init failed. Check the Steam client and launch App ID.");
+                    return false;
+                }
+            }
+            catch (DllNotFoundException error)
+            {
+                Debug.LogError($"[BMC.Steam] Steam native library unavailable: {error.Message}");
+                if (settings.QuitIfLibraryMissing) Application.Quit();
+                return false;
+            }
+
+            initialized = true;
+            var host = new GameObject("BMC Steam");
+            instance = host.AddComponent<SteamManager>();
+            DontDestroyOnLoad(host);
+            warningHook = LogWarning;
+            SteamClient.SetWarningMessageHook(warningHook);
+            return true;
+        }
+
+        [AOT.MonoPInvokeCallback(typeof(SteamAPIWarningMessageHook_t))]
+        private static void LogWarning(int severity, System.Text.StringBuilder message)
+            => Debug.LogWarning(message);
+
+        private void Update()
+        {
+            if (instance == this && initialized) SteamAPI.RunCallbacks();
+        }
+
+        private void OnDestroy()
+        {
+            if (instance != this || !initialized) return;
+            initialized = false;
+            instance = null;
+            SteamAPI.Shutdown();
+            warningHook = null;
+        }
+#else
+        public static bool Initialized => false;
+        public static bool TryInitialize(SteamSettings settings) => false;
+#endif
+    }
+}

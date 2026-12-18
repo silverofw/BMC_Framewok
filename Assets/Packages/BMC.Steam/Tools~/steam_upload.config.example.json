@@ -1,0 +1,20 @@
+{
+  "steamcmd_path": "",
+  "steam_account": "",
+  "targets": {
+    "demo": {
+      "app_id": "",
+      "depot_id": "",
+      "set_live": "",
+      "content_root": "Builds/StandaloneWindows64/Demo/v{version}",
+      "desc_prefix": "Demo"
+    },
+    "steam": {
+      "app_id": "",
+      "depot_id": "",
+      "set_live": "",
+      "content_root": "Builds/StandaloneWindows64/Steam/v{version}",
+      "desc_prefix": "Steam"
+    }
+  }
+}

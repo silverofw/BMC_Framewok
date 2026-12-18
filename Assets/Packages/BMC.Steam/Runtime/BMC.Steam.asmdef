@@ -1,0 +1,7 @@
+{
+  "name": "BMC.Steam",
+  "rootNamespace": "BMC.Steam",
+  "references": [
+    "com.rlabrecque.steamworks.net"
+  ]
+}
