@@ -18,3 +18,7 @@
 專案保留原路徑的一層轉呼叫（參數與 Skill 寫法不變），例如 Game001 的 `Tools~/unity.ps1`、`ArtProject~/Aseprite/png2ase.py`。
 
 設計依據：Game001 wiki `eng/note_unity_cli_eval`、`eng/plan_framework_extraction`。
+
+## Unity CLI 出版設定
+
+需要專案專用的出版設定時，傳 `-BuildSettingsPath` 的 JSON。依動作 `publish`、`steam`、`demo` 提供 `profile`、`method`、`arguments`、`output`、`requireCompletion`。未設定的欄位沿用框架預設。`output` 相對專案根，支援 `{version}`，設定時會檢查本輪的 exe 或 GameAssembly.dll。
