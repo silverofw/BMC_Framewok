@@ -1,5 +1,9 @@
 # BMC.EditorTools
 
+## 1.1.0
+
+- Move the EFM OpenAPI C# client generator into BMC.EditorTools. It uses the .NET JSON reader and preserves hand-written files in its output directories.
+
 ## 1.0.1
 
 - wx-t734 退回修改：PageDebugTool／Page 工具／PixelArtTextureSetup／TextureArrayCreator 改回 Game001 原 GUID。
