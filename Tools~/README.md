@@ -22,3 +22,5 @@
 ## Unity CLI 出版設定
 
 需要專案專用的出版設定時，傳 `-BuildSettingsPath` 的 JSON。依動作 `publish`、`steam`、`demo` 提供 `profile`、`method`、`arguments`、`output`、`requireCompletion`。未設定的欄位沿用框架預設。`output` 相對專案根，支援 `{version}`，設定時會檢查本輪的 exe 或 GameAssembly.dll。
+
+The default Demo action targets BMC.Build 1.11.0: Generate, then CI.BuildAll with -bmcOffline -bmcRequiredDefine BMC_DEMO.

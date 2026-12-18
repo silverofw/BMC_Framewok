@@ -26,7 +26,7 @@
         只出熱更（等同選單 2c，呼叫 CI.BuildCodePatch，沿用已封存的母包基準 AOT DLL）。
 
     powershell -File "Tools~\unity.ps1" demo
-        出試玩版（離線包）：兩趟都用 Unity Build Profile「Demo」，第二趟走 DemoBuild.CI_BuildAll
+        出試玩版（離線包）：兩趟都用 Unity Build Profile「Demo」，第二趟走 BMC.Build.Editor.CI.BuildAll -bmcOffline -bmcRequiredDefine BMC_DEMO
         （資源整套進母包、不碰 CDN）。母包在 Builds\<平台>\Demo\v<版本>\。根目錄的 build_demo.bat 就是它。
 
     powershell -File "Tools~\unity.ps1" steam
@@ -346,7 +346,7 @@ switch ($Action) {
         $publish = @{
             publish = @{ method = 'BMC.Build.Editor.CI.BuildAll'; arguments = @('-bmcFullVersion') }
             steam = @{ profile = "$profileDirectory/Steam.asset"; method = 'BMC.Build.Editor.CI.BuildAll'; arguments = @('-bmcFullVersion'); requireCompletion = $true }
-            demo = @{ profile = "$profileDirectory/Demo.asset"; method = 'DemoBuild.CI_BuildAll'; output = 'Builds/StandaloneWindows64/Demo/v{version}'; requireCompletion = $true }
+            demo = @{ profile = "$profileDirectory/Demo.asset"; method = 'BMC.Build.Editor.CI.BuildAll'; arguments = @('-bmcOffline', '-bmcRequiredDefine', 'BMC_DEMO'); output = 'Builds/StandaloneWindows64/Demo/v{version}'; requireCompletion = $true }
         }
         $selected = $publish[$Action]
         if ($BuildSettingsPath) {
