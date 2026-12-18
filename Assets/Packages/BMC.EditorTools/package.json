@@ -1,0 +1,15 @@
+{
+  "name": "com.bmc.editortools",
+  "version": "1.0.1",
+  "displayName": "BMC Editor Tools",
+  "description": "分頁除錯視窗、像素貼圖匯入預設、Texture2DArray 建立。組件名 BMC.EditorTools（不是 BMC.Editor）。",
+  "unity": "6000.0",
+  "author": {
+    "name": "BMC Studio",
+    "url": "https://github.com/silverofw"
+  },
+  "keywords": [
+    "bmc",
+    "editor"
+  ]
+}
