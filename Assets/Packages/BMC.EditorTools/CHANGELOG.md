@@ -1,8 +1,12 @@
 # BMC.EditorTools
 
+## 1.1.1
+
+- OpenAPI generator: when two operations produce the same inline model name, keep the last definition and log a warning instead of failing (matches the previous generator's output).
+
 ## 1.1.0
 
-- Move the EFM OpenAPI C# client generator into BMC.EditorTools. It uses the .NET JSON reader and preserves hand-written files in its output directories.
+- Move the project OpenAPI C# client generator into BMC.EditorTools. It uses the .NET JSON reader and preserves hand-written files in its output directories.
 
 ## 1.0.1
 

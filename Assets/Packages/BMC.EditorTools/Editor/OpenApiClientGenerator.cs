@@ -85,7 +85,12 @@ namespace BMC.EditorTools
             if (string.IsNullOrEmpty(typeName) || !(char.IsLetter(typeName[0]) || typeName[0] == '_')
                 || !typeName.All(c => char.IsLetterOrDigit(c) || c == '_'))
                 throw new InvalidDataException($"Invalid generated type name: {typeName}");
-            files.Add(Path.Combine(directory, typeName + ".cs"), text);
+            // Two operations can map to the same inline type name (path parameters are not part
+            // of the generated name). Keep the last one, as the generator always has.
+            string path = Path.Combine(directory, typeName + ".cs");
+            if (files.ContainsKey(path))
+                UnityEngine.Debug.LogWarning($"[OpenApi] {path} is generated more than once; the last definition is kept.");
+            files[path] = text;
         }
 
         public static void Write(string outputFolder, IReadOnlyDictionary<string, string> generatedFiles)
