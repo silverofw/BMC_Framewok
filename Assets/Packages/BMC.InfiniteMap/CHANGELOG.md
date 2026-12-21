@@ -3,6 +3,11 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.1.2] - 2026-12-21
+
+### 修正
+- package.json 補上 com.unity.2d.sprite 相依：Tile 複製核心用到 UnityEditor.U2D.Sprites，專案沒裝 2D Sprite 時會編譯失敗。
+
 ## [1.1.0] - 2026-12-18
 
 ### Added

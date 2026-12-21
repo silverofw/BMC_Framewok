@@ -56,7 +56,11 @@ namespace BMC.EditorTools
             settings.spriteMeshType = meshType;
             settings.spriteExtrude = extrude;
             settings.spriteAlignment = (int)SpriteAlignment.Center;
+#if UNITY_6000_7_OR_NEWER
+            settings.spriteGenerateFallbackPhysicsOutline = false;
+#else
             settings.spriteGenerateFallbackPhysicsShape = false;
+#endif
             importer.SetTextureSettings(settings);
 
             // --- Advanced ---

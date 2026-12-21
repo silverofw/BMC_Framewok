@@ -8,6 +8,52 @@ ShaderVariantCollection:
   m_PrefabAsset: {fileID: 0}
   m_Name: ShaderVariants
   m_Shaders:
+  - first: {fileID: 4800000, guid: e65241fa80a374114b3f55ed746c04d9, type: 3}
+    second:
+      variants:
+      - keywords: COLOR_FILTER
+        passType: 0
+      - keywords: COLOR_FILTER GRADATION_GRADIENT
+        passType: 0
+      - keywords: COLOR_FILTER TRANSITION_BURN
+        passType: 0
+      - keywords: EDGE_PLAIN
+        passType: 0
+      - keywords: SAMPLING_BLUR_DETAIL
+        passType: 0
+      - keywords: SAMPLING_EDGE_LUMINANCE
+        passType: 0
+      - keywords: SAMPLING_PIXELATION
+        passType: 0
+      - keywords: SAMPLING_RGB_SHIFT
+        passType: 0
+      - keywords: TONE_RETRO
+        passType: 0
+      - keywords: TRANSITION_BURN
+        passType: 0
+      - keywords: TRANSITION_DISSOLVE
+        passType: 0
+      - keywords: TRANSITION_MELT
+        passType: 0
+      - keywords: TRANSITION_PATTERN
+        passType: 0
+      - keywords: TRANSITION_SHINY
+        passType: 0
+  - first: {fileID: 4800000, guid: 935b7be1c88464d2eb87204fdfab5a38, type: 3}
+    second:
+      variants:
+      - keywords: GLOW_ON SAMPLING_PIXELATION TONE_RETRO UNDERLAY_ON
+        passType: 0
+      - keywords: GLOW_ON TRANSITION_BURN UNDERLAY_ON
+        passType: 0
+      - keywords: GLOW_ON TRANSITION_DISSOLVE UNDERLAY_ON
+        passType: 0
+      - keywords: GLOW_ON TRANSITION_MELT UNDERLAY_ON
+        passType: 0
+      - keywords: GLOW_ON TRANSITION_PATTERN UNDERLAY_ON
+        passType: 0
+      - keywords: GLOW_ON TRANSITION_SHINY UNDERLAY_ON
+        passType: 0
   - first: {fileID: 4800000, guid: 96246b1ead49a4c5a996fd477bc5a117, type: 3}
     second:
       variants:
@@ -119,52 +165,6 @@ ShaderVariantCollection:
         passType: 0
       - keywords: TRANSITION_SHINY UNITY_UI_CLIP_RECT
         passType: 0
-  - first: {fileID: 4800000, guid: 935b7be1c88464d2eb87204fdfab5a38, type: 3}
-    second:
-      variants:
-      - keywords: GLOW_ON SAMPLING_PIXELATION TONE_RETRO UNDERLAY_ON
-        passType: 0
-      - keywords: GLOW_ON TRANSITION_BURN UNDERLAY_ON
-        passType: 0
-      - keywords: GLOW_ON TRANSITION_DISSOLVE UNDERLAY_ON
-        passType: 0
-      - keywords: GLOW_ON TRANSITION_MELT UNDERLAY_ON
-        passType: 0
-      - keywords: GLOW_ON TRANSITION_PATTERN UNDERLAY_ON
-        passType: 0
-      - keywords: GLOW_ON TRANSITION_SHINY UNDERLAY_ON
-        passType: 0
-  - first: {fileID: 4800000, guid: e65241fa80a374114b3f55ed746c04d9, type: 3}
-    second:
-      variants:
-      - keywords: COLOR_FILTER
-        passType: 0
-      - keywords: COLOR_FILTER GRADATION_GRADIENT
-        passType: 0
-      - keywords: COLOR_FILTER TRANSITION_BURN
-        passType: 0
-      - keywords: EDGE_PLAIN
-        passType: 0
-      - keywords: SAMPLING_BLUR_DETAIL
-        passType: 0
-      - keywords: SAMPLING_EDGE_LUMINANCE
-        passType: 0
-      - keywords: SAMPLING_PIXELATION
-        passType: 0
-      - keywords: SAMPLING_RGB_SHIFT
-        passType: 0
-      - keywords: TONE_RETRO
-        passType: 0
-      - keywords: TRANSITION_BURN
-        passType: 0
-      - keywords: TRANSITION_DISSOLVE
-        passType: 0
-      - keywords: TRANSITION_MELT
-        passType: 0
-      - keywords: TRANSITION_PATTERN
-        passType: 0
-      - keywords: TRANSITION_SHINY
-        passType: 0
   - first: {fileID: -6465566751694194690, guid: c4b99d7494b704b7c885015e0153163b, type: 3}
     second:
       variants:
@@ -214,8 +214,8 @@ MonoBehaviour:
       value: Hidden/TextMeshPro/Mobile/Distance Field SSD (UIEffect)
     m_Asset: {fileID: -4781729744322600757}
     m_RegisteredShaders:
-    - {fileID: 4800000, guid: 96246b1ead49a4c5a996fd477bc5a117, type: 3}
-    - {fileID: 4800000, guid: 935b7be1c88464d2eb87204fdfab5a38, type: 3}
     - {fileID: 4800000, guid: e65241fa80a374114b3f55ed746c04d9, type: 3}
+    - {fileID: 4800000, guid: 935b7be1c88464d2eb87204fdfab5a38, type: 3}
+    - {fileID: 4800000, guid: 96246b1ead49a4c5a996fd477bc5a117, type: 3}
     m_ErrorOnUnregisteredVariant: 0
     m_UnregisteredVariants: []

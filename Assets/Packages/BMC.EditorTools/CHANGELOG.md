@@ -1,5 +1,9 @@
 # BMC.EditorTools
 
+## 1.1.2
+
+- Pixel art texture setup uses spriteGenerateFallbackPhysicsOutline on Unity 6.7 and newer (the old spriteGenerateFallbackPhysicsShape name is kept for older editors).
+
 ## 1.1.1
 
 - OpenAPI generator: when two operations produce the same inline model name, keep the last definition and log a warning instead of failing (matches the previous generator's output).
