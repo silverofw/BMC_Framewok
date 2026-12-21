@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0
+
+### Breaking
+- `ValueBag` 改成直接存 `Dictionary<int, long>`，不再為每個值建 `ValueInst` 物件。公開欄位 `Dic` 移除，改用唯讀的 `Values`、`Count`、`Has`，或直接 `foreach (var kv in bag)`（不配置記憶體）。
+- 值為 0 一律視同不存在：`Add` 加完是 0 也會移除該筆（以前會留下一筆 0）。
+
+### Added
+- `ValueBag` 的 enum 泛型多載（`GetV`／`GetB`／`Has`／`SetV`／`SetB`／`Add`）不裝箱。舊的 `GetV(ValueType)`／`SetV(ValueType, long)` 其實是 `System.ValueType`，每次呼叫都會裝箱，已標為過時。
+- `ValueBag.SetB`。
+- `ValueBag.Changed`（index、舊值、新值）、`Reloaded` 事件與 `Version` 版本號，UI 可以不用每幀輪詢，存檔可以只在有變動時存。
+- `ValueBag.SaveTo(IDictionary<int, long>)`／`Load(IEnumerable<KeyValuePair<int, long>>)`，可以直接對 protobuf 的 `map<int32, int64>`。舊的 `getValues`／`loadValues` 保留但標為過時，舊存檔可先用 `loadValues` 讀入再用 `SaveTo` 存成新格式。
+- enum 轉 int 的工具抽成內部的 `EnumId<TEnum>`，`EventHandler` 與 `ValueBag` 共用。
 ## 1.5.0
 
 ### Changed
