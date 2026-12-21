@@ -23,6 +23,10 @@ namespace BMC.Patch.Core
         // BGM 漸變專用的取消權杖，用於中斷上一次的漸變動畫
         private CancellationTokenSource bgmFadeCts;
 
+        // 循環音效：一個名稱一個 AudioSource，跟著 SFX 音量與靜音
+        private readonly Dictionary<string, AudioSource> loopSources = new Dictionary<string, AudioSource>();
+        private Transform loopRoot;
+
         // 新增：明確標記當前是否正在進行 BGM 漸變，解決 bgmFadeCts 未清空導致音量設定無效的問題
         private bool isBgmFading = false;
 
@@ -124,6 +128,74 @@ namespace BMC.Patch.Core
                     source.Stop();
                     source.gameObject.SetActive(false);
                 }
+            }
+        }
+
+        // ==========================================
+        // 循環音效 API
+        // ==========================================
+
+        /// <summary>
+        /// 循環播放音效直到 <see cref="StopLoop"/>。同名的已經在播就不重頭播。
+        /// 音量與靜音跟著 SFX 設定（SetSfxVolume／SetSfxMute／SetGlobalMute 會即時套用）。
+        /// </summary>
+        public void PlayLoop(string clipName)
+        {
+            if (string.IsNullOrEmpty(clipName)) return;
+            if (loopSources.TryGetValue(clipName, out var source) && source != null && source.isPlaying) return;
+
+            AudioClip clip = ResMgr.Instance.LoadAsset<AudioClip>(clipName);
+            if (clip == null)
+            {
+                Debug.LogWarning($"[AudioMgr] 找不到音效資源: {clipName}");
+                return;
+            }
+
+            if (source == null)
+            {
+                if (loopRoot == null)
+                {
+                    loopRoot = new GameObject("[Loops]").transform;
+                    loopRoot.SetParent(root, false);
+                }
+                var go = new GameObject($"[Loop {clipName}]");
+                go.transform.SetParent(loopRoot, false);
+                source = go.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.loop = true;
+                loopSources[clipName] = source;
+            }
+
+            source.clip = clip;
+            source.volume = SfxVolume;
+            source.mute = IsGlobalMuted || IsSfxMuted;
+            source.Play();
+        }
+
+        /// <summary>停止 <see cref="PlayLoop"/> 開的循環音效。沒在播就什麼都不做。</summary>
+        public void StopLoop(string clipName)
+        {
+            if (!string.IsNullOrEmpty(clipName) && loopSources.TryGetValue(clipName, out var source) && source != null)
+                source.Stop();
+        }
+
+        /// <summary>停止全部循環音效。</summary>
+        public void StopAllLoops()
+        {
+            foreach (var source in loopSources.Values)
+                if (source != null) source.Stop();
+        }
+
+        public bool IsLoopPlaying(string clipName) =>
+            !string.IsNullOrEmpty(clipName) && loopSources.TryGetValue(clipName, out var source) && source != null && source.isPlaying;
+
+        private void ApplySfxSettingsToLoops()
+        {
+            foreach (var source in loopSources.Values)
+            {
+                if (source == null) continue;
+                source.volume = SfxVolume;
+                source.mute = IsGlobalMuted || IsSfxMuted;
             }
         }
 
@@ -319,6 +391,7 @@ namespace BMC.Patch.Core
             {
                 if (audioSourcePool[i] != null) audioSourcePool[i].volume = SfxVolume;
             }
+            ApplySfxSettingsToLoops();
         }
 
         public void SetSfxMute(bool isMuted)
@@ -328,6 +401,7 @@ namespace BMC.Patch.Core
             {
                 if (audioSourcePool[i] != null) audioSourcePool[i].mute = IsGlobalMuted || IsSfxMuted;
             }
+            ApplySfxSettingsToLoops();
         }
 
         public void SetBgmVolume(float volume)
@@ -360,6 +434,8 @@ namespace BMC.Patch.Core
             {
                 if (audioSourcePool[i] != null) audioSourcePool[i].mute = IsGlobalMuted || IsSfxMuted;
             }
+
+            ApplySfxSettingsToLoops();
 
             // 更新 BGM
             if (bgmSource != null) bgmSource.mute = IsGlobalMuted || IsBgmMuted;

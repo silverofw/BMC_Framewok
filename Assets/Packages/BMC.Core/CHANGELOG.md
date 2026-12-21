@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+### Added
+- `AudioMgr.PlayLoop`／`StopLoop`／`StopAllLoops`／`IsLoopPlaying`：循環音效（搖骰、計時、環境音），音量與靜音跟 SFX 設定同步。原有 API 行為不變。
+
 ## 1.3.0 - 2026-12-18
 
 ### Added
