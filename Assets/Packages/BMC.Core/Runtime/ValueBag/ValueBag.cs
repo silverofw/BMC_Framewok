@@ -21,15 +21,17 @@ namespace BMC.Core
         }
         public List<ValueInst> getValues()
         {
-            return Dic.Values.ToList();
+            return new List<ValueInst>(Dic.Values);
         }
 
         public void loadValues(List<ValueInst> values)
         {
             Dic.Clear();
+            if (values == null) return;
             foreach (var inst in values)
             {
-                Dic.Add(inst.index, inst);
+                // 資料裡同一個 index 出現兩次時以後面那筆為準，不再丟例外讓整包讀不進來
+                if (inst != null) Dic[inst.index] = inst;
             }
         }
 

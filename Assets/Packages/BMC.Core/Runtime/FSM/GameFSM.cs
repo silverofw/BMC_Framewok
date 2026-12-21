@@ -30,12 +30,11 @@ namespace BMC.Core
                 Log.Info($"[FSM] It is already in {t} now!");
                 return;
             }
-            if (!fsmStateDic.ContainsKey(t))
+            if (!fsmStateDic.TryGetValue(t, out var next))
             {
-                //Log.SEND($"[FSM] {typeof(T)} is not in dic!");
-                IFSMState stateInstance = (IFSMState)Activator.CreateInstance(t);
-                stateInstance.gameFSM = this;
-                fsmStateDic.Add(t, stateInstance);
+                next = (IFSMState)Activator.CreateInstance(t);
+                next.gameFSM = this;
+                fsmStateDic.Add(t, next);
             }
 
             if (CurFsmState != null)
@@ -43,7 +42,7 @@ namespace BMC.Core
                 CurFsmState.StateEnd();
             }
 
-            CurFsmState = fsmStateDic[t];
+            CurFsmState = next;
             CurFsmState.StateBegin(callback);
         }
 
@@ -54,12 +53,11 @@ namespace BMC.Core
                 Log.Info($"[FSM] It is already in {typeof(T)} now!");
                 return;
             }
-            if (!fsmStateDic.ContainsKey(typeof(T)))
+            if (!fsmStateDic.TryGetValue(typeof(T), out var next))
             {
-                //Log.SEND($"[FSM] {typeof(T)} is not in dic!");
-                T stateInstance = (T)Activator.CreateInstance(typeof(T));
-                stateInstance.gameFSM = this;
-                fsmStateDic.Add(typeof(T), stateInstance);
+                next = (T)Activator.CreateInstance(typeof(T));
+                next.gameFSM = this;
+                fsmStateDic.Add(typeof(T), next);
             }
 
             if (CurFsmState != null)
@@ -67,7 +65,7 @@ namespace BMC.Core
                 CurFsmState.StateEnd();
             }
 
-            CurFsmState = fsmStateDic[typeof(T)];
+            CurFsmState = next;
             CurFsmState.StateBegin(callback);
         }
 
@@ -87,14 +85,7 @@ namespace BMC.Core
 
         public void SetData(int index, int value)
         {
-            if (datas.ContainsKey(index))
-            {
-                datas[index] = value;
-            }
-            else
-            {
-                datas.Add(index, value);
-            }
+            datas[index] = value;
         }
         public int GetData(int index)
         {

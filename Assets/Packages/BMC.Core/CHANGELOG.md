@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+### Changed
+- `EventHandler`：新增具體 enum 型別的泛型多載（`Register`／`UnRegister`／`Send`，0～5 個參數），傳 enum 不再裝箱，發事件不產生 GC 配置。呼叫端寫法不變；變數型別是 `System.Enum` 或明確寫了型別參數（例 `Send<int>(id, 1)`）時仍走原本的多載。
+- `EventHandler`：同一個 id 用不同參數簽名註冊或發送時，編輯器與開發版會印警告（以前完全靜默）。正式版行為不變。
+- `PoolMgr`：重複回收同一個物件會被擋下並警告，不再讓同一個物件被借給兩個呼叫端；取物件改從清單尾端拿；回收時用 `SetParent(parent, false)`。
+- `PoolGobj`：新增執行期欄位 `InPool`（不序列化）。
+- `GameFSM`：狀態與資料查找改用 `TryGetValue`／索引器，少一次字典查找。
+- `ValueBag.loadValues`：同一個 index 重複時以後者為準，不再丟例外；傳入 null 視為空。`getValues` 不再經過 LINQ。
+
 ## 1.4.0
 
 ### Added
