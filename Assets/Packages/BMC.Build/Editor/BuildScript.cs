@@ -78,6 +78,9 @@ namespace BMC.Build.Editor
             // "Build path contains a project previously built without the
             //  'Create Visual Studio Solution' option."，而且看不出跟 HybridCLR 有關。
             // 這裡要的一律是純 player build，所以每次都明確關掉。
+            // buildScriptsOnly 同理：StripAOTDllCommand 也會暫時設成 true，卡住的話 player build 會跳過
+            // 資料、丟 "Cached scene list differs from what is being built" 失敗。
+            EditorUserBuildSettings.buildScriptsOnly = false;
 #if UNITY_EDITOR_WIN
             if (target == BuildTarget.StandaloneWindows || target == BuildTarget.StandaloneWindows64)
                 UnityEditor.WindowsStandalone.UserBuildSettings.createSolution = false;
