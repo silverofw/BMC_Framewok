@@ -1,0 +1,22 @@
+{
+    "name": "BMC.Update",
+    "rootNamespace": "BMC.Update",
+    "references": [
+        "BMC.Core",
+        "BMC.UI",
+        "BMC.UIToolkit",
+        "BMC.Build.Runtime",
+        "YooAsset",
+        "UniTask",
+        "HybridCLR.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

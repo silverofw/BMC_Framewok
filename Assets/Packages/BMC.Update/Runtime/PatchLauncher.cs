@@ -1,0 +1,200 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using BMC.Build;
+using BMC.Core;
+using BMC.UI;
+using BMC.UIToolkit;
+using Cysharp.Threading.Tasks;
+using HybridCLR;
+using UnityEngine;
+using UnityEngine.Networking;
+using YooAsset;
+
+namespace BMC.Update
+{
+    /// <summary>
+    /// 啟動場景的進入點：檢查 App 版本 → 逐包跑更新流程 → 補 AOT 元資料 → 載入熱更 DLL → 進入第一個場景。
+    ///
+    /// AppVersion.json 放在 {cdnUrl}/CDN/{平台}/{通道}/，範本：
+    /// { "appVersion": "0.1.0", "minAppVersion": "0.1.0", "latestAppVersion": "0.1.1", "downloadUrl": "" }
+    /// - appVersion：沒有 minAppVersion 時，安裝包版本要完全相等才放行(舊母包只認這個欄位)。
+    /// - minAppVersion：有填就改成「安裝包版本不低於它」才放行，照數字比。
+    /// - latestAppVersion、downloadUrl：給遊戲內顯示「有新版本」提示用，這裡不看。
+    /// 連不上或讀不到版本就放行：凍結的基底不能因為 CDN 掛掉就讓玩家進不了遊戲，只有伺服器明確回了不允許的版本才擋。
+    /// </summary>
+    public class PatchLauncher : MonoBehaviour
+    {
+        /// <summary>目前使用的 CDN 根網址。在 Start 時由 cdnUrl 欄位寫入。</summary>
+        public static string CdnUrl { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// 要補充 AOT 元資料的 DLL 清單。預設用反射讀 HybridCLR 產生的 AOTGenericReferences.PatchedAOTAssemblyList，
+        /// 專案有特殊需求時可在這個元件 Start 之前換掉。
+        /// </summary>
+        public static Func<IReadOnlyList<string>> AotMetadataAssemblies = FindPatchedAotAssemblyList;
+
+        [SerializeField] private EPlayMode playMode = EPlayMode.EditorSimulateMode;
+        /// <summary>編輯器下用 playMode，打包後用 buildPlayMode。</summary>
+        [SerializeField] private EPlayMode buildPlayMode = EPlayMode.HostPlayMode;
+        [SerializeField] private PatchWindow patchWindow;
+        [SerializeField] private string cdnUrl = "https://cdn.example.com/";
+        [SerializeField] private string[] packages = { "DefaultPackage", "RawPackage" };
+        /// <summary>順序不可對調：被依賴的 DLL 要先載入。要跟 HybridCLR 設定的熱更組件一致。</summary>
+        [SerializeField] private string[] patchDlls = { "BMC.Patch.Core.dll", "CodePatch.dll" };
+        [SerializeField] private bool loadGlobalCanvas = true;
+        [SerializeField] private string entryScene = "Entry";
+
+        private readonly CancellationTokenSource cts = new CancellationTokenSource();
+
+        private void Start()
+        {
+            CdnUrl = cdnUrl;
+            Init().Forget();
+        }
+
+        private void OnDestroy()
+        {
+            cts.Cancel();
+            cts.Dispose();
+        }
+
+        private async UniTask Init()
+        {
+#if !UNITY_EDITOR
+            playMode = buildPlayMode;
+#endif
+            if (!await CheckAppVersion())
+                return;
+
+            var ops = new List<(string, Func<UniTask>)>();
+            foreach (var p in packages)
+            {
+                var operation = new PatchOperation(p, playMode);
+                ops.Add((p, operation.ExecuteAsync));
+            }
+
+            await ResMgr.Instance.InitAssets(playMode, ops.ToArray());
+            if (patchWindow != null)
+                patchWindow.UpdatePatchInfo(packages.Length > 0 ? packages[0] : "DefaultPackage");
+
+            await LoadMetadataForAOTAssemblies();
+            await LoadDLL(patchDlls);
+
+            if (loadGlobalCanvas)
+                await UIMgr.Instance.LoadGlobalCanvas();
+            if (!string.IsNullOrEmpty(entryScene))
+                await ResMgr.Instance.LoadSceneAsync(entryScene);
+        }
+
+        private async UniTask<bool> CheckAppVersion()
+        {
+            if (playMode == EPlayMode.EditorSimulateMode || playMode == EPlayMode.OfflinePlayMode)
+                return true;
+
+            UpdateVersionPolicy policy = null;
+            // 每個版本(通道)各自一份 AppVersion.json，組法跟資源包網址一致
+            var url = $"{PatchCdn.Root(cdnUrl)}/AppVersion.json";
+            Debug.Log($"[Network] 請求 URL: {url}");
+            using (var webRequest = new UnityWebRequest(url))
+            {
+                webRequest.timeout = 15;
+                webRequest.downloadHandler = new DownloadHandlerBuffer();
+                webRequest.SetRequestHeader("Content-Type", "application/json");
+                webRequest.SetRequestHeader("charset", "utf-8");
+
+                try
+                {
+                    await webRequest.SendWebRequest().ToUniTask(cancellationToken: cts.Token);
+
+                    if (webRequest.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogError(webRequest.error == "Request timed out"
+                            ? "[Network] 請求超時" : $"[Network] 請求失敗: {webRequest.error}");
+                    }
+                    else
+                    {
+                        string jsonResponse = webRequest.downloadHandler.text;
+                        Debug.Log($"[Network] 收到 JSON 回應：{jsonResponse}");
+                        policy = UpdateVersionPolicy.Parse(jsonResponse);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    Debug.Log("[Network] 請求已被取消。");
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"[Network] 錯誤或發生例外: {ex.Message}");
+                }
+            }
+
+            var appVersion = Application.version;
+            if (policy == null || (string.IsNullOrEmpty(policy.minAppVersion) && string.IsNullOrEmpty(policy.appVersion)))
+            {
+                Debug.LogWarning($"[版本檢查] 取不到伺服器版本，略過檢查。當前版本: {appVersion}");
+                return true;
+            }
+            if (policy.Allows(appVersion))
+            {
+                Debug.Log($"[版本檢查] 版本允許，繼續遊戲。當前版本: {appVersion}, 最低版本: {policy.minAppVersion}, 伺服器版本: {policy.appVersion}");
+                return true;
+            }
+
+            Debug.LogWarning($"[版本檢查] 版本不允許，請更新應用程式。當前版本: {appVersion}, 最低版本: {policy.minAppVersion}, 伺服器版本: {policy.appVersion}");
+            if (patchWindow != null)
+                patchWindow.ShowMessageBox(PatchLocal.Get("PLEASE_UPDATE_APPLICATION"), () => { });
+            return false;
+        }
+
+        public async UniTask LoadDLL(string[] dlls)
+        {
+            foreach (var dll in dlls)
+            {
+#if !UNITY_EDITOR
+                // 編輯器下 xxx.dll 已經自動載入，重複載入反而會出問題。
+                var asset = await ResMgr.Instance.LoadAssetAsync<TextAsset>(dll);
+                System.Reflection.Assembly.Load(asset.bytes);
+#else
+                await UniTask.CompletedTask;
+#endif
+                Debug.Log($"Load DLL: {dll}");
+            }
+        }
+
+        private async UniTask LoadMetadataForAOTAssemblies()
+        {
+            const HomologousImageMode mode = HomologousImageMode.SuperSet;
+            var list = AotMetadataAssemblies?.Invoke();
+            if (list == null)
+            {
+                Debug.LogWarning("[PatchLauncher] 找不到 AOTGenericReferences.PatchedAOTAssemblyList，略過補充元資料。");
+                return;
+            }
+
+            foreach (var dll in list)
+            {
+                var aotMetadataDll = await ResMgr.Instance.LoadAssetAsync<TextAsset>(dll);
+                LoadImageErrorCode err = LoadImageErrorCode.OK;
+#if !UNITY_EDITOR
+                err = RuntimeApi.LoadMetadataForAOTAssembly(aotMetadataDll.bytes, mode);
+#endif
+                Debug.Log($"LoadMetadataForAOTAssembly:{aotMetadataDll.name}. mode:{mode} ret:{err}");
+            }
+        }
+
+        /// <summary>HybridCLR 產生的 AOTGenericReferences 在專案的 AOT 組件裡，套件無法直接參考，用反射找。</summary>
+        private static IReadOnlyList<string> FindPatchedAotAssemblyList()
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var type = assembly.GetType("AOTGenericReferences", false);
+                var field = type?.GetField("PatchedAOTAssemblyList",
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (field?.GetValue(null) is IReadOnlyList<string> list)
+                    return list;
+            }
+            return null;
+        }
+    }
+}
