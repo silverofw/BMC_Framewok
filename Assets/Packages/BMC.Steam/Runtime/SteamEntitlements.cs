@@ -1,4 +1,4 @@
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
 using Steamworks;
 #endif
 
@@ -29,7 +29,7 @@ namespace BMC.Steam
     {
         public static bool IsDlcInstalled(uint appId)
         {
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
             return appId != 0 && SteamManager.Initialized && SteamApps.BIsDlcInstalled(new AppId_t(appId));
 #else
             return false;
@@ -40,7 +40,7 @@ namespace BMC.Steam
         public static bool TryGetOwnership(uint appId, out SteamOwnership ownership)
         {
             ownership = default;
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
             if (appId != 0 && SteamManager.Initialized)
             {
                 var queriedApp = new AppId_t(appId);

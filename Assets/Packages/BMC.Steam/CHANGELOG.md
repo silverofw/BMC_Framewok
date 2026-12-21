@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Add SteamSettings.Create for settings chosen in code, for example an App ID that depends on build flags.
+- Add the opt-in Initialize In Editor setting. Off by default, so existing projects keep the current Editor behaviour. When on, the Editor initializes Steam without restarting through Steam or quitting.
+
 ## 1.0.0
 
 - Add a configurable Steam client lifecycle, language and player lookup, storefront, achievements, DLC and ownership queries.

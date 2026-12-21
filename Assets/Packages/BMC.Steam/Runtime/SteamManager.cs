@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
 using Steamworks;
 #endif
 
@@ -9,7 +9,7 @@ namespace BMC.Steam
     [DisallowMultipleComponent]
     public sealed class SteamManager : MonoBehaviour
     {
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
         private static SteamManager instance;
         private static bool attempted;
         private static bool initialized;
@@ -29,6 +29,10 @@ namespace BMC.Steam
         public static bool TryInitialize(SteamSettings settings)
         {
             if (attempted) return initialized;
+#if UNITY_EDITOR
+            // 編輯器預設不連 Steam；要在編輯器測 Steam 功能，把設定資產的 Initialize In Editor 打勾（Steam 用戶端要開著）。
+            if (settings == null || !settings.InitializeInEditor) return false;
+#endif
             if (settings == null || settings.AppId == 0)
             {
                 Debug.LogError("[BMC.Steam] Configure a valid Steam App ID before startup.");
@@ -38,11 +42,13 @@ namespace BMC.Steam
             attempted = true;
             try
             {
+#if !UNITY_EDITOR
                 if (settings.RestartThroughSteam && SteamAPI.RestartAppIfNecessary(new AppId_t(settings.AppId)))
                 {
                     Application.Quit();
                     return false;
                 }
+#endif
 
                 if (!Packsize.Test() || !DllCheck.Test())
                 {
@@ -59,7 +65,9 @@ namespace BMC.Steam
             catch (DllNotFoundException error)
             {
                 Debug.LogError($"[BMC.Steam] Steam native library unavailable: {error.Message}");
+#if !UNITY_EDITOR
                 if (settings.QuitIfLibraryMissing) Application.Quit();
+#endif
                 return false;
             }
 

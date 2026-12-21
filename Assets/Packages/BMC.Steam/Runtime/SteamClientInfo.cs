@@ -1,5 +1,5 @@
 using UnityEngine;
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
 using Steamworks;
 #endif
 
@@ -10,7 +10,7 @@ namespace BMC.Steam
         public static bool TryGetLanguage(out SystemLanguage language)
         {
             language = SystemLanguage.English;
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
             if (!SteamManager.Initialized) return false;
             switch (SteamApps.GetCurrentGameLanguage())
             {
@@ -27,7 +27,7 @@ namespace BMC.Steam
         {
             steamId = 0;
             displayName = string.Empty;
-#if !UNITY_EDITOR && (UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX)
+#if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
             if (SteamManager.Initialized)
             {
                 steamId = SteamUser.GetSteamID().m_SteamID;
