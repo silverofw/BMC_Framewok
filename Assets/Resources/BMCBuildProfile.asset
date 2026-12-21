@@ -21,14 +21,19 @@ MonoBehaviour:
     fileNameStyle: 0
     clearBuildCache: 1
     useAssetDependencyDB: 0
+    syncToCdn: 1
   buildOutputRoot: Builds
+  offlineBuild: 0
   cdnRoot: 
-  platformFolders:
-  - target: 19
-    folderName: WindowsPlayer
+  platformFolderNames:
+  - key: 19
+    value: WindowsPlayer
+  platformFolders: []
   cdnFileFilters:
   - .bundle
   - .bytes
   - .hash
   - .version
   cdnClearBeforeCopy: 1
+  cdnProjectName: 
+  cdnSplitByBuildProfile: 0

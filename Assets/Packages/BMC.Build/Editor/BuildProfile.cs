@@ -72,14 +72,11 @@ namespace BMC.Build.Editor
         // CDN
         // =========================================================
 
+        /// <summary>舊格式的一筆資料，只用來讀舊資產。</summary>
         [Serializable]
         public class PlatformFolder
         {
             public BuildTarget target = BuildTarget.StandaloneWindows64;
-
-            [Tooltip("CDN 上的平台資料夾名。必須跟執行期組出來的網址一致 —— "
-                     + "FsmInitializePackage.GetHostServerURL 用的是 RuntimePlatform 的名字，"
-                     + "所以 Windows 是 WindowsPlayer 而不是 StandaloneWindows64。")]
             public string folderName = "WindowsPlayer";
         }
 
@@ -87,7 +84,32 @@ namespace BMC.Build.Editor
         [Tooltip("相對於專案根目錄的 CDN 部署資料夾，例如 bmc-meow-siege-cdn/CDN。留空 = 這一步跳過。")]
         public string cdnRoot = "";
 
-        public List<PlatformFolder> platformFolders = new List<PlatformFolder> { new PlatformFolder() };
+        [SerializeField]
+        [Tooltip("每個平台在 CDN 上的資料夾名。必須跟執行期組出來的網址一致 —— "
+                 + "FsmInitializePackage.GetHostServerURL 用的是 RuntimePlatform 的名字，"
+                 + "所以 Windows 是 WindowsPlayer 而不是 StandaloneWindows64。")]
+        public Dictionary<BuildTarget, string> platformFolderNames = new()
+        {
+            [BuildTarget.StandaloneWindows64] = "WindowsPlayer",
+        };
+
+        // 舊格式。直接改型別舊資產的設定會消失，所以保留欄位，
+        // 資產一載入(OnValidate)就併進 platformFolderNames 並清空。
+        [SerializeField, HideInInspector]
+        private List<PlatformFolder> platformFolders = new List<PlatformFolder>();
+
+        private void OnValidate()
+        {
+            if (platformFolders == null || platformFolders.Count == 0) return;
+            platformFolderNames ??= new();
+            // 舊清單是使用者實際設定過的值，蓋過欄位預設值；重複的平台取第一筆，跟舊的查詢一致。
+            foreach (var p in platformFolders.AsEnumerable().Reverse())
+            {
+                platformFolderNames[p.target] = p.folderName;
+            }
+            platformFolders.Clear();
+            EditorUtility.SetDirty(this);
+        }
 
         [Tooltip("只有這些副檔名會被複製到 CDN。YooAsset 執行期只抓 .bundle 與 "
                  + "DefaultPackage_*.bytes / .hash / .version，其餘(.report / .json / OutputCache)"
@@ -199,7 +221,13 @@ namespace BMC.Build.Editor
         /// <summary>這個平台在 CDN 上的資料夾名；沒設定就回 null。</summary>
         public string GetPlatformFolder(BuildTarget target)
         {
-            return platformFolders?.FirstOrDefault(p => p.target == target)?.folderName;
+            // 還沒經過 OnValidate 轉換的舊資產：舊清單才是使用者設定過的值，先查它。
+            var legacy = platformFolders?.FirstOrDefault(p => p.target == target);
+            if (legacy != null) return legacy.folderName;
+
+            return platformFolderNames != null && platformFolderNames.TryGetValue(target, out var name)
+                ? name
+                : null;
         }
 
         /// <summary>CDN 路徑裡平台與版本之間的那一層；沒開 cdnSplitByBuildProfile 就回 null。</summary>

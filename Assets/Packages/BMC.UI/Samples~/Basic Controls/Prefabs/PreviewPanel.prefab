@@ -24,6 +24,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1120521514127587925}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -60,6 +61,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &1285186874429253212
 GameObject:
   m_ObjectHideFlags: 0
@@ -84,6 +87,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1285186874429253212}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -117,6 +121,8 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+  m_MaxWidth: -1
+  m_MaxHeight: -1
 --- !u!1 &4405352217256554050
 GameObject:
   m_ObjectHideFlags: 0
@@ -143,6 +149,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4405352217256554050}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -205,15 +212,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: be240f42e0a372c4e9f07aa13ee17a76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BMC.UI::BMC.UI.UIImage
-  localizedSprites:
-  - language: 10
-    sprite: {fileID: 10917, guid: 0000000000000000f000000000000000, type: 0}
-  - language: 41
-    sprite: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
-  - language: 40
-    sprite: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
-  - language: 22
-    sprite: {fileID: 10911, guid: 0000000000000000f000000000000000, type: 0}
+  sprites:
+  - key: 10
+    value: {fileID: 10917, guid: 0000000000000000f000000000000000, type: 0}
+  - key: 41
+    value: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
+  - key: 40
+    value: {fileID: 10901, guid: 0000000000000000f000000000000000, type: 0}
+  - key: 22
+    value: {fileID: 10911, guid: 0000000000000000f000000000000000, type: 0}
+  localizedSprites: []
 --- !u!1 &7440870664693101621
 GameObject:
   m_ObjectHideFlags: 0
@@ -238,6 +246,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7440870664693101621}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}

@@ -1,5 +1,10 @@
 # BMC.Build
 
+## 1.13.0
+
+- Requires Unity 6.6 or newer. BuildProfile stores the CDN platform folders in a natively serialized Dictionary<BuildTarget, string> (platformFolderNames) instead of a list.
+- The old platformFolders list is kept as a hidden field. OnValidate merges it into platformFolderNames and clears it, and GetPlatformFolder still reads it for an asset that has not been migrated yet. The field is now private.
+
 ## 1.12.0
 
 - Add the Build Variants asset (Assets > Create > BMC > Build Variants). Each variant names a Unity Build Profile, the defines it must have and must not have, the full-version groups flag, and its bat file and log folder. BMC/Build > 產生各版本的 build bat writes one bat per variant and checks every variant's defines first.
