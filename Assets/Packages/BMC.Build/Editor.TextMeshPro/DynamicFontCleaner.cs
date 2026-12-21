@@ -36,7 +36,9 @@ namespace BMC.Build.Editor
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path);
-                if (font == null || font.atlasPopulationMode != AtlasPopulationMode.Dynamic || font.glyphTable.Count == 0)
+                // 只看 glyphTable 會漏掉「字元表還在、glyph 已被清」的半清狀態，兩張表都空才算乾淨。
+                if (font == null || font.atlasPopulationMode != AtlasPopulationMode.Dynamic
+                    || (font.glyphTable.Count == 0 && font.characterTable.Count == 0))
                     continue;
 
                 using var serialized = new SerializedObject(font);

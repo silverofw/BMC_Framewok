@@ -19,7 +19,9 @@ namespace BMC.Build.Editor
     ///   -bmcProfile &lt;資產路徑&gt;   指定要用哪一份 BuildProfile(專案有多份時)
     ///   -bmcNoPlayer             只出資源與 CDN 資料夾，不出母包
     ///   -bmcOffline              資源全部內建，停用 CDN 整理與部署
-    ///   -bmcRequiredDefine       要求啟用的 Unity Build Profile 包含指定符號
+    ///   -bmcRequiredDefine       要求啟用的 Unity Build Profile 包含指定符號（可用逗號列多個）
+    ///   -bmcVariant &lt;id&gt;        用專案 Build Variants 資產裡的一個版本：切到它的 Build Profile、
+    ///                            檢查必須有／不可有的符號、照它決定完全版分組。其他參數照常可以一起帶。
     ///   -bmcFullGenerate         BuildAll 時連 AOT 一起重生(等同不分兩趟，通常不需要)
     ///   -bmcFullVersion          這趟是完全版建置——BuildRunner 會把消費端專案標記為
     ///                            「完全版限定」的收集群組切成啟用再打包(見 BuildRunner.BuildAll)。
@@ -38,6 +40,7 @@ namespace BMC.Build.Editor
         {
             Run("Generate", () =>
             {
+                if (!ApplyVariantFromArgs(out _)) return false;
                 ApplyActiveBuildProfileFromArgs();
                 BuildRunner.Generate();
                 return true;
@@ -49,22 +52,16 @@ namespace BMC.Build.Editor
         {
             Run("BuildAll", () =>
             {
+                if (!ApplyVariantFromArgs(out var variant)) return false;
                 ApplyActiveBuildProfileFromArgs();
                 var profile = ResolveProfile();
                 if (profile == null) return false;
-
-                string requiredDefine = GetArg("-bmcRequiredDefine");
-                if (!string.IsNullOrEmpty(requiredDefine) &&
-                    !global::BMC.Build.PlayerBuildFlags.IsEnabled(requiredDefine, false))
-                {
-                    Debug.LogError($"[CI] Active Build Profile 缺少編譯符號 {requiredDefine}。");
-                    return false;
-                }
+                if (!CheckRequiredDefines()) return false;
 
                 bool offline = profile.offlineBuild || HasFlag("-bmcOffline");
                 bool fast = !HasFlag("-bmcFullGenerate");
                 bool player = !HasFlag("-bmcNoPlayer");
-                bool full = HasFlag("-bmcFullVersion");
+                bool full = HasFlag("-bmcFullVersion") || (variant != null && variant.fullVersion);
                 bool ok = offline ? BuildRunner.BuildOffline(profile, fast, player, full)
                     : BuildRunner.BuildAll(profile, fast, player, full);
 
@@ -83,11 +80,14 @@ namespace BMC.Build.Editor
         {
             Run("BuildCodePatch", () =>
             {
+                if (!ApplyVariantFromArgs(out var variant)) return false;
                 ApplyActiveBuildProfileFromArgs();
                 var profile = ResolveProfile();
                 if (profile == null) return false;
+                if (!CheckRequiredDefines()) return false;
 
-                bool ok = BuildRunner.BuildCodePatch(profile, fullVersion: HasFlag("-bmcFullVersion"));
+                bool full = HasFlag("-bmcFullVersion") || (variant != null && variant.fullVersion);
+                bool ok = BuildRunner.BuildCodePatch(profile, fullVersion: full);
 
                 if (ok && HasFlag("-bmcDeploy")) CdnSync.Deploy(profile);
                 return ok;
@@ -131,6 +131,60 @@ namespace BMC.Build.Editor
             {
                 EditorApplication.Exit(code);
             }
+        }
+
+        /// <summary>
+        /// 有 -bmcVariant 時：找 Build Variants 資產裡的版本、切到它的 Build Profile、檢查符號。
+        /// 沒帶這個參數傳回 true、variant 為 null（照舊做法）。
+        /// </summary>
+        private static bool ApplyVariantFromArgs(out BuildVariants.Variant variant)
+        {
+            variant = null;
+            string id = GetArg("-bmcVariant");
+            if (string.IsNullOrEmpty(id)) return true;
+
+            var asset = BuildVariants.Find();
+            if (asset == null)
+            {
+                Debug.LogError($"[CI] 帶了 -bmcVariant {id}，但專案裡沒有（唯一一份）Build Variants 資產。");
+                return false;
+            }
+            variant = asset.Get(id);
+            if (variant == null)
+            {
+                Debug.LogError($"[CI] Build Variants 裡沒有版本 {id}。");
+                return false;
+            }
+            if (variant.buildProfile == null)
+            {
+                Debug.LogError($"[CI] 版本 {id} 沒有指定 Build Profile。");
+                return false;
+            }
+
+            UnityEditor.Build.Profile.BuildProfile.SetActiveBuildProfile(variant.buildProfile);
+            var active = UnityEditor.Build.Profile.BuildProfile.GetActiveBuildProfile();
+            if (!BuildVariants.Validate(variant, active?.scriptingDefines ?? Array.Empty<string>(), out var error))
+            {
+                Debug.LogError($"[CI] 版本旗標不符：{error}");
+                return false;
+            }
+            Debug.Log($"[CI] Variant {variant.id} -> Build Profile '{variant.buildProfile.name}'，"
+                      + $"符號 [{string.Join(";", active?.scriptingDefines ?? Array.Empty<string>())}]"
+                      + (variant.fullVersion ? "，完全版分組" : ""));
+            return true;
+        }
+
+        private static bool CheckRequiredDefines()
+        {
+            string arg = GetArg("-bmcRequiredDefine");
+            if (string.IsNullOrEmpty(arg)) return true;
+            var missing = arg.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(d => d.Trim())
+                .Where(d => d.Length > 0 && !global::BMC.Build.PlayerBuildFlags.IsEnabled(d, false))
+                .ToArray();
+            if (missing.Length == 0) return true;
+            Debug.LogError($"[CI] Active Build Profile 缺少編譯符號 {string.Join(", ", missing)}。");
+            return false;
         }
 
         private static void ApplyActiveBuildProfileFromArgs()

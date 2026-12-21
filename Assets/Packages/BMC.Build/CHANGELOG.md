@@ -1,8 +1,15 @@
 # BMC.Build
 
+## 1.12.0
+
+- Add the Build Variants asset (Assets > Create > BMC > Build Variants). Each variant names a Unity Build Profile, the defines it must have and must not have, the full-version groups flag, and its bat file and log folder. BMC/Build > 產生各版本的 build bat writes one bat per variant and checks every variant's defines first.
+- CI accepts -bmcVariant <id>: it switches to that variant's Build Profile, checks its defines and applies its full-version flag before Generate, BuildAll and BuildCodePatch. -bmcRequiredDefine now accepts a comma-separated list.
+- Without a Build Variants asset nothing changes: the build_demo and build_full menus and the existing arguments keep working.
+- The dynamic font cleaner treats a font as clean only when both its glyph table and character table are empty.
+
 ## 1.11.0
 
-- Share player build flags, offline publishing configuration, Edit Mode batch tests, and the EFM CDN/version and resource fallback policies.
+- Share player build flags, offline publishing configuration, Edit Mode batch tests, and the shared CDN/version and resource fallback policies.
 
 ## 1.10.0
 
