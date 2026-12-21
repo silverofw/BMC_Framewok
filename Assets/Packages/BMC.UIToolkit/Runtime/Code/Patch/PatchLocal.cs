@@ -70,6 +70,12 @@ namespace BMC.UIToolkit
                 "A new version of the game is available. Please update before playing.",
                 "新しいバージョンがあります。アップデートしてからプレイしてください。",
                 "游戏有新版本，请更新后再进入游戏。" } },
+            { "PATCH_INSTALL_INCOMPLETE", new[] {
+                "遊戲檔案不完整，請刪除遊戲資料夾後，重新下載並完整解壓縮再開啟。",
+                "Game files are incomplete. Please delete the game folder, then download and fully extract it again.",
+                "ゲームファイルが不完全です。ゲームフォルダを削除し、再度ダウンロードして完全に展開してから起動してください。",
+                "游戏文件不完整，请删除游戏文件夹后，重新下载并完整解压再打开。" } },
+            { "PATCH_BTN_QUIT", new[] { "結束遊戲", "Quit", "終了", "退出游戏" } },
         };
 
         /// <summary>

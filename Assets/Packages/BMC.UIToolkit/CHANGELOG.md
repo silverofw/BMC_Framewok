@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+
+- `ClickEffectPanel.PanelPointerInput`（預設 true，行為不變）。新的 `ClickEffectGlobalInput`（BMC.UIToolkit.Joypad 組件）改讀 Input System，點在沒有 UI Toolkit 元素的地方也會出效果。
+- `PatchLocal` 預設表加 `PATCH_INSTALL_INCOMPLETE`、`PATCH_BTN_QUIT`（四語），給啟動更新流程在安裝檔不完整時用。
+
 ## 1.7.1
 
 - 合併 wx-t729（原 1.6.2，見下）到 1.7.0 之上。
@@ -19,7 +24,7 @@
 
 ## 1.6.0
 
-- Add USS frame animations, mouse drag scrolling and UI Toolkit click effects. EFM callers and UXML must use the BMC.UIToolkit namespace.
+- Add USS frame animations, mouse drag scrolling and UI Toolkit click effects. Existing callers and UXML must use the BMC.UIToolkit namespace.
 
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。

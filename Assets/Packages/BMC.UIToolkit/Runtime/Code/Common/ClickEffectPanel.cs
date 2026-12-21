@@ -7,6 +7,12 @@ namespace BMC.UIToolkit
     /// <summary>Displays pointer effects on a non-interactive UI Toolkit overlay.</summary>
     public class ClickEffectPanel : UIPanel
     {
+        /// <summary>
+        /// 預設 true：只聽面板自己的 PointerDownEvent，點在沒有 UI Toolkit 元素的地方（3D 場景、空白處）不會出效果。
+        /// 要全畫面都出效果，改用 BMC.UIToolkit.Joypad 組件的 <c>ClickEffectGlobalInput.Attach</c>：它會把這裡關掉、改讀 Input System。
+        /// </summary>
+        public static bool PanelPointerInput = true;
+
         private const float EffectSize = 60f;
         private const float StartScale = 0.2f;
         private const float EndScale = 1.5f;
@@ -42,7 +48,7 @@ namespace BMC.UIToolkit
 
         private void BindInput()
         {
-            if (inputRoot != null || Root.panel == null) return;
+            if (!PanelPointerInput || inputRoot != null || Root.panel == null) return;
             inputRoot = Root.panel.visualTree;
             inputRoot.RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
         }
