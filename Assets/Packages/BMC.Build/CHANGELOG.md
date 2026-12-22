@@ -1,5 +1,9 @@
 # BMC.Build
 
+## 1.15.1
+
+- Fix compile errors with HybridCLR 10: AotGenerate referenced HybridCLR's internal CheckSettings class directly (CS0122). It is now set through reflection, and generation stops with a clear message if a future HybridCLR version renames it.
+
 ## 1.15.0
 
 - Generate no longer clears the build cache. HybridCLR's stripped-AOT step builds a temporary player with BuildOptions.CleanBuildCache, which wiped the incremental IL2CPP cache, so the player build right after it recompiled every generated C++ file. AotGenerate.GenerateAll runs the same steps in the same order without that option; BuildRunner.Generate, the full-mode BuildAll and BuildScript.BuildPatch use it.

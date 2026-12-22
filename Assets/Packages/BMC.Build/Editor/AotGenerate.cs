@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
+using System.Reflection;
 #if HYBRIDCLR_10_OR_NEWER && !TUANJIE_2022_3_OR_NEWER
-using HybridCLR.BuildProcessors;
 using HybridCLR.Commands;
 using HybridCLR.Installer;
 using HybridCLR.Utils;
@@ -99,7 +99,7 @@ namespace BMC.Build.Editor
             string oldBuildLocation = EditorUserBuildSettings.GetBuildLocation(target);
             try
             {
-                CheckSettings.DisableMethodBridgeDevelopmentFlagChecking = true;
+                SetMethodBridgeFlagCheckDisabled(true);
                 EditorUserBuildSettings.buildScriptsOnly = true;
 
                 string location = GetLocationPathName(outputPath, target);
@@ -123,7 +123,7 @@ namespace BMC.Build.Editor
             }
             finally
             {
-                CheckSettings.DisableMethodBridgeDevelopmentFlagChecking = false;
+                SetMethodBridgeFlagCheckDisabled(false);
                 EditorUserBuildSettings.buildScriptsOnly = oldBuildScriptsOnly;
                 EditorUserBuildSettings.SetBuildLocation(target, oldBuildLocation);
 #if UNITY_EDITOR_OSX || UNITY_EDITOR_WIN
@@ -133,6 +133,21 @@ namespace BMC.Build.Editor
 #endif
             }
             Debug.Log($"GenerateStripedAOTDlls target:{target} path:{outputPath}");
+        }
+
+        /// <summary>
+        /// 暫時關掉 HybridCLR 打包前的 MethodBridge development 旗標檢查（此時 MethodBridge 還是空的，檢查一定不過）。
+        /// CheckSettings 在 HybridCLR 是 internal，其他組件不能直接引用，所以用反射設定。
+        /// </summary>
+        private static void SetMethodBridgeFlagCheckDisabled(bool disabled)
+        {
+            var property = typeof(PrebuildCommand).Assembly
+                .GetType("HybridCLR.BuildProcessors.CheckSettings")
+                ?.GetProperty("DisableMethodBridgeDevelopmentFlagChecking", BindingFlags.Public | BindingFlags.Static);
+            if (property == null)
+                throw new BuildFailedException("[AotGenerate] 找不到 HybridCLR 的 CheckSettings.DisableMethodBridgeDevelopmentFlagChecking，"
+                    + $"這版 HybridCLR 可能改了名稱；請先加 {CleanArg} 走原本的 GenerateAll。");
+            property.SetValue(null, disabled);
         }
 
         private static void SetExportProject(BuildTarget target, bool createSolution, bool exportAndroid)
