@@ -13,6 +13,8 @@ namespace BMC.Core
     /// 一個靜態的日誌服務，使用 UniTask 進行非同步處理。
     /// 可將舊日誌壓縮、上傳，重新命名已上傳的 LOG 檔並刪除 ZIP 檔。
     /// </summary>
+    // 寫檔器與 HttpClient 要跨 Play 共用（開著的檔案不能被清掉重建），整個型別不自動清理
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class LogService
     {
         // --- 可配置的設定 ---

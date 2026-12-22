@@ -23,7 +23,8 @@ namespace BMC.Update
     /// - latestAppVersion、downloadUrl：給遊戲內顯示「有新版本」提示用，這裡不看。
     /// 連不上或讀不到版本就放行：凍結的基底不能因為 CDN 掛掉就讓玩家進不了遊戲，只有伺服器明確回了不允許的版本才擋。
     /// </summary>
-    public class PatchLauncher : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class PatchLauncher : MonoBehaviour
     {
         /// <summary>目前使用的 CDN 根網址。在 Start 時由 cdnUrl 欄位寫入。</summary>
         public static string CdnUrl { get; private set; } = string.Empty;

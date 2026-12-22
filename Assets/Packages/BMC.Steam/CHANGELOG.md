@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Mark `SteamManager` with Unity 6.7 `[AutoStaticsCleanup]` (type is now `partial`) so Project Auditor stops reporting UAL0010/UAL0013. No behaviour change while Domain Reload stays on; with it off, the Steam state resets on entering Play Mode.
+
 ## 1.1.0
 
 - Add SteamSettings.Create for settings chosen in code, for example an App ID that depends on build flags.

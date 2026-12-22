@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace BMC.Core
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class WindowAspectLock
     {
         /// <summary>Opt-in window sizing. Call from an AOT player entry point after startup.</summary>

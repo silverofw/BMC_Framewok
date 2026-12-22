@@ -8,7 +8,8 @@ namespace BMC.Update
     /// 通道是出母包時的 Build Profile 名稱，由 BMC.Build 的 CdnChannelStamp 寫進母包的 Resources；
     /// 讀不到(舊母包、沒開分通道)就不加這一層。
     /// </summary>
-    public static class PatchCdn
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class PatchCdn
     {
         private static string channel;
         private static bool channelLoaded;

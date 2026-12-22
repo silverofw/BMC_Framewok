@@ -12,7 +12,8 @@ namespace BMC.UI
     /// <summary>
     /// 監控 ESC 與 F2 輸入，並提供 FPS 與記憶體顯示功能
     /// </summary>
-    public class UIInputTrigger : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class UIInputTrigger : MonoBehaviour
     {
         // --- 靜態開關 ---
         public static bool ShowFPS = false;

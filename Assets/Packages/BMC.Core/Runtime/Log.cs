@@ -2,7 +2,8 @@
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
-public class Log
+[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+public partial class Log
 {
     public static string DefaultInfoColor = "#2ECC71"; // 一個舒服的綠色
 

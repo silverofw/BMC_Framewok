@@ -8,7 +8,8 @@ using UnityEngine.UI;
 
 namespace BMC.UI
 {
-    public class LoadPanel : UIPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class LoadPanel : UIPanel
     {
         public static LoadPanel Instance { get; private set; }
 

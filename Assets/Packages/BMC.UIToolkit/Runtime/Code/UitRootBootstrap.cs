@@ -12,7 +12,8 @@ namespace BMC.UIToolkit
     /// AfterAssembliesLoaded 階段把 <see cref="Enabled"/>（要整數倍縮放再加 <see cref="PixelScale"/>）設成 true，
     /// 並在 Resources 放 <see cref="SettingsResource"/>。沒開就什麼都不做，由專案自己建根節點。
     /// </summary>
-    public static class UitRootBootstrap
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class UitRootBootstrap
     {
         /// <summary>PanelSettings 在 Resources 底下的名稱；專案可改。</summary>
         public static string SettingsResource = "UITPanelSettings";

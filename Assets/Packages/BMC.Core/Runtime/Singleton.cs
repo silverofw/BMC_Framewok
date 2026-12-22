@@ -2,9 +2,11 @@
 
 namespace BMC.Core
 {
-    public class Singleton<T> where T : Singleton<T>
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class Singleton<T> where T : Singleton<T>
     {
         private static T instance;
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // 唯讀物件沒有 Clear，整個 Editor 期間共用同一份即可
         private static readonly object lockObject = new object();
 
         protected Singleton()

@@ -12,7 +12,8 @@ namespace BMC.UIToolkit
     /// 不依賴 DOTween，讓本套件維持與 uGUI 版相同的零外部動畫依賴。
     /// 同時觸發多則時會排隊：每則至少間隔 <see cref="QueueInterval"/> 秒才出現，避免疊在一起。
     /// </summary>
-    public class Toast : UIPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class Toast : UIPanel
     {
         /// <summary>進場動畫時間，需與 UIT_Common.uss 的 transition-duration 一致</summary>
         private const int ENTER_MS = 250;

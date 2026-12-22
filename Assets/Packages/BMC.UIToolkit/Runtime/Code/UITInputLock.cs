@@ -7,7 +7,8 @@ namespace BMC.UIToolkit
     /// UI Toolkit 面板擋住角色操作的唯一入口。開的時候 Acquire、關的時候 Release。
     /// 遊戲端用 <see cref="SetMaskControl"/>／<see cref="ExtraMaskActive"/> 接自己的遮罩旗標（不得引用遊戲型別）。
     /// </summary>
-    public static class UITInputLock
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class UITInputLock
     {
         static readonly HashSet<UIPanel> holders = new();
 

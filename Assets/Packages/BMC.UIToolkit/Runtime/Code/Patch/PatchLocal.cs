@@ -10,6 +10,7 @@ namespace BMC.UIToolkit
     /// 語言只看系統語言：有支援就用，否則英文。
     /// 專案要換字（例如標題）或加字，在 PatchView 開始顯示前呼叫 <see cref="Set"/>。
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class PatchLocal
     {
         private enum Lang { TC, EN, JP, SC }

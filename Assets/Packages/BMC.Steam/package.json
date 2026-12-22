@@ -1,6 +1,6 @@
 {
   "name": "com.bmc.steam",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "displayName": "BMC Steam",
   "description": "Steam lifecycle, player, language, storefront and entitlements.",
   "unity": "6000.0",

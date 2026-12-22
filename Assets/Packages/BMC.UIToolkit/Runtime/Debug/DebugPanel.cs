@@ -19,7 +19,8 @@ namespace BMC.UIToolkit
     /// A 執行、B 返回、LB／RB 換頁，輸入由 UITMgr 從 UIEvent.INPUT_* 轉發進來
     /// （預設來源為可選組件 BMC.UIToolkit.Joypad）。滑鼠點擊仍然可用。
     /// </summary>
-    public class DebugPanel : JoypadPanel, BMC.UI.IDebugGroupHost
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class DebugPanel : JoypadPanel, BMC.UI.IDebugGroupHost
     {
         // -----------------------------------------------------------------------
         // 1. 統一註冊入口 (Static Event)

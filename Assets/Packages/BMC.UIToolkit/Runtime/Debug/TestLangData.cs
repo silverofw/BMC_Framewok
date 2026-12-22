@@ -15,6 +15,7 @@ namespace BMC.UIToolkit
     /// 內建面板用到的鍵值，讓「切語言 → 介面即時換字」可以被實際看到。
     /// 按下「測試多語言(Continue)」載入 ConfigLang 後就會被取代，不影響正式流程。
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class TestLangData : LangData
     {
         private static readonly Dictionary<string, Dictionary<SystemLanguage, string>> Table = new()

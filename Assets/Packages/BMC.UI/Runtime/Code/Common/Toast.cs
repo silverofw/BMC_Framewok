@@ -10,7 +10,8 @@ using UnityEngine;
 namespace BMC.UI
 {
     [RequireComponent(typeof(CanvasGroup))]
-    public class Toast : UIPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class Toast : UIPanel
     {
         /// <summary>
         /// 排隊間隔（秒，真實時間、不受 timeScale 影響）：同時觸發多則時，前一則出現後下一則至少等這麼久才出現。

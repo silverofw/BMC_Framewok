@@ -10,6 +10,7 @@ namespace BMC.Core
     /// 直接用 typeof 比對＋UnsafeUtility.As 轉，不經過 object，所以不裝箱；其他型別才走 Convert.ChangeType。
     /// 存檔字串格式與舊版完全相同（enum 存名稱、bool 存 0／1、DateTime 存 Ticks、數字用 InvariantCulture）。
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class SaveValueCodec
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -80,6 +81,7 @@ namespace BMC.Core
         /// 每個 enum 型別第一次用到時建一次「名稱 ↔ 數值」表。組合旗標（"A, B"）或表裡沒有的值不在表內，
         /// 交給呼叫端的 Enum.Parse／ToString 處理，結果與舊版相同。
         /// </summary>
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static class EnumNames<T>
         {
             public static readonly bool IsEnum = typeof(T).IsEnum;

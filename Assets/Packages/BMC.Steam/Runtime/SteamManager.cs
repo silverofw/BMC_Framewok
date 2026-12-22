@@ -7,7 +7,8 @@ using Steamworks;
 namespace BMC.Steam
 {
     [DisallowMultipleComponent]
-    public sealed class SteamManager : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public sealed partial class SteamManager : MonoBehaviour
     {
 #if UNITY_STANDALONE_WIN || UNITY_STANDALONE_LINUX || UNITY_STANDALONE_OSX
         private static SteamManager instance;

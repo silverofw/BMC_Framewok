@@ -7,11 +7,13 @@ namespace BMC.UIToolkit
     /// <summary>
     /// UIT 面板開／關／換頁量測點；名稱帶面板類別名，每個 Type 只配置一次。
     /// </summary>
-    public static class UITProfiler
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class UITProfiler
     {
         static readonly Dictionary<Type, ProfilerMarker> OpenMarkers = new();
         static readonly Dictionary<Type, ProfilerMarker> CloseMarkers = new();
         static readonly Dictionary<Type, ProfilerMarker> SwitchMarkers = new();
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // 唯讀物件沒有 Clear，整個 Editor 期間共用同一份即可
         static readonly object Gate = new();
 
         public static ProfilerMarker Open(Type panelType) => Get(OpenMarkers, panelType, "Open");

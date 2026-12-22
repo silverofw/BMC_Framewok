@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace BMC.Update.Event
 {
-	public static class UniEvent
+	[Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+	public static partial class UniEvent
 	{
 		private class PostWrapper
 		{

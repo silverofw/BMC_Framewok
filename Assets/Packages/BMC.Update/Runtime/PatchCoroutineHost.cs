@@ -4,7 +4,8 @@ using UnityEngine;
 namespace BMC.Update
 {
     /// <summary>更新流程的協程宿主。場景上有 PatchWindow 就用它，沒有就自己建一個常駐物件。</summary>
-    internal sealed class PatchCoroutineHost : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    internal sealed partial class PatchCoroutineHost : MonoBehaviour
     {
         private static MonoBehaviour host;
 

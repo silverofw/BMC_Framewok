@@ -19,7 +19,8 @@ namespace BMC.UIToolkit
     /// focusable = false，就是為了不讓兩者同時搬動選取。
     /// </summary>
     [DisallowMultipleComponent]
-    public class JoypadInput : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class JoypadInput : MonoBehaviour
     {
         /// <summary>關掉之後就不再送出任何輸入事件，交由專案自己的輸入層負責</summary>
         public static bool Enabled { get; set; } = true;

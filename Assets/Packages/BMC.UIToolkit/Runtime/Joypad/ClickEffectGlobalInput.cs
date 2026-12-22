@@ -11,7 +11,8 @@ namespace BMC.UIToolkit
     /// 會把 <see cref="ClickEffectPanel.PanelPointerInput"/> 設成 false，避免同一下點擊出兩個效果。
     /// 面板關掉後效果自動停止（PlayEffect 在面板不在畫面上時不做事）；要恢復預設行為呼叫 <see cref="Detach"/>。
     /// </summary>
-    public sealed class ClickEffectGlobalInput : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public sealed partial class ClickEffectGlobalInput : MonoBehaviour
     {
         private static ClickEffectGlobalInput instance;
         private ClickEffectPanel panel;

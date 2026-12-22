@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 namespace BMC.UIToolkit
 {
     /// <summary>Displays pointer effects on a non-interactive UI Toolkit overlay.</summary>
-    public class ClickEffectPanel : UIPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class ClickEffectPanel : UIPanel
     {
         /// <summary>
         /// 預設 true：只聽面板自己的 PointerDownEvent，點在沒有 UI Toolkit 元素的地方（3D 場景、空白處）不會出效果。

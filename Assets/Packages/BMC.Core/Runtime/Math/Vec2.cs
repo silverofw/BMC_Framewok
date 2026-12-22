@@ -3,6 +3,7 @@
 namespace BMC.Core
 {
     [System.Serializable]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public struct Vec2 : IEquatable<Vec2>
     {
         public static Vec2 Zero      = new Vec2();

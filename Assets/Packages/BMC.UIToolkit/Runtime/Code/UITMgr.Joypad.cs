@@ -14,6 +14,7 @@ namespace BMC.UIToolkit
     /// 可選組件 BMC.UIToolkit.Joypad（Runtime/Joypad）。專案若已有自己的輸入層，
     /// 只要對這個 eventHandler 送出同樣的事件即可，不必用附的那一份。
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
     public partial class UITMgr
     {
         /// <summary>

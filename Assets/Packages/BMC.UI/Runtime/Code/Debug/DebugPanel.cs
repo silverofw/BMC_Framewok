@@ -19,6 +19,7 @@ namespace BMC.UI
     /// <summary>
     /// 全域除錯面板 (核心邏輯 - 純註冊版)
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
     public partial class DebugPanel : JoypadLRPanel, IDebugGroupHost
     {
         // -----------------------------------------------------------------------

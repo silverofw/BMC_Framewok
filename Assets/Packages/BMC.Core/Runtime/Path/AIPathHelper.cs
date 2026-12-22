@@ -11,7 +11,8 @@ namespace BMC.Core
     /// 單執行緒遊戲、同一時間只會算一條路，距離／父節點／佇列用靜態緩衝。
     /// 可走與否由呼叫端按格詢問，只探訪實際碰到的格子，不必先鋪整張網。
     /// </summary>
-    public static class AIPathHelper
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class AIPathHelper
     {
         static int[] dist;
         static int[] parent;

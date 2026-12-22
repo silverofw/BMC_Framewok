@@ -10,6 +10,7 @@ namespace BMC.UI
     /// 驅動同一個 GameObject 上的 DOTweenAnimation 開關動畫。
     /// 透過反射存取 DOTweenPro.Scripts 的 DOTweenAnimation，使 BMC.UI 不強制相依 DOTweenPro asmdef。
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class UIPanelAnima : MonoBehaviour, IUIPanelAnimator
     {
         private static Type _animType;

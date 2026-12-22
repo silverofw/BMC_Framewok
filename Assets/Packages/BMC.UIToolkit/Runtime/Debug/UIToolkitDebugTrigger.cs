@@ -13,7 +13,8 @@ namespace BMC.UIToolkit
     /// 放在 BMC.UIToolkit.Debug 而非核心套件：核心不相依 InputSystem，
     /// 熱鍵屬於除錯便利功能，整個 Runtime/Debug 資料夾刪掉也不影響核心。
     /// </summary>
-    public class UIToolkitDebugTrigger : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class UIToolkitDebugTrigger : MonoBehaviour
     {
         private static UIToolkitDebugTrigger instance;
 

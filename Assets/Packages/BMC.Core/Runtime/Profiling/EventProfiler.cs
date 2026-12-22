@@ -8,9 +8,11 @@ namespace BMC.Core
     /// EventHandler.Send 用的 ProfilerMarker 快取：每個 event id 只在第一次配置名稱字串。
     /// 只有定義 ENABLE_PROFILER 的組建（編輯器、Development Build）才會上鎖查表，正式版的 Begin 什麼都不做。
     /// </summary>
-    public static class EventProfiler
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class EventProfiler
     {
         static readonly Dictionary<int, ProfilerMarker> SendMarkers = new();
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // 唯讀物件沒有 Clear，整個 Editor 期間共用同一份即可
         static readonly object Gate = new();
 
         public static ProfilerMarker Send(int id)

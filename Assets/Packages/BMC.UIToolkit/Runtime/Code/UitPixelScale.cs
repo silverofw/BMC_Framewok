@@ -7,7 +7,8 @@ namespace BMC.UIToolkit
     /// <summary>
     /// 讓 UI 的縮放只能是整數倍，並跟著視窗大小重算。基準格見 <see cref="PixelGrid"/>。
     /// </summary>
-    public class UitPixelScale : MonoBehaviour
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class UitPixelScale : MonoBehaviour
     {
         /// <summary>存檔鍵。值是「比最大倍率小幾級」（0 = 最大）。專案可改。</summary>
         public static string SaveKey = "SC_UI_SIZE";

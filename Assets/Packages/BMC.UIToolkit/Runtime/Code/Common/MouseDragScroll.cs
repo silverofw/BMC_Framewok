@@ -8,7 +8,8 @@ namespace BMC.UIToolkit
     /// 拖超過門檻才算拖曳，並吃掉放開後的 Click，避免拖完誤點到裡面的格子。
     /// 位移換算成 ScrollView 自己的座標，面板有整體縮放(stage scale)時手感也跟游標一致。
     /// </summary>
-    public static class MouseDragScroll
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class MouseDragScroll
     {
         private const float Threshold = 10f;
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ScrollView, object> Enabled = new();

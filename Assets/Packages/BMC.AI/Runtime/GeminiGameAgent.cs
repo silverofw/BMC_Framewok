@@ -80,7 +80,8 @@ namespace BMC.AI
     /// <summary>
     /// GeminiGameAgent: 靜態底層引擎，負責 API 通訊與全域設定
     /// </summary>
-    public static class GeminiGameAgent
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class GeminiGameAgent
     {
         public enum GeminiModelType
         {
@@ -115,6 +116,7 @@ namespace BMC.AI
             { GeminiModelType.Computer_Use_Preview, "gemini-2.5-computer-use-preview-10-2025" }
         };
 
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // 唯讀物件沒有 Clear，整個 Editor 期間共用同一份即可
         public static readonly JsonSerializerSettings JsonSettings = new JsonSerializerSettings
         {
             NullValueHandling = NullValueHandling.Ignore,

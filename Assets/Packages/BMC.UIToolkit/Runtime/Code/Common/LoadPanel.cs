@@ -18,7 +18,8 @@ namespace BMC.UIToolkit
     /// 　2. 面板不是 MonoBehaviour，沒有 Update，平滑進度改掛在
     /// 　　 VisualElement 的 scheduler 上（每幀執行一次）。
     /// </summary>
-    public class LoadPanel : UIPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class LoadPanel : UIPanel
     {
         public static LoadPanel Instance { get; private set; }
 
