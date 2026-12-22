@@ -1,5 +1,13 @@
 # BMC.Build
 
+## 1.14.0
+
+- CI.RunAudit can act as a build gate. -bmcAuditGate <json> picks which issues count (rule ids, categories, minimum severity, include and exclude path prefixes; default ProjectSettings/BMCAuditGate.json), -bmcAuditBaseline <json> is the accepted list (default ProjectSettings/BMCAuditBaseline.json) and -bmcAuditWriteBaseline rewrites it. The run exits 2 when an issue is not in the baseline and writes audit_diff.json and audit_diff.md next to the report. Issues are matched by rule id, category, path and description, not by line, so moving code does not count as new.
+- Without a gate or baseline argument RunAudit only writes the report, as before.
+- Add two Project Auditor rules: BMC0001 (video clip import has transcoding on, with a fixer) and BMC0002 (texture larger than the size limit, default 1024x1024, is uncompressed).
+- Add BMC/Build/Project Auditor menus: compare with the baseline, update the baseline and create the gate file. They are disabled in Play Mode.
+- Generated build bat files run the audit gate before Generate when the project has ProjectSettings/BMCAuditGate.json (Player code only).
+
 ## 1.13.0
 
 - Requires Unity 6.6 or newer. BuildProfile stores the CDN platform folders in a natively serialized Dictionary<BuildTarget, string> (platformFolderNames) instead of a list.

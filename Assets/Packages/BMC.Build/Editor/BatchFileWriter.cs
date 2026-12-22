@@ -96,7 +96,7 @@ namespace BMC.Build.Editor
             "powershell -NoProfile -ExecutionPolicy Bypass -Command \""
             + "$p = $env:FAILLOG; "
             + "$m = @(Select-String -LiteralPath $p -Encoding utf8 "
-            + "-Pattern 'error CS[0-9]|BuildFailedException|Aborting batchmode|^Exception|\\[CI\\]' "
+            + "-Pattern 'error CS[0-9]|BuildFailedException|Aborting batchmode|^Exception|\\[CI\\]|\\[AuditGate\\]' "
             + "| Select-Object -Last 20); "
             + "if ($m.Count) { $m | ForEach-Object { $_.Line } } "
             + "else { Get-Content -LiteralPath $p -Tail 20 }\"";
@@ -149,6 +149,25 @@ namespace BMC.Build.Editor
             sb.AppendLine(":: 兩趟是必要的，不是保守。GenerateAll 產出的 AOTGenericReferences.cs");
             sb.AppendLine(":: 要等 Unity 重新編譯才算數，而那個編譯不會在同一次 executeMethod 內完成。");
             sb.AppendLine();
+            if (File.Exists(Path.Combine(projectRoot, AuditGate.DefaultConfigPath)))
+            {
+                // 專案有關卡設定檔才加這一趟：Project Auditor 只看出版後會進包的程式（Player），
+                // 比基準線多出新問題就停下來，不浪費後面兩趟的時間。
+                sb.AppendLine(":: 有 ProjectSettings/BMCAuditGate.json 才會產生這一段；拿掉設定檔再重新產生 bat 就會略過。");
+                sb.AppendLine("set \"STEP=0 Audit\"");
+                sb.AppendLine("set \"FAILLOG=%LOGDIR%\\0_audit.log\"");
+                sb.AppendLine("echo [0/2] %TIME%  Project Auditor 關卡 (與基準線比對)...");
+                sb.AppendLine("\"%UNITY%\" -batchmode -nographics -projectPath \"%PROJECT%\" "
+                              + "-logFile \"%FAILLOG%\" -executeMethod BMC.Build.Editor.CI.RunAudit "
+                              + $"-bmcAuditGate \"{AuditGate.DefaultConfigPath}\" -bmcAuditBaseline \"{AuditGate.DefaultBaselinePath}\" "
+                              + "-bmcAuditFlags Player -bmcAuditOut \"%LOGDIR%\\audit\"");
+                sb.AppendLine("if errorlevel 1 (");
+                sb.AppendLine("    echo        新問題清單：%LOGDIR%\\audit\\audit_diff.md");
+                sb.AppendLine("    goto fail");
+                sb.AppendLine(")");
+                sb.AppendLine();
+            }
+
             sb.AppendLine("set \"STEP=1/2 Generate\"");
             sb.AppendLine("set \"FAILLOG=%LOGDIR%\\1_generate.log\"");
             sb.AppendLine("echo [1/2] %TIME%  HybridCLR 重生 (AOT + 橋接)...");

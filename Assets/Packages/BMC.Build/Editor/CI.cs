@@ -99,18 +99,46 @@ namespace BMC.Build.Editor
         /// 支援參數：
         ///   -bmcAuditOut &lt;資料夾&gt;    輸出目錄（預設 Logs/audit-&lt;時間&gt;）
         ///   -bmcAuditFlags &lt;flags&gt;   CodeAnalysisFlags（預設 All，含 Player／Editor／Packages／Tests）
+        ///   -bmcAuditGate &lt;檔案&gt;     關卡設定 JSON（預設 ProjectSettings/BMCAuditGate.json）；有給才比對基準線
+        ///   -bmcAuditBaseline &lt;檔案&gt; 基準線 JSON（預設 ProjectSettings/BMCAuditBaseline.json）
+        ///   -bmcAuditWriteBaseline    把這次結果寫成新的基準線（不判定）
+        /// 結束碼：0 通過、1 執行失敗、2 關卡不通過（比基準線多出新問題）。
         /// </summary>
         public static void RunAudit()
         {
-            Run("RunAudit", () =>
+            RunCode("RunAudit", () =>
             {
                 string outDir = GetArg("-bmcAuditOut");
                 string flags = GetArg("-bmcAuditFlags");
-                return ProjectAuditorRunner.Run(outDir, flags);
+                string gate = GetArg("-bmcAuditGate");
+                string baseline = GetArg("-bmcAuditBaseline");
+                bool write = HasFlag("-bmcAuditWriteBaseline");
+                if (write && gate == null) gate = AuditGate.DefaultConfigPath;
+                return ProjectAuditorRunner.RunGate(outDir, flags, gate, baseline, write);
             });
         }
 
         // =========================================================
+
+        private static void RunCode(string name, Func<int> body)
+        {
+            int code = 1;
+            try
+            {
+                Debug.Log($"[CI] === {name} 開始 ===");
+                code = body();
+                Debug.Log($"[CI] === {name} 結束，結束碼 {code} ===");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[CI] {name} 丟出例外：{e}");
+                code = 1;
+            }
+            finally
+            {
+                EditorApplication.Exit(code);
+            }
+        }
 
         private static void Run(string name, Func<bool> body)
         {

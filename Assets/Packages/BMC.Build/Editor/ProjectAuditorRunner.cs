@@ -21,6 +21,16 @@ namespace BMC.Build.Editor
     public static class ProjectAuditorRunner
     {
         public static bool Run(string outputDir, string codeFlagsArg = null)
+            => RunGate(outputDir, codeFlagsArg, null, null, false) == AuditGate.ExitOk;
+
+        /// <summary>
+        /// 跑完整分析後，再依關卡設定與基準線比對。
+        /// 傳回 <see cref="AuditGate.ExitOk"/>、<see cref="AuditGate.ExitFailed"/>（分析本身失敗）
+        /// 或 <see cref="AuditGate.ExitGateFailed"/>（出現基準線沒有的關卡問題）。
+        /// gatePath、baselinePath 都是 null 且不寫基準線時，只產報告，等同舊的 Run。
+        /// </summary>
+        public static int RunGate(string outputDir, string codeFlagsArg, string gatePath,
+                                  string baselinePath, bool writeBaseline)
         {
 #if UNITY_6000_7_OR_NEWER
             if (string.IsNullOrWhiteSpace(outputDir))
@@ -60,7 +70,7 @@ namespace BMC.Build.Editor
             if (report == null)
             {
                 Debug.LogError("[ProjectAuditorRunner] ProjectAuditor.Audit 回傳 null");
-                return false;
+                return AuditGate.ExitFailed;
             }
 
             if (failedModules.Count > 0)
@@ -88,15 +98,18 @@ namespace BMC.Build.Editor
             int coreClrCount = records.Count(r => r.IsCoreClr);
             Debug.Log($"[ProjectAuditorRunner] 完成（{sw.Elapsed.TotalSeconds:F1}s）：總筆數={records.Count}, Upgrade={upgradeCount}, CoreCLR={coreClrCount}");
             Debug.Log($"[ProjectAuditorRunner] 產出：\n  JSON: {jsonPath}\n  MD  : {mdPath}\n  RAW : {rawPath}");
-            return true;
+
+            if (gatePath == null && baselinePath == null && !writeBaseline)
+                return AuditGate.ExitOk;
+            return AuditGate.Evaluate(records, outputDir, gatePath, baselinePath, writeBaseline);
 #else
             Debug.LogError($"[ProjectAuditorRunner] 需要 Unity 6.7 以上（內建 UnityEditor.ProjectAuditorModule）；目前版本：{Application.unityVersion}");
-            return false;
+            return AuditGate.ExitFailed;
 #endif
         }
 
 #if UNITY_6000_7_OR_NEWER
-        private sealed class IssueRecord
+        internal sealed class IssueRecord
         {
             public string Id;
             public string Title;
