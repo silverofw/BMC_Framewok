@@ -221,7 +221,9 @@ function nobuBlock(dept) {
 const KINDS = [['', '系統（現況）'], ['plan', '規劃（未實作）'], ['script', '劇本（文案）'], ['note', '筆記（參考）']];
 const KIND_TAG = { '': '系統', plan: '規劃', script: '劇本', note: '筆記' };
 const KIND_ORDER = ['', 'plan', 'script', 'note'];
-const byKind = (a, b) => (KIND_ORDER.indexOf(a.kind || '') - KIND_ORDER.indexOf(b.kind || '')) || strip(a.title).localeCompare(strip(b.title), 'zh-Hant');
+// 組內排序：有 order（frontmatter 數字）的照數字由小到大排在前面，沒有的再照種類、標題
+const ordNum = p => { const n = parseFloat(p.order); return isNaN(n) ? 1e9 : n; };
+const byKind = (a, b) => (ordNum(a) - ordNum(b)) || (KIND_ORDER.indexOf(a.kind || '') - KIND_ORDER.indexOf(b.kind || '')) || strip(a.title).localeCompare(strip(b.title), 'zh-Hant');
 const kindTag = p => `<b class="kt k-${p.kind || 'sys'}">${KIND_TAG[p.kind || ''] || p.kind}</b>`;
 let PAGES = [], curDept = '';
 const strip = t => t.replace(/^(規劃|劇本|筆記)：/, '');

@@ -537,13 +537,6 @@ namespace BMC.InfiniteMap
                 // 實測：門寬 2 時上/下 0 格與 2 格可走(都進不去)，左/右各有 4 格可走。
                 if (alongDy != 0) dw = Math.Max(1, Math.Min(dw - 1, r.y1 - r.y0 + 1));
 
-                bool IsDoor(int x, int y)
-                {
-                    for (int i = 0; i < dw; i++)
-                        if (x == doorX + alongDx * i && y == doorY + alongDy * i) return true;
-                    return false;
-                }
-
                 // 3) 房間外圈變牆，而且**補到格網牆線為止**，只留門的通道。
                 //
                 // 【為什麼不是緊貼一圈就好】房間尺寸不見得跟格網對得上(格網每 step 格一循環，
@@ -559,22 +552,13 @@ namespace BMC.InfiniteMap
                 // 門要跟著加厚的牆一起變成一條通道，不然厚牆會把門封死
                 bool InDoorTunnel(int px, int py)
                 {
-                    for (int i = 0; i < dw; i++)
+                    if (outDx != 0)
                     {
-                        int cx0 = doorX + alongDx * i, cy0 = doorY + alongDy * i;
-                        // 從門那一格往外一路到外框邊界，都算通道
-                        if (outDx != 0)
-                        {
-                            if (py != cy0) continue;
-                            if (outDx > 0 ? (px >= cx0 && px <= bx1) : (px <= cx0 && px >= bx0)) return true;
-                        }
-                        else
-                        {
-                            if (px != cx0) continue;
-                            if (outDy > 0 ? (py >= cy0 && py <= by1) : (py <= cy0 && py >= by0)) return true;
-                        }
+                        if (py < doorY || py >= doorY + dw) return false;
+                        return outDx > 0 ? px >= doorX && px <= bx1 : px <= doorX && px >= bx0;
                     }
-                    return false;
+                    if (px < doorX || px >= doorX + dw) return false;
+                    return outDy > 0 ? py >= doorY && py <= by1 : py <= doorY && py >= by0;
                 }
 
                 for (int x = bx0; x <= bx1; x++)
@@ -1098,8 +1082,31 @@ namespace BMC.InfiniteMap
             int wx = CorridorX(corridorWidth), wy = CorridorY(corridorWidth);
             int stepX = wx + 1, stepY = wy + 1;
 
+            // 房間與保護邊界在這次生長期間固定。先標記地圖內的格子，避免每次開挖都逐房間比對。
+            // 格網起點可能在地圖外一小段；那部分與超大型範圍沿用矩形查詢。
+            const int maxMaskCells = 1024 * 1024;
+            long width = (long)x1 - x0 + 1;
+            long height = (long)y1 - y0 + 1;
+            int stride = 0;
+            bool[] protectedCells = null;
+            if (rooms.Count > 0 && width > 0 && height > 0 && width <= maxMaskCells / height)
+            {
+                stride = (int)width;
+                protectedCells = new bool[(int)(width * height)];
+                foreach (var r in rooms)
+                {
+                    int left = Math.Max(x0, r.x0 - 1), right = Math.Min(x1, r.x1 + 1);
+                    int bottom = Math.Max(y0, r.y0 - 1), top = Math.Min(y1, r.y1 + 1);
+                    if (left > right) continue;
+                    for (int y = bottom; y <= top; y++)
+                        Array.Fill(protectedCells, true, (y - y0) * stride + left - x0, right - left + 1);
+                }
+            }
+
             bool InAnyRoomProtected(int x, int y)
             {
+                if (protectedCells != null && x >= x0 && x <= x1 && y >= y0 && y <= y1)
+                    return protectedCells[(y - y0) * stride + x - x0];
                 foreach (var r in rooms)
                     if (x >= r.x0 - 1 && x <= r.x1 + 1 && y >= r.y0 - 1 && y <= r.y1 + 1)
                         return true;
@@ -1133,16 +1140,20 @@ namespace BMC.InfiniteMap
 
             var visited = new HashSet<(int cx, int cy)>();
             var frontier = new List<(int fromCx, int fromCy, int toCx, int toCy)>();
+            void AddNeighbor(int cx, int cy, int tx, int ty)
+            {
+                if (tx < x0 || tx + wx - 1 > x1 || ty < y0 || ty + wy - 1 > y1) return;
+                if (visited.Contains((tx, ty))) return;
+                frontier.Add((cx, cy, tx, ty));
+            }
+
             void AddFrontier(int cx, int cy)
             {
-                (int dx, int dy)[] dirs = { (stepX, 0), (-stepX, 0), (0, stepY), (0, -stepY) };
-                foreach (var (dx, dy) in dirs)
-                {
-                    int tx = cx + dx, ty = cy + dy;
-                    if (tx < x0 || tx + wx - 1 > x1 || ty < y0 || ty + wy - 1 > y1) continue;
-                    if (visited.Contains((tx, ty))) continue;
-                    frontier.Add((cx, cy, tx, ty));
-                }
+                // 候選加入順序會影響後續 rng.Next 對應的格子。
+                AddNeighbor(cx, cy, cx + stepX, cy);
+                AddNeighbor(cx, cy, cx - stepX, cy);
+                AddNeighbor(cx, cy, cx, cy + stepY);
+                AddNeighbor(cx, cy, cx, cy - stepY);
             }
 
             // 種子：目前每一個「已連通」且不在房間禁區裡的格網格子，全部一起當生長樹起點
@@ -1195,8 +1206,7 @@ namespace BMC.InfiniteMap
                 {
                     int nx = cx + dx, ny = cy + dy;
                     if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
-                    if (!open.Contains((nx, ny)) || reachable.Contains((nx, ny))) continue;
-                    reachable.Add((nx, ny));
+                    if (!open.Contains((nx, ny)) || !reachable.Add((nx, ny))) continue;
                     queue.Enqueue((nx, ny));
                 }
             }
