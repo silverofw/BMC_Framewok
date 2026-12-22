@@ -123,6 +123,7 @@ class WikiEngine:
                 'summary': meta.get('summary', ''),
                 'kind': meta.get('kind', ''),
                 'topic': meta.get('topic', ''),
+                'order': meta.get('order', ''),
                 'dept': dept,
                 'also': meta_list(meta, 'also'),
                 'wired': any(meta.get(k) for k in ('consts', 'valuetypes', 'symbols', 'gen')),
