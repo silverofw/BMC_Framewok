@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0
+
+- `AudioMgr` 快取載入過的 AudioClip：以前每播一次就向 YooAsset 開一個新的資源 handle 而且從不釋放，播越久累積越多；現在同一個名字只載一次。音源物件改名只在 Editor 做，正式版不再產生字串。
+- `ResMgr` 的 `LoadSprite`／`LoadAsset`／`LoadAssetAsync`／`LoadUIAssetAsync` 註解寫明「handle 不會釋放」，常用資源請自行快取。
+- `Singleton<T>` 拿掉執行緒鎖：管理器只在主執行緒使用，每次取 `Instance` 不再進 lock。
+- **破壞性**：移除舊的行為樹 `Core.BT`（8 檔，框架內外都沒有引用）。
+
 ## 2.2.0
 
 - **破壞性**：移除 `TimeMgr`、`TimerHandler`、`Timer`（框架內外都沒有呼叫，幀計時請改用 UniTask.DelayFrame 或協程）。時間工具統一到 `TimeUtil`（改成 static class）：`TimeMgr.UtcNowTicks()`→`TimeUtil.UtcNowTicks`、`getTime`→`Format`、`GetTimeDifference`→`FormatDifference`、`FormatTimeDifference`→`FormatSpan`、`GetDeltaTimeRatio`→`ElapsedRatio`、`IsTimeElapsed`→`IsElapsed`、`TargetTicks`→`AddSec`；`TICK_TO_SEC` 改為 `const long`。

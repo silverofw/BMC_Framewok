@@ -1,28 +1,15 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using BMC.Update.Machine;
 
 namespace BMC.Update
 {
-    internal sealed class FsmDownloadPackageOver : IStateNode
+    internal sealed class FsmDownloadPackageOver : PatchState
     {
-        private StateMachine _machine;
-
-        void IStateNode.OnCreate(StateMachine machine)
-        {
-            _machine = machine;
-        }
-        void IStateNode.OnEnter()
+        protected override void OnEnter()
         {
             PatchEventDefine.PatchStepsChange.SendEventMessage("PATCH_STEP_DOWNLOAD_OVER");
-            _machine.ChangeState<FsmClearCacheBundle>();
-        }
-        void IStateNode.OnUpdate()
-        {
-        }
-        void IStateNode.OnExit()
-        {
+            Fsm.ChangeState<FsmClearCacheBundle>();
         }
     }
 }

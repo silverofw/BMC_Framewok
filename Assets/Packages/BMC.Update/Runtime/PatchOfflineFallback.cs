@@ -1,6 +1,5 @@
 using System.Collections;
 using BMC.Build;
-using BMC.Update.Machine;
 using UnityEngine;
 using YooAsset;
 
@@ -15,28 +14,26 @@ namespace BMC.Update
     /// </summary>
     internal static class PatchOfflineFallback
     {
-        public const string UsingCachedVersionKey = "UsingCachedVersion";
-
         public static void SaveLastGoodVersion(string packageName, string packageVersion)
             => PatchPackageFallback.SaveLastGoodVersion(packageName, Application.version, packageVersion);
 
         public static string GetLastGoodVersion(string packageName)
             => PatchPackageFallback.GetLastGoodVersion(packageName, Application.version);
 
-        public static bool IsHostPlayMode(StateMachine machine)
-            => (EPlayMode)machine.GetBlackboardValue("PlayMode") == EPlayMode.HostPlayMode;
+        public static bool IsHostPlayMode(PatchFsm fsm)
+            => fsm.PlayMode == EPlayMode.HostPlayMode;
 
         /// <summary>銷毀目前的包裹，改用 OfflinePlayMode 重新初始化（只用安裝包內建資源）。</summary>
-        public static IEnumerator SwitchToOfflinePlayMode(StateMachine machine)
+        public static IEnumerator SwitchToOfflinePlayMode(PatchFsm fsm)
         {
-            var packageName = (string)machine.GetBlackboardValue("PackageName");
+            var packageName = fsm.PackageName;
             Debug.LogWarning($"[{packageName}] 連不上資源伺服器，改用安裝包內建資源啟動");
 
             yield return PatchPackageFallback.RemovePackage(packageName);
 
-            machine.SetBlackboardValue(UsingCachedVersionKey, false);
-            machine.SetBlackboardValue("PlayMode", EPlayMode.OfflinePlayMode);
-            machine.ChangeState<FsmInitializePackage>();
+            fsm.UsingCachedVersion = false;
+            fsm.PlayMode = EPlayMode.OfflinePlayMode;
+            fsm.ChangeState<FsmInitializePackage>();
         }
     }
 }

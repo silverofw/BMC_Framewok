@@ -6,8 +6,6 @@ namespace BMC.Core
     public partial class Singleton<T> where T : Singleton<T>
     {
         private static T instance;
-        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // 唯讀物件沒有 Clear，整個 Editor 期間共用同一份即可
-        private static readonly object lockObject = new object();
 
         protected Singleton()
         {
@@ -18,16 +16,11 @@ namespace BMC.Core
         {
             get
             {
+                // 管理器只在主執行緒使用，不需要執行緒鎖
                 if (instance == null)
                 {
-                    lock (lockObject)
-                    {
-                        if (instance == null)
-                        {
-                            instance = Activator.CreateInstance<T>();
-                            instance.Init();
-                        }
-                    }
+                    instance = Activator.CreateInstance<T>();
+                    instance.Init();
                 }
                 return instance;
             }

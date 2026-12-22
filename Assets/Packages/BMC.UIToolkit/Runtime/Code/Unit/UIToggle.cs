@@ -79,19 +79,17 @@ namespace BMC.UIToolkit
 
             // 自訂開／關外觀：專案可在 UXML 裡放帶這些 class 的子元素，
             // 沒放的話只靠預設勾選框與 --on class。
-            foreach (var e in this.Query<VisualElement>(className: OnVisualClass).ToList())
+            this.Query<VisualElement>(className: OnVisualClass).ForEach(e =>
             {
-                if (e == this)
-                    continue;
-                e.style.display = isOnValue ? DisplayStyle.Flex : DisplayStyle.None;
-            }
+                if (e != this)
+                    e.style.display = isOnValue ? DisplayStyle.Flex : DisplayStyle.None;
+            });
 
-            foreach (var e in this.Query<VisualElement>(className: OffVisualClass).ToList())
+            this.Query<VisualElement>(className: OffVisualClass).ForEach(e =>
             {
-                if (e == this)
-                    continue;
-                e.style.display = isOnValue ? DisplayStyle.None : DisplayStyle.Flex;
-            }
+                if (e != this)
+                    e.style.display = isOnValue ? DisplayStyle.None : DisplayStyle.Flex;
+            });
         }
     }
 }

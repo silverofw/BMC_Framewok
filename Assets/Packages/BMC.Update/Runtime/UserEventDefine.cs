@@ -1,4 +1,3 @@
-using BMC.Update.Event;
 
 namespace BMC.Update
 {
@@ -12,7 +11,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new UserTryInitialize();
-                UniEvent.SendMessage(msg);
+                PatchEvents.Send(PatchEvents.Channel.User, msg);
             }
         }
 
@@ -24,7 +23,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new UserBeginDownloadWebFiles();
-                UniEvent.SendMessage(msg);
+                PatchEvents.Send(PatchEvents.Channel.User, msg);
             }
         }
 
@@ -36,7 +35,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new UserTryRequestPackageVersion();
-                UniEvent.SendMessage(msg);
+                PatchEvents.Send(PatchEvents.Channel.User, msg);
             }
         }
 
@@ -48,7 +47,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new UserTryUpdatePackageManifest();
-                UniEvent.SendMessage(msg);
+                PatchEvents.Send(PatchEvents.Channel.User, msg);
             }
         }
 
@@ -60,7 +59,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new UserTryDownloadWebFiles();
-                UniEvent.SendMessage(msg);
+                PatchEvents.Send(PatchEvents.Channel.User, msg);
             }
         }
     }

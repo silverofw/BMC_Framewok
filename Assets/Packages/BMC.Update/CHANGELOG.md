@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- 更新流程改用 Core 的 `EventHandler` 與 `GameFSM`，移除從 YooAsset 範例帶進來的第二套事件系統（`UniEvent`、`EventGroup`）與狀態機（`StateMachine`、`IStateNode`）。流程資料改成 `PatchFsm` 的具名欄位，不再用字串黑板轉型。重試時會重新進入目前步驟，行為和以前相同。
+- **破壞性**：`BMC.Update.Event`、`BMC.Update.Machine` 命名空間移除；`IEventMessage` 移到 `BMC.Update`。`PatchEventDefine`／`UserEventDefine` 的 `SendEventMessage` 用法不變。這段在 AOT 母包裡，需要重出母包。
+
 ## 1.0.3
 
 - 有靜態欄位的型別都標上 Unity 6.7 的靜態生命週期屬性：會在執行中改變的狀態用 `[AutoStaticsCleanup]`（型別改為 `partial`），常數表與反射快取用 `[NoAutoStaticsCleanup]`，Project Auditor 不再報 UAL0010／UAL0013。目前專案仍開著 Domain Reload，執行行為不變；之後關掉 Domain Reload 時，進 Play 會自動清掉這些狀態。

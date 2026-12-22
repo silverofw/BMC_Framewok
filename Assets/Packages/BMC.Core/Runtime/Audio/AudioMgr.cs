@@ -30,6 +30,10 @@ namespace BMC.Patch.Core
         // 新增：明確標記當前是否正在進行 BGM 漸變，解決 bgmFadeCts 未清空導致音量設定無效的問題
         private bool isBgmFading = false;
 
+        // 載過的音效快取：同一個名稱只向資源系統要一次。
+        // 以前每播一次就開一個新的資源 handle 而且從不釋放，播越久累積越多，還要每次掃一遍資源包確認路徑。
+        private readonly Dictionary<string, AudioClip> clipCache = new Dictionary<string, AudioClip>();
+
         // --- 設定參數 ---
         private const int InitialPoolSize = 5; // 預熱的物件池大小
 
@@ -90,7 +94,7 @@ namespace BMC.Patch.Core
         public void Play(string clipName, float pitch = 1.0f, float randomPitchRange = 0f)
         {
             // 1. 防呆：檢查是否成功載入音效
-            AudioClip clip = ResMgr.Instance.LoadAsset<AudioClip>(clipName);
+            AudioClip clip = GetClip(clipName);
             if (clip == null)
             {
                 Debug.LogWarning($"[AudioMgr] 找不到音效資源: {clipName}");
@@ -101,7 +105,9 @@ namespace BMC.Patch.Core
             AudioSource source = GetAvailableAudioSource();
 
             // 3. 設定並播放
-            source.gameObject.name = $"[{clipName}]"; // 方便在 Hierarchy 中辨識
+#if UNITY_EDITOR
+            source.gameObject.name = $"[{clipName}]"; // 方便在 Hierarchy 中辨識；只在編輯器改名，正式版省下每次播放的字串配置
+#endif
             source.clip = clip;
             source.volume = SfxVolume;
             source.mute = IsGlobalMuted || IsSfxMuted;
@@ -144,7 +150,7 @@ namespace BMC.Patch.Core
             if (string.IsNullOrEmpty(clipName)) return;
             if (loopSources.TryGetValue(clipName, out var source) && source != null && source.isPlaying) return;
 
-            AudioClip clip = ResMgr.Instance.LoadAsset<AudioClip>(clipName);
+            AudioClip clip = GetClip(clipName);
             if (clip == null)
             {
                 Debug.LogWarning($"[AudioMgr] 找不到音效資源: {clipName}");
@@ -199,6 +205,16 @@ namespace BMC.Patch.Core
             }
         }
 
+        private AudioClip GetClip(string clipName)
+        {
+            if (clipCache.TryGetValue(clipName, out var cached) && cached != null)
+                return cached;
+            var clip = ResMgr.Instance.LoadAsset<AudioClip>(clipName);
+            if (clip != null)
+                clipCache[clipName] = clip;
+            return clip;
+        }
+
         /// <summary>
         /// 建立新的 AudioSource 並加入池中
         /// </summary>
@@ -239,7 +255,7 @@ namespace BMC.Patch.Core
         /// <param name="fadeDuration">淡入淡出過渡時間 (秒)</param>
         public void PlayBGM(string clipName, float fadeDuration = 1.0f)
         {
-            AudioClip clip = ResMgr.Instance.LoadAsset<AudioClip>(clipName);
+            AudioClip clip = GetClip(clipName);
             if (clip == null) return;
 
             if (bgmSource == null)

@@ -1,7 +1,5 @@
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using BMC.Update.Machine;
-using BMC.Update.Event;
 using YooAsset;
 
 namespace BMC.Update
@@ -20,8 +18,7 @@ namespace BMC.Update
             Done,
         }
 
-        private readonly EventGroup _eventGroup = new EventGroup();
-        private readonly StateMachine _machine;
+        private readonly PatchFsm _machine;
         private readonly string _packageName;
         private ESteps _steps = ESteps.None;
 
@@ -30,26 +27,10 @@ namespace BMC.Update
             _packageName = packageName;
 
             // 注册监听事件
-            _eventGroup.AddListener<UserEventDefine.UserTryInitialize>(OnHandleEventMessage);
-            _eventGroup.AddListener<UserEventDefine.UserBeginDownloadWebFiles>(OnHandleEventMessage);
-            _eventGroup.AddListener<UserEventDefine.UserTryRequestPackageVersion>(OnHandleEventMessage);
-            _eventGroup.AddListener<UserEventDefine.UserTryUpdatePackageManifest>(OnHandleEventMessage);
-            _eventGroup.AddListener<UserEventDefine.UserTryDownloadWebFiles>(OnHandleEventMessage);
+            PatchEvents.Listen(PatchEvents.Channel.User, OnHandleEventMessage);
 
-            // 创建状态机
-            _machine = new StateMachine(this);
-            _machine.AddNode<FsmInitializePackage>();
-            _machine.AddNode<FsmRequestPackageVersion>();
-            _machine.AddNode<FsmUpdatePackageManifest>();
-            _machine.AddNode<FsmCreateDownloader>();
-            _machine.AddNode<FsmDownloadPackageFiles>();
-            _machine.AddNode<FsmDownloadPackageOver>();
-            _machine.AddNode<FsmClearCacheBundle>();
-            _machine.AddNode<FsmStartGame>();
-
-            _machine.SetBlackboardValue("PackageName", packageName);
-            _machine.SetBlackboardValue("PlayMode", playMode);
-            _machine.SetBlackboardValue(PatchOfflineFallback.UsingCachedVersionKey, false);
+            // 创建状态机（节点在第一次切换时建立）
+            _machine = new PatchFsm(this, packageName, playMode);
         }
 
         /// <summary>
@@ -62,11 +43,11 @@ namespace BMC.Update
                 return;
 
             _steps = ESteps.Update;
-            _machine.Run<FsmInitializePackage>();
+            _machine.ChangeState<FsmInitializePackage>();
 
             while (_steps == ESteps.Update)
             {
-                _machine.Update();
+                _machine.Tick(1);
                 await UniTask.Yield(PlayerLoopTiming.Update);
             }
         }
@@ -74,7 +55,7 @@ namespace BMC.Update
         public void SetFinish()
         {
             _steps = ESteps.Done;
-            _eventGroup.RemoveAllListener();
+            PatchEvents.Unlisten(PatchEvents.Channel.User, OnHandleEventMessage);
             Debug.Log($"Package {_packageName} patch done !");
         }
 
@@ -85,7 +66,7 @@ namespace BMC.Update
         {
             // 所有包的 PatchOperation 一開始就建好並註冊監聽，但是一個一個依序執行。
             // 使用者事件是廣播，還沒輪到的包狀態機沒有目前節點，ChangeState 會 NullReference，
-            // 而且 UniEvent 從最後註冊的開始呼叫，例外會讓正在跑的包收不到（按 YES 沒反應）。
+            // 例外也會讓排在後面的包收不到（按 YES 沒反應）。
             if (_steps != ESteps.Update)
                 return;
 

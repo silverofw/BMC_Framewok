@@ -59,6 +59,7 @@ namespace BMC.Core
             await defaultPackage.LoadSceneAsync(path);
         }
 
+        // 注意：這裡開的資源 handle 不會被釋放，資源會一直留在記憶體。重複載入同一個資源請自己快取結果，不要每次都呼叫。
         public async UniTask<Sprite[]> LoadSprite(string location, CancellationToken cts = default)
         {
             // 同步預先檢查
@@ -72,6 +73,7 @@ namespace BMC.Core
             return h.GetSubAssetObjects<Sprite>().ToArray();
         }
 
+        // 注意：instantiate = false 時 handle 不會被釋放，資源會一直留在記憶體。
         public async UniTask<TObject> LoadUIAssetAsync<TObject>(string location, bool instantiate = false, Transform parent = null,
             bool worldPositionStays = false, CancellationToken cts = default) where TObject : Object
         {
@@ -108,6 +110,7 @@ namespace BMC.Core
             return package.IsLocationValid(location);
         }
 
+        // 注意：這裡開的資源 handle 不會被釋放，資源會一直留在記憶體。重複載入同一個資源請自己快取結果，不要每次都呼叫。
         public TObject LoadAsset<TObject>(string location) where TObject : Object
         {
             if (!Check(location))
@@ -120,7 +123,7 @@ namespace BMC.Core
         }
 
         /// <summary>
-        /// 直接Instantiate + 釋放Handle
+        /// 直接Instantiate + 釋放Handle（instantiate = false 時不釋放，資源會一直留在記憶體）
         /// </summary>
         /// <typeparam name="TObject"></typeparam>
         /// <param name="location"></param>
