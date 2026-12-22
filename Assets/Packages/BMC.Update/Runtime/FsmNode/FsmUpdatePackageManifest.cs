@@ -1,22 +1,35 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using BMC.Update.Machine;
 using YooAsset;
 
 namespace BMC.Update
 {
-    internal sealed class FsmUpdatePackageManifest : PatchState
+    internal sealed class FsmUpdatePackageManifest : IStateNode
     {
-        protected override void OnEnter()
+        private StateMachine _machine;
+
+        void IStateNode.OnCreate(StateMachine machine)
+        {
+            _machine = machine;
+        }
+        void IStateNode.OnEnter()
         {
             PatchEventDefine.PatchStepsChange.SendEventMessage("PATCH_STEP_UPDATE_MANIFEST");
             PatchCoroutineHost.Run(UpdateManifest());
         }
+        void IStateNode.OnUpdate()
+        {
+        }
+        void IStateNode.OnExit()
+        {
+        }
 
         private IEnumerator UpdateManifest()
         {
-            var packageName = Fsm.PackageName;
-            var packageVersion = Fsm.PackageVersion;
+            var packageName = (string)_machine.GetBlackboardValue("PackageName");
+            var packageVersion = (string)_machine.GetBlackboardValue("PackageVersion");
             var package = YooAssets.GetPackage(packageName);
             var operation = package.LoadPackageManifestAsync(new LoadPackageManifestOptions(packageVersion, 60));
             yield return operation;
@@ -24,15 +37,15 @@ namespace BMC.Update
             if (operation.Status != EOperationStatus.Succeeded)
             {
                 Debug.LogWarning(operation.Error);
-                if (PatchOfflineFallback.IsHostPlayMode(Fsm))
-                    yield return PatchOfflineFallback.SwitchToOfflinePlayMode(Fsm);
+                if (PatchOfflineFallback.IsHostPlayMode(_machine))
+                    yield return PatchOfflineFallback.SwitchToOfflinePlayMode(_machine);
                 else
                     PatchEventDefine.PackageManifestUpdateFailed.SendEventMessage();
                 yield break;
             }
             else
             {
-                Fsm.ChangeState<FsmCreateDownloader>();
+                _machine.ChangeState<FsmCreateDownloader>();
             }
         }
     }

@@ -1,6 +1,6 @@
 {
   "name": "com.bmc.update",
-  "version": "1.1.0",
+  "version": "1.0.3",
   "displayName": "BMC Update",
   "description": "啟動更新流程：App 版本檢查（最低版本）、YooAsset 逐包更新（CDN 通道、斷網退回安裝包內建資源）、更新畫面、補充 AOT 元資料與載入熱更 DLL。",
   "unity": "6000.0",

@@ -3,22 +3,35 @@ using System.IO;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using BMC.Update.Machine;
 using YooAsset;
 
 namespace BMC.Update
 {
-    internal sealed class FsmInitializePackage : PatchState
+    internal sealed class FsmInitializePackage : IStateNode
     {
-        protected override void OnEnter()
+        private StateMachine _machine;
+
+        void IStateNode.OnCreate(StateMachine machine)
+        {
+            _machine = machine;
+        }
+        void IStateNode.OnEnter()
         {
             PatchEventDefine.PatchStepsChange.SendEventMessage("PATCH_STEP_INIT");
             PatchCoroutineHost.Run(InitPackage());
         }
+        void IStateNode.OnUpdate()
+        {
+        }
+        void IStateNode.OnExit()
+        {
+        }
 
         private IEnumerator InitPackage()
         {
-            var playMode = Fsm.PlayMode;
-            var packageName = Fsm.PackageName;
+            var playMode = (EPlayMode)_machine.GetBlackboardValue("PlayMode");
+            var packageName = (string)_machine.GetBlackboardValue("PackageName");
 
             // 创建资源包裹类
             if (YooAssets.TryGetPackage(packageName, out var package) == false)
@@ -89,13 +102,13 @@ namespace BMC.Update
                     PatchEventDefine.InstallIncomplete.SendEventMessage();
                 }
                 else if (playMode == EPlayMode.HostPlayMode)
-                    yield return PatchOfflineFallback.SwitchToOfflinePlayMode(Fsm);
+                    yield return PatchOfflineFallback.SwitchToOfflinePlayMode(_machine);
                 else
                     PatchEventDefine.InitializeFailed.SendEventMessage();
             }
             else
             {
-                Fsm.ChangeState<FsmRequestPackageVersion>();
+                _machine.ChangeState<FsmRequestPackageVersion>();
             }
         }
 

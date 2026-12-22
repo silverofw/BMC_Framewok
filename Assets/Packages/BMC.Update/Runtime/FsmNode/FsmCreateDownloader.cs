@@ -1,36 +1,49 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using BMC.Update.Machine;
 using YooAsset;
 
 namespace BMC.Update
 {
-    internal sealed class FsmCreateDownloader : PatchState
+    internal sealed class FsmCreateDownloader : IStateNode
     {
-        protected override void OnEnter()
+        private StateMachine _machine;
+
+        void IStateNode.OnCreate(StateMachine machine)
+        {
+            _machine = machine;
+        }
+        void IStateNode.OnEnter()
         {
             PatchEventDefine.PatchStepsChange.SendEventMessage("PATCH_STEP_CREATE_DOWNLOADER");
             CreateDownloader();
         }
+        void IStateNode.OnUpdate()
+        {
+        }
+        void IStateNode.OnExit()
+        {
+        }
 
         void CreateDownloader()
         {
-            var packageName = Fsm.PackageName;
+            var packageName = (string)_machine.GetBlackboardValue("PackageName");
             var package = YooAssets.GetPackage(packageName);
             int downloadingMaxNum = 10;
             int failedTryAgain = 3;
             var downloader = package.CreateResourceDownloader(new ResourceDownloaderOptions(downloadingMaxNum, failedTryAgain));
-            Fsm.Downloader = downloader;
+            _machine.SetBlackboardValue("Downloader", downloader);
 
             if (downloader.TotalDownloadCount == 0)
             {
                 Debug.Log("Not found any download files !");
-                Fsm.ChangeState<FsmStartGame>();
+                _machine.ChangeState<FsmStartGame>();
             }
-            else if (Fsm.UsingCachedVersion)
+            else if (_machine.GetBlackboardValue(PatchOfflineFallback.UsingCachedVersionKey) is bool usingCached && usingCached)
             {
                 // 用的是斷網時的快取版本，缺檔也下載不到，直接改用安裝包內建資源
-                PatchCoroutineHost.Run(PatchOfflineFallback.SwitchToOfflinePlayMode(Fsm));
+                PatchCoroutineHost.Run(PatchOfflineFallback.SwitchToOfflinePlayMode(_machine));
             }
             else
             {

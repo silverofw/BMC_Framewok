@@ -1,3 +1,4 @@
+using BMC.Update.Event;
 using YooAsset;
 
 namespace BMC.Update
@@ -12,7 +13,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new InitializeFailed();
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -24,7 +25,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new InstallIncomplete();
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -39,7 +40,7 @@ namespace BMC.Update
             {
                 var msg = new PatchStepsChange();
                 msg.Tips = tips;
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -56,7 +57,7 @@ namespace BMC.Update
                 var msg = new FoundUpdateFiles();
                 msg.TotalCount = totalCount;
                 msg.TotalSizeBytes = totalSizeBytes;
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -77,7 +78,7 @@ namespace BMC.Update
                 msg.CurrentDownloadCount = updateData.CurrentDownloadCount;
                 msg.TotalDownloadSizeBytes = updateData.TotalDownloadBytes;
                 msg.CurrentDownloadSizeBytes = updateData.CurrentDownloadBytes;
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -89,7 +90,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new PackageVersionRequestFailed();
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -101,7 +102,7 @@ namespace BMC.Update
             public static void SendEventMessage()
             {
                 var msg = new PackageManifestUpdateFailed();
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
 
@@ -118,7 +119,7 @@ namespace BMC.Update
                 var msg = new WebFileDownloadFailed();
                 msg.FileName = errorData.FileName;
                 msg.Error = errorData.ErrorInfo;
-                PatchEvents.Send(PatchEvents.Channel.Patch, msg);
+                UniEvent.SendMessage(msg);
             }
         }
     }

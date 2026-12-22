@@ -282,9 +282,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1769982882}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 21693ed23b3e47e983c7166d27afa043, type: 3}
+  m_Script: {fileID: 11500000, guid: 4cae8146cb7585947be7c267dace2834, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BMC.Update::BMC.Update.PatchLauncher
+  m_EditorClassIdentifier: Code::Patch
   playMode: 1
   buildPlayMode: 2
   patchWindow: {fileID: 4607067772088851818}
@@ -333,7 +333,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 9202222789210911895}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7c2e291543fc43219cdd74bdb07e67d8, type: 3}
+  m_Script: {fileID: 11500000, guid: c569e2dd13155914aa41a50e0e588b6d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &6398736322258548738

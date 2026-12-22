@@ -1,4 +1,5 @@
 using System;
+using BMC.Update.Event;
 using BMC.UIToolkit;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace BMC.Update
         [Tooltip("可選：實作 IPatchView 的專案自訂載入畫面元件；留空時自動找同物件上的 IPatchView，否則退回同物件的 PatchView。")]
         [SerializeField] private MonoBehaviour customView;
 
+        private readonly EventGroup eventGroup = new EventGroup();
         private IPatchView custom;
         private PatchView defaultView;
 
@@ -25,7 +27,14 @@ namespace BMC.Update
             PatchCoroutineHost.Use(this);
             ResolveView();
 
-            PatchEvents.Listen(PatchEvents.Channel.Patch, OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.InitializeFailed>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.InstallIncomplete>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.PatchStepsChange>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.FoundUpdateFiles>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.DownloadUpdate>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.PackageVersionRequestFailed>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.PackageManifestUpdateFailed>(OnHandleEventMessage);
+            eventGroup.AddListener<PatchEventDefine.WebFileDownloadFailed>(OnHandleEventMessage);
         }
 
         private void ResolveView()
@@ -49,7 +58,7 @@ namespace BMC.Update
 
         private void OnDestroy()
         {
-            PatchEvents.Unlisten(PatchEvents.Channel.Patch, OnHandleEventMessage);
+            eventGroup.RemoveAllListener();
         }
 
         private void OnHandleEventMessage(IEventMessage message)
