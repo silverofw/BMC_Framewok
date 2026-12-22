@@ -1,5 +1,10 @@
 # BMC.Build
 
+## 1.15.0
+
+- Generate no longer clears the build cache. HybridCLR's stripped-AOT step builds a temporary player with BuildOptions.CleanBuildCache, which wiped the incremental IL2CPP cache, so the player build right after it recompiled every generated C++ file. AotGenerate.GenerateAll runs the same steps in the same order without that option; BuildRunner.Generate, the full-mode BuildAll and BuildScript.BuildPatch use it.
+- To get the old behaviour pass -bmcCleanBuildCache or set AotGenerate.KeepBuildCache to false. HybridCLR older than 10 and Tuanjie always use PrebuildCommand.GenerateAll.
+
 ## 1.14.0
 
 - CI.RunAudit can act as a build gate. -bmcAuditGate <json> picks which issues count (rule ids, categories, minimum severity, include and exclude path prefixes; default ProjectSettings/BMCAuditGate.json), -bmcAuditBaseline <json> is the accepted list (default ProjectSettings/BMCAuditBaseline.json) and -bmcAuditWriteBaseline rewrites it. The run exits 2 when an issue is not in the baseline and writes audit_diff.json and audit_diff.md next to the report. Issues are matched by rule id, category, path and description, not by line, so moving code does not count as new.

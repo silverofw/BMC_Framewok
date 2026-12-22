@@ -141,7 +141,7 @@ namespace BMC.Build.Editor
         /// <summary>第 1 趟：重生 AOT 泛型清單與橋接函式。跑完必須讓 Unity 重新編譯才算數。</summary>
         public static void Generate()
         {
-            PrebuildCommand.GenerateAll();
+            AotGenerate.GenerateAll();
             Debug.Log("[BuildRunner] HybridCLR GenerateAll 完成。");
         }
 
@@ -215,7 +215,7 @@ namespace BMC.Build.Editor
             if (fastMode)
                 CompileDllCommand.CompileDllActiveBuildTarget();
             else
-                PrebuildCommand.GenerateAll();
+                AotGenerate.GenerateAll();
 
             // 2. 複製熱更與補充元資料用的 AOT dll 到資源目錄
             BuildScript.CopyHotUpdateAssemblies(AotReferences.Resolve());

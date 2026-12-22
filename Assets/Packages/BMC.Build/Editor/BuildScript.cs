@@ -277,7 +277,7 @@ namespace BMC.Build.Editor
             else
             {
                 // Full Mode: 重新生成橋接代碼、AOT與熱更 DLL (大保養使用)
-                PrebuildCommand.GenerateAll();
+                AotGenerate.GenerateAll();
                 Debug.Log("HybridCLR aot dll and hot-update dll build completed (Full Mode).");
             }
 
