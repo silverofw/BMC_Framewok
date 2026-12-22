@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0
+
+- **破壞性**：移除 `TimeMgr`、`TimerHandler`、`Timer`（框架內外都沒有呼叫，幀計時請改用 UniTask.DelayFrame 或協程）。時間工具統一到 `TimeUtil`（改成 static class）：`TimeMgr.UtcNowTicks()`→`TimeUtil.UtcNowTicks`、`getTime`→`Format`、`GetTimeDifference`→`FormatDifference`、`FormatTimeDifference`→`FormatSpan`、`GetDeltaTimeRatio`→`ElapsedRatio`、`IsTimeElapsed`→`IsElapsed`、`TargetTicks`→`AddSec`；`TICK_TO_SEC` 改為 `const long`。
+
 ## 2.1.2
 
 - 有靜態欄位的型別都標上 Unity 6.7 的靜態生命週期屬性：會在執行中改變的狀態用 `[AutoStaticsCleanup]`（型別改為 `partial`），常數表與反射快取用 `[NoAutoStaticsCleanup]`，Project Auditor 不再報 UAL0010／UAL0013。目前專案仍開著 Domain Reload，執行行為不變；之後關掉 Domain Reload 時，進 Play 會自動清掉這些狀態。
