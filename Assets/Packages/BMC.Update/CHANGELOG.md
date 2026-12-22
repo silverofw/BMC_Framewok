@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- `PatchLauncher` 新增公開靜態設定 `ForceOffline`（打包後強制 `OfflinePlayMode`，例如試玩版離線包）與 `PlayModeOverride`，以及階段進度回報與 `CompleteLoadingAsync` 鉤子，取代反射覆寫。
+- 新增 `IPatchView` 介面，`PatchWindow` 移除 `[RequireComponent(typeof(PatchView))]` 並新增可選 `customView` 欄位（支援同物件或手動指派實作 `IPatchView` 的專案自訂載入畫面，未指定時維持預設 `PatchView`）。
+
 ## 1.0.0
 
 - 把啟動更新流程收成套件：PatchLauncher（版本檢查、逐包更新、補 AOT 元資料、載入熱更 DLL、進入第一個場景）、PatchWindow（接 BMC.UIToolkit 的 PatchView）、YooAsset 更新狀態機與事件。
