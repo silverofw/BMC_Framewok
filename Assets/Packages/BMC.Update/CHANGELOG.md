@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- `PatchLauncher` 載入熱更 DLL 的 `Assembly.Load(byte[])`（HybridCLR 規定的做法）與找 `AOTGenericReferences` 的 `AppDomain.GetAssemblies` 加上說明並關掉 UAC0020／UAC0005 警告，Unity 6.7 編譯不再有這兩個警告。
+
 ## 1.0.1
 
 - `PatchLauncher` 新增公開靜態設定 `ForceOffline`（打包後強制 `OfflinePlayMode`，例如試玩版離線包）與 `PlayModeOverride`，以及階段進度回報與 `CompleteLoadingAsync` 鉤子，取代反射覆寫。

@@ -9,7 +9,8 @@ namespace BMC.Core
     public class TimeMgr : MonoBehaviour
     {
         public static TimeMgr Instance;
-        public TimerHandler timeHandler = new();
+        // TimerHandler 不是可序列化型別，Unity 本來就不會存它；標明 NonSerialized 免得編譯器每次警告。
+        [NonSerialized] public TimerHandler timeHandler = new();
 
         /// <summary>回傳目前時間倍率（遊戲可設成 () =&gt; Game.Scale）。</summary>
         public static Func<int> ScaleProvider = () => 1;

@@ -7,6 +7,7 @@
 - Add two Project Auditor rules: BMC0001 (video clip import has transcoding on, with a fixer) and BMC0002 (texture larger than the size limit, default 1024x1024, is uncompressed).
 - Add BMC/Build/Project Auditor menus: compare with the baseline, update the baseline and create the gate file. They are disabled in Play Mode.
 - Generated build bat files run the audit gate before Generate when the project has ProjectSettings/BMCAuditGate.json (Player code only).
+- AotReferences no longer raises the UAC0005 warning on Unity 6.7 (the one-off AppDomain.GetAssemblies call is documented and suppressed).
 
 ## 1.13.0
 

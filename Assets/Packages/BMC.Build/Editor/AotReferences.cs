@@ -87,7 +87,11 @@ namespace BMC.Build.Editor
 
         private static List<string> ReadByReflection()
         {
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            // 打包流程裡只呼叫一次、當下就用完，不會留著已卸載的組件，所以關掉 UAC0005。
+#pragma warning disable UAC0005
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+#pragma warning restore UAC0005
+            foreach (var asm in assemblies)
             {
                 Type type;
                 try { type = asm.GetType("AOTGenericReferences"); }

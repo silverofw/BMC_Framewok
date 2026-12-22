@@ -66,7 +66,11 @@ namespace BMC.Core
             if (s_resolved)
                 return take != null;
             s_resolved = true;
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            // 只在編輯器與診斷組建執行一次、結果快取；不會碰到已卸載的組件，所以關掉 UAC0005。
+#pragma warning disable UAC0005
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+#pragma warning restore UAC0005
+            foreach (var asm in assemblies)
             {
                 var type = asm.GetType("Unity.Profiling.Memory.MemoryProfiler");
                 if (type == null) continue;

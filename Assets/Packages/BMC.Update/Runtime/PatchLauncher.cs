@@ -201,7 +201,11 @@ namespace BMC.Update
 #if !UNITY_EDITOR
                 // 編輯器下 xxx.dll 已經自動載入，重複載入反而會出問題。
                 var asset = await ResMgr.Instance.LoadAssetAsync<TextAsset>(dll);
+                // HybridCLR 規定用 Assembly.Load(byte[]) 載入熱更 DLL（IL2CPP 下由 HybridCLR 接手）。
+                // UAC0020 是針對未來 CoreCLR 的提醒，換執行環境時要一起改，現在關掉。
+#pragma warning disable UAC0020
                 System.Reflection.Assembly.Load(asset.bytes);
+#pragma warning restore UAC0020
 #else
                 await UniTask.CompletedTask;
 #endif
@@ -233,7 +237,11 @@ namespace BMC.Update
         /// <summary>HybridCLR 產生的 AOTGenericReferences 在專案的 AOT 組件裡，套件無法直接參考，用反射找。</summary>
         private static IReadOnlyList<string> FindPatchedAotAssemblyList()
         {
-            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            // 啟動時只找一次；這時還沒有卸載過任何組件，所以關掉 UAC0005。
+#pragma warning disable UAC0005
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+#pragma warning restore UAC0005
+            foreach (var assembly in assemblies)
             {
                 var type = assembly.GetType("AOTGenericReferences", false);
                 var field = type?.GetField("PatchedAOTAssemblyList",

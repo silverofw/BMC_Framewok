@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- `TimeMgr.timeHandler` 標成 `[NonSerialized]`（本來就不會被序列化），`MemorySnapshotCmd` 找記憶體分析器時的 `AppDomain.GetAssemblies` 加上說明並關掉 UAC0005 警告，Unity 6.7 編譯不再有這兩個警告。
+
 ## 2.1.0
 
 - 正式版（非編輯器、非 Development Build）啟動時關掉一般 Log 的堆疊擷取，警告、錯誤、例外照常保留。`Log.SetInfoStackTrace(bool)` 可在執行中切換。

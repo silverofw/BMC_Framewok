@@ -113,7 +113,8 @@ public class PokemonAIBrain : MonoBehaviour
         public int coordX;
         public int coordY;
         public List<Vector2Int> knownObstacles = new List<Vector2Int>();
-        public Dictionary<string, string> npcMemories = new Dictionary<string, string>();
+        // 存檔走 Newtonsoft，這個標記只是讓 Unity 6.7 的序列化檢查不再警告（不能用 NonSerialized，Newtonsoft 會跳過它）。
+        [SerializeField] public Dictionary<string, string> npcMemories = new Dictionary<string, string>();
     }
 
     void Start()
