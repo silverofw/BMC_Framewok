@@ -222,20 +222,13 @@ namespace BMC.Core
             string val = GetRawString(key);
             if (string.IsNullOrEmpty(val)) return defaultValue;
 
+            // 常用型別走不裝箱的快速路徑
+            if (SaveValueCodec.TryRead(val, defaultValue, out T fast)) return fast;
+
             Type targetType = typeof(T);
 
             try
             {
-                if (targetType == typeof(DateTime))
-                {
-                    return long.TryParse(val, out long ticks) ? (T)(object)new DateTime(ticks) : (T)(object)DateTime.MinValue;
-                }
-
-                if (targetType == typeof(bool))
-                {
-                    return (T)(object)(val == "1");
-                }
-
                 if (targetType.IsEnum) return (T)Enum.Parse(targetType, val);
 
                 // 使用 InvariantCulture 確保浮點數解析一致
@@ -250,6 +243,13 @@ namespace BMC.Core
 
         public void Set<T>(string key, T value)
         {
+            // 常用型別走不裝箱的快速路徑
+            if (SaveValueCodec.TryWrite(value, out string fast))
+            {
+                _currentSaveData.CoreData[key] = fast;
+                return;
+            }
+
             // 防止傳入 null
             if (value == null)
             {

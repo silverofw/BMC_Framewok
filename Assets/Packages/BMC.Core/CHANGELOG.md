@@ -6,6 +6,7 @@
 - 新增 `Log.Verbose`：只在編輯器與 Development Build 編譯，正式版連呼叫都會移除。
 - `EventHandler.Send` 的 ProfilerMarker 只在定義 `ENABLE_PROFILER` 時上鎖查表（新增 `EventProfiler.Begin`），正式版不再有額外成本。
 - `SQLMgr.RecreateTableAsync` 改回傳 `UniTask`，可以 await，例外不再從 async void 漏出。
+- `SaveMgr.Get`／`Set` 對 int、long、float、double、bool、string、DateTime、enum 走不裝箱的快速路徑（新增 `SaveValueCodec`），存檔字串格式不變。
 
 ## 2.0.0
 
