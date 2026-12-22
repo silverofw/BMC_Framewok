@@ -48,6 +48,8 @@ namespace BMC.UIToolkit
         private List<UIPanel> subPanels = new List<UIPanel>();
         private CancellationTokenSource cts = new CancellationTokenSource();
         private bool isClosing;
+        /// <summary>已經開始移除。關閉動畫播到一半被 UITMgr 直接關掉時（換場景），動畫的收尾會再叫一次，要擋掉。</summary>
+        private bool isRemoved;
 
         internal void InternalInit(VisualElement root, UILayer layer)
         {
@@ -116,6 +118,9 @@ namespace BMC.UIToolkit
 
         internal void InternalClose()
         {
+            if (isRemoved) return;
+            isRemoved = true;
+
             hideCallback?.Invoke();
             foreach (var panel in subPanels)
             {

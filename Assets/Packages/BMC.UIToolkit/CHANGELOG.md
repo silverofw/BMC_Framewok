@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.0
+
+- `MsgPanel` 有開關動畫：像卷軸從中間往上下展開 0.25 秒、內容再出現，收起 0.15 秒，走真實時間。
+  - 確認與取消的委派仍在按下的當下執行；`hideCallback` 與 `ClosePanel(callback)` 改為收完才叫（晚約 0.15 秒）。
+  - 開的途中按確認、取消或點滑鼠只會直接開完，再按一次才算選擇；選擇只送出一次。
+  - `Show` 新增選用參數 `dimMs`：先把畫面轉暗再展開。
+- 新增 `ScrollFold`：上面那套動畫，其他面板實作 `IUIPanelAnimator` 時可以直接用。
+- `UIPanel`：關閉動畫播到一半又被 `UITMgr` 直接關掉時，`hideCallback` 與 `OnClose` 不再執行兩次，也不再對已釋放的 CancellationTokenSource 呼叫 Cancel。
+
 ## 1.9.2
 
 - `UIToggle` 切換時改用 `Query().ForEach`，不再每次建立暫存 List。
