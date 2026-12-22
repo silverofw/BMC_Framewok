@@ -1,8 +1,10 @@
 # Changelog
 
-## 1.8.1
+## 1.9.0
 
 - `UIPanel.ClosePanel` 改由 `UniTaskVoid` 執行關閉流程，簽名不變；例外改走 UniTask 的統一處理。
+- **破壞性**：`UitRootBootstrap` 改為預設關閉。要用的專案在 AOT 程式（SubsystemRegistration／AfterAssembliesLoaded）設 `UitRootBootstrap.Enabled = true`；開了卻沒有 PanelSettings 資產只印 Warning，不再 LogError。
+- 新增 `UitRootBootstrap.PixelScale`（預設 false），要整數倍縮放 `UitPixelScale` 的專案自己開。
 
 ## 1.8.0
 
