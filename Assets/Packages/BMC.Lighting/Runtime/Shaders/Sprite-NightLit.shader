@@ -1,4 +1,4 @@
-// tile 與建築等單張 SpriteRenderer 的逐像素夜光（wx-t675 圓形光，wx-t679 換色打光；wiki design/daynight〈燈火〉、plan_lighting C）。
+// tile 與建築等單張 SpriteRenderer 的逐像素夜光（圓形光，換色打光；wiki design/daynight〈燈火〉、plan_lighting C）。
 //
 // 【沒開夜色時跟 Sprites/Default 一樣】_NightOn＝0（白天、Gate、還沒掛 SceneLight）時輸出＝貼圖 × 頂點色，
 // tilemap 的 SetColor（Gate 的 GateScenery.Relight 逐格乘色）照常有效。

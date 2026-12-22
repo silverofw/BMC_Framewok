@@ -15,7 +15,7 @@ import io, os, re, sys, glob, datetime
 sys.stdout.reconfigure(encoding="utf-8")
 
 def _load_depts():
-    """部門清單：BMC_WIKI_DEPTS_JSON 或同目錄 wiki_depts.json；否則 MeowSiege 預設。"""
+    """部門清單：BMC_WIKI_DEPTS_JSON 或同目錄 wiki_depts.json；否則用內建預設。"""
     import json
     path = os.environ.get('BMC_WIKI_DEPTS_JSON')
     if not path:

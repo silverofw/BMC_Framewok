@@ -126,7 +126,7 @@ namespace BMC.Build.Editor
                 return false;
             }
 
-            // cdnRoot 指到的是「平台/版本」的上一層（例如 bmc-meow-siege-cdn/CDN），
+            // cdnRoot 指到的是「平台/版本」的上一層（例如 MyGame-cdn/CDN），
             // 而 Pages 要的是站台根目錄，也就是再往上一層。
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string siteRoot = Path.GetFullPath(Path.Combine(projectRoot, profile.cdnRoot, ".."));

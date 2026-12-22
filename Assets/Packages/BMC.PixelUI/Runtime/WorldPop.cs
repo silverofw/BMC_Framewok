@@ -20,7 +20,7 @@ namespace BMC.PixelUI
         /// <summary>表情泡泡停多久（毫秒），跟舊版 EmojiPanel 的 1 秒一樣。</summary>
         const long EmojiMs = 1000;
 
-        /// <summary>升級飄字停多久（毫秒）。比傷害數字久一點，一行可能列好幾項（wx-t512）。</summary>
+        /// <summary>升級飄字停多久（毫秒）。比傷害數字久一點，一行可能列好幾項。</summary>
         const long LevelUpMs = 2000;
 
         /// <summary>
@@ -69,7 +69,7 @@ namespace BMC.PixelUI
         }
 
         /// <summary>
-        /// 升級飄字（wx-t512）：「HP +3　火 +1」從角色頭上往上飄、淡出。
+        /// 升級飄字：「HP +3　火 +1」從角色頭上往上飄、淡出。
         /// 跟著角色走（升級常在走動、打鬥中途），往上飄交給 USS 的 translate，位置每一幀重設。
         /// </summary>
         public void LevelUp(VisualElement layer, Func<Vector3?> follow, string text)

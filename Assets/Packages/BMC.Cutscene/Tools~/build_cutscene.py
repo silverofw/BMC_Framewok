@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""小動畫（全螢幕逐幀切換）轉像素幀。規格見 wiki art/art_cutscene，步驟見 skill meowsiege-cutscene-animation。
+"""小動畫（全螢幕逐幀切換）轉像素幀。規格見 wiki art/art_cutscene。
 
 每一幀都是一張完整、不透明的橫式原圖，全部用同一組 build_plate 參數縮成正式解析度（預設 146×82，跟遊戲立繪同密度），
 再輸出播放預覽 GIF、manifest.json 與 report.json。不拆層、不在執行期合成。
@@ -9,7 +9,7 @@
       [--size 146x82] [--beats "00:1000,01:650,..."] [--opts '{"colors": 40}'] [--scale 10]
 --src 資料夾裡要有 manifest.json（frames[].id／file，可選 hold_of、crop:[x0,y0,x1,y1]、patch；沒有 file 而有 base 的是衍生幀；beats[]：{frame, ms}），或直接放 <任意名>_NN.png。
 manifest 最上層可寫 opts（轉換參數，例 {"bg_split": true, "ink_max": 40}）：存在原圖資料夾，誰重跑結果都一樣；--opts 只用來臨時試，會蓋過 manifest。
-轉換有快取（D:/BMC/AI/Game001Temp/cutscene_cache，或環境變數 CUTSCENE_CACHE）：原圖內容、參數、工具程式都沒變就直接沿用，
+轉換有快取（D:/BMC/AI/BMCTemp/cutscene_cache，或環境變數 CUTSCENE_CACHE）：原圖內容、參數、工具程式都沒變就直接沿用，
 只改毫秒、音效時幾秒就重跑完；--no-cache 關掉。
 crop＝這一幀從原圖取景的範圍（16:9、至少成品 8 倍），每幀不同就是鏡頭推拉；成品像素大小不變。
 --beats 沒給就用原圖 manifest 的 beats；都沒有就每幀 500 ms（2 FPS）各播一次。
@@ -35,7 +35,7 @@ FXS = {}                  # frames[].fx：成品上直接畫的後製特效（�
 FX_BASE = ''              # 原圖資料夾：light 的 emissive 遮罩相對路徑由此解析
 DERIVED = []              # frames[] 沒有 file、有 base：拿 base 幀的成品＋patch 衍生新幀（眨眼、張嘴、抖一下）
 MAN_OPTS = {}             # 原圖 manifest 的 opts（轉換參數）
-CACHE_DIR = os.environ.get('CUTSCENE_CACHE', 'D:/BMC/AI/Game001Temp/cutscene_cache')
+CACHE_DIR = os.environ.get('CUTSCENE_CACHE', 'D:/BMC/AI/BMCTemp/cutscene_cache')
 CROPS = {}                # 原圖 manifest 的 frames[].crop：[x0, y0, x1, y1]（原圖像素），取景範圍不同＝鏡頭推拉
 CAMERAS = {}              # opt-in native-source camera groups; regular crops retain the 8x rule
 STATIC_DIFF_MAX = 0.02    # 標成 hold 的幀（只換天色／小區域）跟基準幀的差異上限（佔全畫面比例）

@@ -184,12 +184,12 @@
 
 <script src="/editor.js"></script>
 <script src="/art_hub.js"></script>
-<!-- 人物資料庫（wx-t10）：person:／clan:／castle: 晶片直接顯示本作名；editor_server 沒重開、還沒有 /art/f/people/ 時這行載不到，晶片退回按「檢查指向」才帶名字 -->
+<!-- 人物資料庫：person:／clan:／castle: 晶片直接顯示本作名；editor_server 沒重開、還沒有 /art/f/people/ 時這行載不到，晶片退回按「檢查指向」才帶名字 -->
 <script src="/art/f/people/data.js"></script>
-<!-- 遊戲站台內容（部門／參考庫／主題）：WebEditor~/wiki_site.js（wx-t743） -->
+<!-- 遊戲站台內容（部門／參考庫／主題）：WebEditor~/wiki_site.js -->
 <script src="/wiki_site.js"></script>
 <script>
-/* BMC.Tools wiki 頁面引擎（wx-t743）。部門與遊戲連結由 /wiki_site.js 注入。 */
+/* BMC.Tools wiki 頁面引擎。部門與遊戲連結由 /wiki_site.js 注入。 */
 if (!window.WIKI_SITE || !WIKI_SITE.DEPTS) throw new Error('wiki_site.js 未載入（部門設定）');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -306,7 +306,6 @@ const DEV_TOOLS = [
   ['/art/f/art/dressup777.html', '換裝台', '分層紙娃娃：部位、毛色、手持'],
   ['/art/f/art/Aseprite/PLAYER/dark_tune.html', '立繪挑稿台', '彩色稿與遊戲立繪預覽並排挑稿，量暗部亮部'],
   ['/art/f/people/index.html', '人物資料庫', '人物、家、城的查閱、篩選與關係圖'],
-  ['https://meowsiege-tickets.silverofw.workers.dev', '工單台', '排程、部門派工、資源鎖、完成百分比'],
 ];
 function renderPicker() {
   setDept('');
@@ -566,7 +565,7 @@ function md(text, ctx) {
          + rows.slice(1).map(r => '<tr>' + r.map(c => `<td>${inline(c, ctx)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
   };
   let links = null;   // ```links 區塊：一行一張超連結卡片「標題 | 網址 | 說明」
-  let dbt = null;     // ```db <資料> [篩選…] 區塊：一行一欄「表頭 | 欄位」，用 data.js 在原位置畫表（wx-t14）
+  let dbt = null;     // ```db <資料> [篩選…] 區塊：一行一欄「表頭 | 欄位」，用 data.js 在原位置畫表
   for (const raw of lines) {
     if (links !== null) {
       if (raw.trim() === '```') { out += linkCards(links); links = null; }
@@ -628,7 +627,7 @@ function md(text, ctx) {
 // 「| a | b |」開頭的行是手寫列：寫在欄位行前面是頭列、後面是尾列。
 // 設定表：資料寫 cfg:<xlsx 檔名>（cfg:atomConfig、cfg:equipConfig、cfg:loc＝語系表…），欄名照 ##var；atomConfig 另有 valueMap{} 與 loc{tc,en,jp,sc}。
 // 篩選另有 >= <= ^=，= 的值可寫 a,b,c；「@ id id …」行只取這幾筆並照順序（沒有的標紅）；「= id | 甲 | 乙」行掛手寫欄，用 _1、_2 取。
-// 遊戲設定表（```db cfg:<表>，wx-t15）：/api/wiki/cfg 讀 LubanTool/Config/Datas 的 xlsx；開頁先畫 md，再非同步補讀（伺服器依 mtime 快取）
+// 遊戲設定表（```db cfg:<表>）：/api/wiki/cfg 讀 LubanTool/Config/Datas 的 xlsx；開頁先畫 md，再非同步補讀（伺服器依 mtime 快取）
 const CFG = {};                     // 表名 → 列陣列，或 {error}
 const cfgWant = new Set();          // 這次畫頁時有人要、還沒讀的表
 function dbSource(src) {
@@ -796,7 +795,7 @@ function linkCards(rows) {
 }
 
 // 人物資料庫的連結：person:／clan:／castle: → 查閱頁那一筆（新分頁）；id 找不到照原字標紅（規格 design/ref_people_db）
-// 名詞、神祇、C 類企劃資料庫（wx-t13，規格 design/ref_wiki_db）也在同一份 data.js：term: 晶片連到名詞的主頁，其餘連查閱頁
+// 名詞、神祇、C 類企劃資料庫（規格 design/ref_wiki_db）也在同一份 data.js：term: 晶片連到名詞的主頁，其餘連查閱頁
 const DB0 = window.PEOPLE_DB;
 const PDB = DB0 ? (() => {
   const m = {

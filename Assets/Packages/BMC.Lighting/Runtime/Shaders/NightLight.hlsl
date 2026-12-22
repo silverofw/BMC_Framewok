@@ -1,4 +1,4 @@
-// 夜色換色打光的共用算式（wx-t675 圓形光、wx-t679 換色打光；wiki design/daynight〈燈火〉、plan_lighting C）。
+// 夜色換色打光的共用算式（圓形光、換色打光；wiki design/daynight〈燈火〉、plan_lighting C）。
 //
 // 兩個地方用：
 //   - Sprite-NightLit.shader（tile、建築等單張圖）：#include 這個檔，frag 呼叫 NightShade。

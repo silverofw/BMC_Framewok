@@ -24,7 +24,7 @@ namespace BMC.Story
         protected VisualElement CurrentHighlight { get; private set; }
 
         /// <summary>
-        /// 保留給子類擴充用的插槽(例如遊戲端 EFMStoryLineItem 的解鎖圖示)，base 完全不碰。
+        /// 保留給子類擴充用的插槽(例如遊戲端節點的解鎖圖示)，base 完全不碰。
         /// </summary>
         protected VisualElement ExtraSlot { get; private set; }
 

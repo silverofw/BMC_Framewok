@@ -10,7 +10,7 @@ namespace BMC.Core
     [UnityEngine.Scripting.Preserve]
     public class PoolMgr : Singleton<PoolMgr>
     {
-        // 名稱與 wx-t732 PoolProfiler 一致；t732 合入後可改呼叫 PoolProfiler.Get／Recycle
+        // 名稱與 PoolProfiler 一致，之後可改呼叫 PoolProfiler.Get／Recycle
         static readonly ProfilerMarker s_get = new("BMC.Core.Pool.Get");
         static readonly ProfilerMarker s_recycle = new("BMC.Core.Pool.Recycle");
 

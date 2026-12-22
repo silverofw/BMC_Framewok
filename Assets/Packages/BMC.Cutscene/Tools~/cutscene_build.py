@@ -15,7 +15,7 @@ import uuid
 import cutscene_editor as ce
 
 BUILD_SCRIPT = ce.ROOT / 'ArtProject~/Aseprite/PLAYER/build_cutscene.py'
-WORK = ce.AI / 'Game001Temp/cutscene_editor_build'
+WORK = ce.AI / 'BMCTemp/cutscene_editor_build'
 LOCK = threading.RLock()
 JOBS = {}
 

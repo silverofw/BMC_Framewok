@@ -127,7 +127,7 @@ def cmd_sam(points):
 
 def bad(m):
     """要削的像素：驗收擋件（墨線外白邊、外緣背景碎屑）。
-    墨線外混色邊不削：key_nobg 輸出時外緣那 1 px 改成墨線色＋半透明（工單 wx-t145）。"""
+    墨線外混色邊不削：key_nobg 輸出時外緣那 1 px 改成墨線色＋半透明。"""
     org = state['org'].astype(int)
     return K.halo(org, m), K.bg_remnant(org, m)
 

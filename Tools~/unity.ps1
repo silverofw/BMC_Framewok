@@ -80,7 +80,7 @@ param(
     [int]$Wait = 1800,
     [switch]$Quiet,
 
-    # 框架版：專案路徑／log 目錄由呼叫端或環境變數給（不寫死 Game001）
+    # 框架版：專案路徑／log 目錄由呼叫端或環境變數給（不寫死專案路徑）
     [string]$ProjectPath = $env:BMC_PROJECT,
     [string]$LogDirPath = $env:BMC_LOG_DIR,
     [string]$BuildSettingsPath,

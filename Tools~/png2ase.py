@@ -26,7 +26,7 @@ def sync(pngs, aseprite=None):
     for png in pngs:
         png = os.path.abspath(png)
         ase = os.path.splitext(png)[0] + '.aseprite'
-        # --oneframe：檔名結尾是數字（例 101210_C1_F2.png）時 Aseprite 會把同資料夾的連號檔當成動畫一起讀進來（wx-t104 踩過）
+        # --oneframe：檔名結尾是數字（例 101210_C1_F2.png）時 Aseprite 會把同資料夾的連號檔當成動畫一起讀進來（踩過）
         r = subprocess.run([exe, '-b', '--oneframe', png, '--save-as', ase], capture_output=True, text=True)
         if r.returncode != 0 or not os.path.exists(ase):
             raise RuntimeError('aseprite failed: %s\n%s%s' % (png, r.stdout, r.stderr))

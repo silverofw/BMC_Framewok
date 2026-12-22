@@ -115,7 +115,7 @@ $assetExt = @(
     '.shadersubgraph', '.terrainlayer', '.lighting', '.rendertexture', '.guiskin',
     '.fontsettings', '.mixer', '.brush', '.preset', '.uxml', '.uss', '.tss', '.inputactions'
 )
-$skipDir = '\\(Library|Temp|obj|bin|Logs|Build|\.git|node_modules|bmc-meow-siege-cdn)\\'
+$skipDir = '\\(Library|Temp|obj|bin|Logs|Build|\.git|node_modules|[^\\]+-cdn)\\'
 
 # 【一定要回傳 FileInfo 不是路徑字串】Select-String 從管線收到字串時，會把那個字串
 # 本身當成要搜尋的「內容」而不是檔案 —— 結果是永遠掃出 0 筆，而且跑得飛快，

@@ -87,3 +87,6 @@ crashlytics-build.properties
 
 # CodeGraph 的本機索引（SQLite + WAL），每台機器自己 codegraph init 建
 .codegraph/
+
+__pycache__/
+*.pyc

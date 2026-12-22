@@ -3,7 +3,7 @@ using Unity.Profiling;
 namespace BMC.Core
 {
     /// <summary>
-    /// 物件池取用／回收量測點。PoolMgr（wx-t734）合入後在 Get／Recycle 包 <c>using (Get.Auto())</c>。
+    /// 物件池取用／回收量測點。PoolMgr 在 Get／Recycle 包 <c>using (Get.Auto())</c>。
     /// </summary>
     public static class PoolProfiler
     {

@@ -18,7 +18,7 @@ namespace BMC.Story
     /// <summary>
     /// UI Toolkit 版章節/節點地圖面板，對應 uGUI 版的 StoryLinePanel。
     /// 本身是薄殼(章節切換 UI)，實際的節點圖佈局/連線都委派給內部的 StoryGraphView——
-    /// 消費端若要客製整個節點地圖畫面(例如遊戲端的 EFMStoryLinePanel)，直接用「組合」的方式
+    /// 消費端若要客製整個節點地圖畫面(例如遊戲端自己的節點地圖面板)，直接用「組合」的方式
     /// 自己包一個 StoryGraphView，不需要繼承或整份改寫本類別。
     /// </summary>
     public class StoryLinePanel : UIPanel

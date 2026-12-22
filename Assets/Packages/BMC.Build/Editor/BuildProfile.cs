@@ -81,7 +81,7 @@ namespace BMC.Build.Editor
         }
 
         [Header("CDN")]
-        [Tooltip("相對於專案根目錄的 CDN 部署資料夾，例如 bmc-meow-siege-cdn/CDN。留空 = 這一步跳過。")]
+        [Tooltip("相對於專案根目錄的 CDN 部署資料夾，例如 MyGame-cdn/CDN。留空 = 這一步跳過。")]
         public string cdnRoot = "";
 
         [SerializeField]

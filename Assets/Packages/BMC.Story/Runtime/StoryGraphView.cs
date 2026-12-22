@@ -10,7 +10,7 @@ namespace BMC.Story
     /// <summary>
     /// UI Toolkit 版節點圖(BFS 分欄佈局＋連線特效＋捲動)，從 uGUI 版 StoryLinePanel 抽出來的部分——
     /// 純 VisualElement，不是 UIPanel，讓消費端可以用「組合」的方式把它嵌進自己的面板版面裡
-    /// (取代舊版 EFMStoryLinePanel 用 [SerializeField] 持有一整個 StoryLinePanel 的做法)。
+    /// (取代舊版遊戲端節點地圖面板用 [SerializeField] 持有一整個 StoryLinePanel 的做法)。
     /// </summary>
     public class StoryGraphView : VisualElement
     {

@@ -11,13 +11,13 @@
 ## [1.1.0] - 2026-12-18
 
 ### Added
-- wx-t742（Game001 框架第 4 批）：從遊戲搬入迷宮產生（`MazeAlgorithm`，`StampRoomsIntoMaze` 的門寬改 `minPassableWidth` 參數）、散佈規則執行（`ScatterPlacer`＋`IScatterRule`／`IScatterNoiseBand`／`IScatterArea`，atom footprint 與規則資料由遊戲注入）、`MapNoise.SeedOffset`、Editor `TileAssetCloneCore`（複製重指核心；atom id／MenuItem 留遊戲）、`Tools~/ruletile_sim.py`（套件根可設）。
-- EFM：未使用迷宮／散佈／Tile 複製時無行為變化；新增型別皆在 `BMC.InfiniteMap`／`BMC.InfiniteMap.Editor` 命名空間。
+- 從遊戲搬入迷宮產生（`MazeAlgorithm`，`StampRoomsIntoMaze` 的門寬改 `minPassableWidth` 參數）、散佈規則執行（`ScatterPlacer`＋`IScatterRule`／`IScatterNoiseBand`／`IScatterArea`，atom footprint 與規則資料由遊戲注入）、`MapNoise.SeedOffset`、Editor `TileAssetCloneCore`（複製重指核心；atom id／MenuItem 留遊戲）、`Tools~/ruletile_sim.py`（套件根可設）。
+- 遊戲端未使用迷宮／散佈／Tile 複製時無行為變化；新增型別皆在 `BMC.InfiniteMap`／`BMC.InfiniteMap.Editor` 命名空間。
 
 ## [1.0.21] - 2026-12-18
 
 ### Added
-- wx-t732：區塊載入／卸載／生成 ProfilerMarker（`BMC.InfiniteMap.Chunk.Load|Unload|Generate`）。
+- 區塊載入／卸載／生成 ProfilerMarker（`BMC.InfiniteMap.Chunk.Load|Unload|Generate`）。
 
 ## [1.0.20] - 2026-12-05
 
@@ -94,7 +94,7 @@
 ### Changed
 - `LoadChunkFromDiskAsync`：寫入 `_entityStateCache` 時不再 `Clone()` 剛解析出來的
   `EntityProto`——這個物件接下來會透過 `OnEntitySpawn` 直接交給上層當作活資料的儲存體
-  本身(見 Game001 端 `StatusComponent` 改直接持有 `EntityProto` 參照的對應改動)，讓快取
+  本身(見遊戲端 `StatusComponent` 改直接持有 `EntityProto` 參照的對應改動)，讓快取
   從一開始就跟活著的資料共用同一個物件，之後任何屬性變動都會直接反映在快取裡，不需要
   額外的同步/重建步驟。
 - `SaveChunkStateAsync`：存檔成功分支只保留一次 `Clone()`(放進即將離開主執行緒序列化的

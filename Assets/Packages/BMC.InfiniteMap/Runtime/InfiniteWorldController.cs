@@ -166,7 +166,7 @@ namespace InfiniteMap.Unity
             IsShutdown ? (IReadOnlyList<IGlobalSystem>)Array.Empty<IGlobalSystem>() : _subSystem;
 
         /// <summary>
-        /// 換場景時把這個 Controller 關掉（Game001 wx-t346）。
+        /// 換場景時把這個 Controller 關掉。
         ///
         /// 【為什麼需要】子系統（AtomECSMgr 等）是全域單例、同時註冊在新舊兩個 Controller 上，
         /// 回呼只帶 CPos、不帶是哪個世界。舊的 Controller 沒走 DestroyAndSaveAllAsync 就被換掉時

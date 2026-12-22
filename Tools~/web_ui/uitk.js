@@ -5,7 +5,7 @@
  *   - Unity 預設主題（unity-theme://default，6000.5）實測值：Button 14px 灰底 1px 框 margin 2/4 padding 10/12、
  *     Label margin 4/4/2/2 padding 4/2/4/1，兩者都不換行、不收縮。2026-10-24 在 Play 模式量的。
  *     （預設主題 .unity-label 寫 flex: 0 0 auto、white-space: nowrap；Unity 初始值本身是 flex-shrink 1、white-space normal。）
- *   - 文字元素的寬高上限（wx-t474）：Yoga 算 flex-basis 時，沒寫 width／height 的子項用 AtMost（父的內寬／內高）量，
+ *   - 文字元素的寬高上限：Yoga 算 flex-basis 時，沒寫 width／height 的子項用 AtMost（父的內寬／內高）量，
  *     TextElement 的量測結果再取 min(文字, 上限)（facebook/yoga YGNodeComputeFlexBasisForChild、
  *     UnityCsReference TextUtilities.PostProcessMeasuredSize）。所以不收縮的 Label 放在橫排裡也不會比父寬，
  *     white-space: normal 會在父寬內換行。CSS 的 flex-basis auto 是 max-content、不設上限 →
@@ -13,11 +13,11 @@
  *     不繼承的 --uitk-ml/mr/mt/mb）。用百分比是因為父寬未定（absolute、自動寬的橫排）時 CSS 會把它當 none，
  *     Yoga 那時也是拿更外層的空間；-webkit-fill-available 在那種情況會塌成 0，不能用。
  *     USS 有寫 width／height 時改成 none（--uitk-mw／--uitk-mh），因為 Yoga 對寫死的尺寸不設上限。
- *   - 文字不是子元素（wx-t474）：Unity 的字畫在 TextElement 自己的內框裡，flex-direction／align-items／justify-content
+ *   - 文字不是子元素：Unity 的字畫在 TextElement 自己的內框裡，flex-direction／align-items／justify-content
  *     只排子元素、管不到字。網頁的字在 span 裡，所以「只有文字」的元素一律直排，span 的位置只聽 -unity-text-align
  *     （--uitk-tai：左／中／右 → flex-start／center／flex-end）；字比框寬時，置中的會兩邊一起超出，跟 Unity 一樣。
  *   - 九宮格：-unity-slice-* → border-image（fill），圖片來源用不繼承的 --uitk-bg，
- *     所以 hover／選中換 background-image 時九宮格會跟著換。1 texel = --uitk-tex（參考 PPU 32 / 圖 PPU 16 = 2 點，wx-t591 640×360 點底版）。
+ *     所以 hover／選中換 background-image 時九宮格會跟著換。1 texel = --uitk-tex（參考 PPU 32 / 圖 PPU 16 = 2 點，640×360 點底版）。
  *   - -unity-text-align 是繼承屬性 → 繼承的 CSS 變數，只作用在「只有文字」的元素上（有子元素的格子不受影響）。
  *   - type selector（Label、Button…）→ .T-Label；:root → 範圍節點；:hover/:active 也接受 .uitk-hover/.uitk-active，好讓預覽強制顯示狀態。
  */

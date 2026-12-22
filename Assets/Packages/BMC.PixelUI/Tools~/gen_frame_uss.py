@@ -1,4 +1,4 @@
-"""面板外框的 USS 組合規則產生器（wx-t609，wiki plan_ui_metrics〈外框與框槽〉）。
+"""面板外框的 USS 組合規則產生器（wiki plan_ui_metrics〈外框與框槽〉）。
 
 執行：python gen_frame_uss.py --uss STYLE.uss --palettes PALETTE [PALETTE ...]
 

@@ -14,7 +14,7 @@
 | `BMC_WIKI_WE` | 可選；`wiki_refcheck.py` CLI 用的遊戲 `WebEditor~` |
 | `ASEPRITE` | 可選；`png2ase.py` 的 Aseprite.exe |
 
-## Wiki 頁面引擎（wx-t743）
+## Wiki 頁面引擎
 
 | 檔 | 用途 |
 | --- | --- |
@@ -24,9 +24,9 @@
 
 ## 遊戲端
 
-專案保留原路徑的一層轉呼叫（參數與 Skill 寫法不變），例如 Game001 的 `Tools~/unity.ps1`、`ArtProject~/Aseprite/png2ase.py`。
+專案保留原路徑的一層轉呼叫（參數與 Skill 寫法不變），例如遊戲專案的 `Tools~/unity.ps1`、`ArtProject~/Aseprite/png2ase.py`。
 
-設計依據：Game001 wiki `eng/note_unity_cli_eval`、`eng/plan_framework_extraction`。
+設計依據：遊戲專案 wiki `eng/note_unity_cli_eval`、`eng/plan_framework_extraction`。
 
 ## Unity CLI 出版設定
 

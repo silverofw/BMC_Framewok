@@ -288,7 +288,7 @@ def select():
     return c
 
 
-# ---- PlayStation（wx-t487）：底座沿用上面幾種，只換字與符號 ----
+# ---- PlayStation：底座沿用上面幾種，只換字與符號 ----
 
 def ps_face(sym, fill, shade):
     """PS 面鈕：跟 Xbox 面鈕同一個圓，字換成 ✕○□△（白）。顏色照 PS 的習慣：✕ 藍、○ 紅、□ 粉、△ 綠。"""
@@ -350,7 +350,7 @@ ORDER = [
     ("STICK_R_DOWN", lambda: stick("R", ("down",))),
     ("STICK_R_LEFT", lambda: stick("R", ("left",))),
     ("STICK_R_RIGHT", lambda: stick("R", ("right",))),
-    # PlayStation（wx-t487）。搖桿方向、十字鍵兩邊共用上面那幾格；KeyGlyph.Of 依目前手把挑
+    # PlayStation。搖桿方向、十字鍵兩邊共用上面那幾格；KeyGlyph.Of 依目前手把挑
     ("PS_CROSS", lambda: ps_face("CROSS", "x", "X")),
     ("PS_CIRCLE", lambda: ps_face("CIRCLE", "b", "B")),
     ("PS_SQUARE", lambda: ps_face("SQUARE", "p", "P")),
@@ -499,7 +499,7 @@ def sprite_entry(k, name):
 
 def ensure_slices(icons):
     """meta 已經在：缺的切片補在最後（照 ORDER 的格位，id 由名字算，跟 write_meta 同一套），
-    nameFileIdTable 也接在最後。既有的切片與其他設定一個字都不動（wx-t487；跟 gen_inter_icons.py 同一個做法）。
+    nameFileIdTable 也接在最後。既有的切片與其他設定一個字都不動（跟 gen_inter_icons.py 同一個做法）。
     已經有的切片格位跟 ORDER 對不上就停下來 —— 那代表有人重排了 ORDER，重排會讓已匯入的 rect 全錯。"""
     meta_path = PROJ / (ATLAS + ".png.meta")
     t = meta_path.read_text(encoding="utf-8")

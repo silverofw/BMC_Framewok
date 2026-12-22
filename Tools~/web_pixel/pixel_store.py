@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""像素編輯器（/pixel）的資料與檔案層（工單 wx-t404）。
+"""像素編輯器（/pixel）的資料與檔案層。
 
 【定位】比照 /scene（scene.py + scene_bridge.py），以純 JSON（.px.json）作為像素原檔，
 取代每次都要呼叫 Aseprite.exe -b 跑 Lua 的跨進程做法。Unity 端只吃匯出的 .png，不依賴原檔格式。

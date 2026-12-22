@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""像素編輯器 MCP（工單 wx-t404）：讓 AI 與美術共編 /pixel 分頁裡的即時畫布。
+"""像素編輯器 MCP：讓 AI 與美術共編 /pixel 分頁裡的即時畫布。
 
 架構：MCP 用戶端 ──stdio──> 這支程式 ──HTTP──> editor_server（127.0.0.1:8777）/api/pixel_bridge/* ──長輪詢──> /pixel 分頁
   畫布的唯一即時狀態只在分頁裡（含未存檔繪製、圖層、幀、Undo/Redo）。

@@ -117,13 +117,13 @@ namespace BMC.Cutscene
     }
 
     /// <summary>
-    /// 一段全螢幕逐幀小動畫（wx-t490、wx-t496、wx-t497，規格見 wiki art_cutscene〈播放〉、art_cutscene_branch〈播放〉）。
+    /// 一段全螢幕逐幀小動畫（規格見 wiki art_cutscene〈播放〉、art_cutscene_branch〈播放〉）。
     ///
-    /// 【讀 manifest，不寫成程式常數】(wx-t496) manifest 是美術產線的輸出、時間表的唯一來源：幀 id 不再是 00～NN
+    /// 【讀 manifest，不寫成程式常數】manifest 是美術產線的輸出、時間表的唯一來源：幀 id 不再是 00～NN
     /// （衍生幀 04s、05d…），一段動畫二三十拍，每拍還帶 sfx。寫成常數要人工抄、容易抄錯，改節拍還要重出 DLL；
     /// 讀 TextAsset 則美術重產後 Code Master 換檔即可，資源熱更就能修。
     ///
-    /// 【分支】(wx-t497) 有 segments＋routes 時每條路線各是一條 <see cref="CutsceneRoute"/>，播放前用 <see cref="PickRoute"/> 照結果抽；
+    /// 【分支】有 segments＋routes 時每條路線各是一條 <see cref="CutsceneRoute"/>，播放前用 <see cref="PickRoute"/> 照結果抽；
     /// 只有 beats 的舊格式（起床）當成唯一一條、不分結果的路線。
     ///
     /// 【資源】全部以檔名定址（YooAsset AddressByFileName），所以檔名要全專案唯一：
@@ -170,7 +170,7 @@ public readonly string Name;
         /// 成功＝<see cref="ReversalChance"/> 走逆轉路線、其餘在一般成功路線裡照 weight 抽（只有其中一種時就用那種）；
         /// 失敗＝在失敗路線裡照 weight 抽。一般格式不分結果，回唯一一條。沒有符合的路線回 null。
         /// rng 給 null 用 Game.normalRand（遊戲的一般亂數）；測試傳固定種子的 Random。
-        /// <paramref name="successRoute"/>：成功且沒抽到逆轉時改播這條（例：釣魚照釣到的東西選大魚／小魚，wx-t506），找不到就照 weight 抽。
+        /// <paramref name="successRoute"/>：成功且沒抽到逆轉時改播這條（例：釣魚照釣到的東西選大魚／小魚），找不到就照 weight 抽。
         /// </summary>
         public CutsceneRoute PickRoute(bool success, System.Random rng = null, string successRoute = null)
         {
@@ -420,22 +420,22 @@ public readonly string Name;
     /// 逐張換圖、不補間、不縮放鏡頭；圖不染色（UIT 不吃 SceneLight 的環境色，tint 固定白）。
     /// 圖的大小以 UI 點計；Gate 開場可要求雙倍，換解析度時只在整數倍率間切換。
     ///
-    /// 【音效：整條音軌】(wx-t496) beats 有 sfx 時，美術的 cutscene_sfx.py 已經把每拍的音效（專案 SFX 與 synth 合成）
+    /// 【音效：整條音軌】beats 有 sfx 時，美術的 cutscene_sfx.py 已經把每拍的音效（專案 SFX 與 synth 合成）
     /// 照 offset、gain 混成一條 {名}_sfx.wav，檔案第 0 個取樣＝第一拍開始。遊戲只播這一條，不逐拍觸發：
     /// 音效彼此的間隔是取樣精準的、峰值與限幅美術端已處理、synth 本來就只有音軌，也只有一個延遲要補。
     /// 用 PlayScheduled 排在 DSP 時鐘上，畫面時鐘對齊同一個起點；<see cref="AvSyncOffsetMs"/> 補輸出延遲。
     /// 音量照遊戲音效設定（AudioMgr 的 SFX 音量、SFX 靜音、全域靜音），播放中每幀跟著更新。
     /// 跳過、中斷、面板被關（元素離開面板）時立刻停掉並銷毀音源。
     /// 【尾音保險】正常播完後音軌最多再響 <see cref="CutsceneTimeline.TailMaxMs"/>，最後 <see cref="CutsceneTimeline.TailFadeMs"/> 淡出後停
-    /// （PM 裁定 wx-t496）。尾音在畫面結束前收完、或延長最後一拍是美術端的責任，這裡只防拖到黑幕關。
+    /// （企劃裁定）。尾音在畫面結束前收完、或延長最後一拍是美術端的責任，這裡只防拖到黑幕關。
     /// beats 沒有 sfx 就不找音軌（起床動畫）；有 sfx 但缺音軌只記 Warning，照樣無聲播。
-    /// 分支（wx-t497）：每條路線各一條音軌 {名}_{路線}_sfx，只載抽到的那條，播法與停法同上。
+    /// 分支：每條路線各一條音軌 {名}_{路線}_sfx，只載抽到的那條，播法與停法同上。
     /// </summary>
     public sealed class CutsceneView : VisualElement
     {
         /// <summary>
         /// 音畫偏移（毫秒）：正值＝聲音比畫面早排這麼多，補聲音輸出比畫面上屏慢的那段。
-        /// 實機量測後調（量法見工單 wx-t496 tests 與 wiki art_cutscene〈播放〉）；未量之前是 0。
+        /// 實機量測後調（量法見 wiki art_cutscene〈播放〉）；未量之前是 0。
         /// </summary>
         public const int AvSyncOffsetMs = 0;
 
@@ -787,7 +787,7 @@ public readonly string Name;
     }
 
     /// <summary>
-    /// 動畫鑑賞的全域看過紀錄（wx-t642，wiki plan_cutscene_db〈動畫鑑賞〉）：
+    /// 動畫鑑賞的全域看過紀錄（wiki plan_cutscene_db〈動畫鑑賞〉）：
     /// 存在 {persistentDataPath}/global/cutscene_watched.json，獨立於各存檔槽之外；
     /// 標題畫面還沒讀檔前也能讀寫，任一存檔槽看過都算解鎖，刪存檔槽不會清掉。
     /// </summary>

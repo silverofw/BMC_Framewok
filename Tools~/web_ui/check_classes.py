@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""比對 UI 預覽網頁與遊戲端用到的 bmc-* class（工單 wx-t453 第 2 項）。
+"""比對 UI 預覽網頁與遊戲端用到的 bmc-* class。
 
 預覽（ArtProject~/UIDesign/web/app.js、fixtures.js、index.html）要模擬 C# 在執行期
 new 出來的元素；用的 class 必須和遊戲一樣，真的 USS 才套得上。這支把兩邊的 class 抓出來比：

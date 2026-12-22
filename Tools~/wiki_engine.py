@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""BMC.Tools wiki 頁面引擎（wx-t743）。
+"""BMC.Tools wiki 頁面引擎。
 
 負責：md 解析、頁索引、page_list／page／block／refcheck 殼層、通用區塊工具。
 不負責：Luban／設定表、wgen 產生器、人物／名詞資料庫、部門內容——由遊戲端注入 hooks。

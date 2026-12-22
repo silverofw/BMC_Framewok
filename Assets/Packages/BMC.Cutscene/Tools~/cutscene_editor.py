@@ -18,8 +18,8 @@ import uuid
 ROOT = Path(__file__).resolve().parent.parent
 AI = Path('D:/BMC/AI').resolve()
 OUTPUTS = (AI, (ROOT / 'ArtProject~/Cutscene').resolve())
-CACHE = AI / 'Game001Temp/cutscene_editor_audio'
-BACKUP = AI / 'Game001Temp/cutscene_editor_backup'
+CACHE = AI / 'BMCTemp/cutscene_editor_audio'
+BACKUP = AI / 'BMCTemp/cutscene_editor_backup'
 CACHE_LIMIT = 200
 LIBRARY = ROOT / 'ArtProject~/Cutscene'
 FIELDS = {'ms', 'sfx', 'shot', 'focus', 'role', 'read', 'cut'}
@@ -373,7 +373,7 @@ def audio_enabled(data, track):
 def prune_audio(protect=()):
     """只刪已確認快取根內的雜湊檔，不遞迴刪資料夾。"""
     root = CACHE.resolve()
-    if not inside(root, ((AI / 'Game001Temp').resolve(),)):
+    if not inside(root, ((AI / 'BMCTemp').resolve(),)):
         raise EditorError('音軌快取清理路徑不正確', 403)
     waves = sorted((p for p in root.glob('*.wav') if re.fullmatch(r'[a-f0-9]{64}', p.stem)),
                    key=lambda p: p.stat().st_mtime_ns, reverse=True)

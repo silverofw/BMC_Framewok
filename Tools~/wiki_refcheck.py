@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""BMC.Tools wiki 產生區塊檢查引擎（wx-t743）。
+"""BMC.Tools wiki 產生區塊檢查引擎。
 
 用遊戲端 wiki 模組的 page()／refcheck()／block() 跑全部頁（與伺服器同一份邏輯，不開伺服器）。
 另外靜態檢查 ```db 區塊：資料名存在、cfg: 表存在、欄位名在資料裡找得到。

@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """照 Unity RuleTile 的比對規則在 python 裡挑圖（拼預覽用，不寫任何 Unity 資產）。
 
-Canonical: BMC.InfiniteMap/Tools~/ruletile_sim.py（wx-t742）。
+Canonical: BMC.InfiniteMap/Tools~/ruletile_sim.py。
 讀 {package}/Tile/{id}/Tile_{id}_0.asset 的 m_TilingRules；貼圖 fileID 照 Sprite/Tile/Tile_{id}.png.meta。
 用法：
   import ruletile_sim as R
-  R.set_package_root('D:/BMC/Game001/Assets/yoo/DefaultPackage/')
+  R.set_package_root('D:/MyGame/Assets/yoo/DefaultPackage/')
   rules, default = R.load(1770); name, angle = R.pick(rules, default, cells, (x, y))
 """
 import os
 import re
 
-PKG = os.environ.get('BMC_TILE_PACKAGE', 'D:/BMC/Game001/Assets/yoo/DefaultPackage/')
-if not PKG.endswith(('/', '\\')):
+PKG = os.environ.get('BMC_TILE_PACKAGE', '')
+if PKG and not PKG.endswith(('/', '\\')):
     PKG += '/'
 
 
@@ -21,8 +21,14 @@ def set_package_root(path):
     PKG = path if path.endswith(('/', '\\')) else path + '/'
 
 
+def _root():
+    if not PKG:
+        raise RuntimeError('先呼叫 set_package_root()，或設定環境變數 BMC_TILE_PACKAGE 指到遊戲的 YooAsset 套件根目錄')
+    return PKG
+
+
 def _names(aid):
-    meta = open(PKG + 'Sprite/Tile/Tile_%d.png.meta' % aid, encoding='utf-8').read()
+    meta = open(_root() + 'Sprite/Tile/Tile_%d.png.meta' % aid, encoding='utf-8').read()
     out = {}
     for m in re.finditer(r'- first:\s*\n\s*213: (-?\d+)\s*\n\s*second: (\S+)', meta):
         out[m.group(1)] = m.group(2)
@@ -33,7 +39,7 @@ def _names(aid):
 
 
 def load(aid):
-    text = open(PKG + 'Tile/%d/Tile_%d_0.asset' % (aid, aid), encoding='utf-8').read()
+    text = open(_root() + 'Tile/%d/Tile_%d_0.asset' % (aid, aid), encoding='utf-8').read()
     names = _names(aid)
     default = names.get(re.search(r'm_DefaultSprite: \{fileID: (-?\d+)', text).group(1))
     rules = []

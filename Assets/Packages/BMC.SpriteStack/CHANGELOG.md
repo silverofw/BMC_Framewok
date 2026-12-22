@@ -2,7 +2,7 @@
 
 ## [1.0.0] - 2026-11-29
 ### Added
-- 初版從 Game001 抽離並通用化為獨立 UPM 套件 `com.bmc.spritestack`（無額外第三方套件依賴）。
+- 初版從遊戲專案抽離並通用化為獨立 UPM 套件 `com.bmc.spritestack`（無額外第三方套件依賴）。
 - `PixelCanvas`：零 GC 邏輯像素格畫布，支援整數倍 `SubScale`、`FilterMode.Point` 貼圖與 `Sprite` 生命週期、像素方塊與星芒繪製輔助。
 - `VoxelGrid`：通用 3D 體素模型容器，支援四向正交視覺殼體（Top / Front / Back / Side Visual Hull）雕刻、Bevel 邊緣快取與中心放射展開點排序。
 - `VoxelDdaRenderer`：零 GC 3D 正交 Voxel DDA 光線追蹤繪製器，支援任意 `pitch` / `yaw` 視角與四向貼面／直接體素色彩投影。
