@@ -44,6 +44,7 @@ namespace BMC.Core
                 go = await ResMgr.Instance.LoadUIAssetAsync<GameObject>(path, instantiate: true, root, cts: ct);
                 var co = go.AddComponent<PoolGobj>();
                 co.path = path;
+                co.OriginScale = go.transform.localScale;
             }
             else
             {
@@ -53,9 +54,7 @@ namespace BMC.Core
                 idle.RemoveAt(last);
                 co.InPool = false;
                 go = co.gameObject;
-                go.transform.SetParent(root);
-                go.transform.localPosition = Vector3.zero;
-                go.transform.localRotation = Quaternion.identity;
+                co.AttachTo(root);
                 go.SetActive(true);
             }
             return go;
