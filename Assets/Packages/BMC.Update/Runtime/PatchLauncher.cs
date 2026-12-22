@@ -29,6 +29,24 @@ namespace BMC.Update
         public static string CdnUrl { get; private set; } = string.Empty;
 
         /// <summary>
+        /// 打包後（非編輯器）強制改用 OfflinePlayMode（例如試玩版離線母包）。
+        /// 在 PatchLauncher.Start 之前設定（例如 RuntimeInitializeOnLoadMethod(BeforeSceneLoad)）。
+        /// </summary>
+        public static Func<bool> ForceOffline;
+
+        /// <summary>
+        /// 自訂執行期 PlayMode 覆寫（優先於 ForceOffline；編輯器與打包皆可覆寫，回傳值將作為最終模式）。
+        /// </summary>
+        public static Func<EPlayMode, EPlayMode> PlayModeOverride;
+
+        /// <summary>各階段進度（0～1）；下載資源包佔 ProgressVersionChecked～ProgressAssetsReady。</summary>
+        public const float ProgressVersionChecked = 0.10f;
+        public const float ProgressAssetsReady = 0.50f;
+        public const float ProgressMetadataLoaded = 0.65f;
+        public const float ProgressDllLoaded = 0.85f;
+        public const float ProgressCanvasReady = 0.95f;
+
+        /// <summary>
         /// 要補充 AOT 元資料的 DLL 清單。預設用反射讀 HybridCLR 產生的 AOTGenericReferences.PatchedAOTAssemblyList，
         /// 專案有特殊需求時可在這個元件 Start 之前換掉。
         /// </summary>
@@ -63,9 +81,24 @@ namespace BMC.Update
         {
 #if !UNITY_EDITOR
             playMode = buildPlayMode;
+            if (ForceOffline != null && ForceOffline())
+                playMode = EPlayMode.OfflinePlayMode;
 #endif
+            if (PlayModeOverride != null)
+                playMode = PlayModeOverride(playMode);
+
+            bool skipLoadingUi = playMode == EPlayMode.OfflinePlayMode || playMode == EPlayMode.EditorSimulateMode;
+            if (patchWindow != null)
+            {
+                patchWindow.SetSilentMode(skipLoadingUi);
+                patchWindow.SetProgress(0f, PatchLocal.Get("PATCH_STEP_REQUEST_VERSION"));
+            }
+
             if (!await CheckAppVersion())
                 return;
+
+            if (patchWindow != null)
+                patchWindow.SetProgress(ProgressVersionChecked, PatchLocal.Get("PATCH_STEP_INIT"));
 
             var ops = new List<(string, Func<UniTask>)>();
             foreach (var p in packages)
@@ -76,13 +109,27 @@ namespace BMC.Update
 
             await ResMgr.Instance.InitAssets(playMode, ops.ToArray());
             if (patchWindow != null)
+            {
+                patchWindow.SetProgress(ProgressAssetsReady, PatchLocal.Get("PATCH_STEP_DONE"));
                 patchWindow.UpdatePatchInfo(packages.Length > 0 ? packages[0] : "DefaultPackage");
+            }
 
             await LoadMetadataForAOTAssemblies();
+            if (patchWindow != null)
+                patchWindow.SetProgress(ProgressMetadataLoaded);
+
             await LoadDLL(patchDlls);
+            if (patchWindow != null)
+                patchWindow.SetProgress(ProgressDllLoaded);
 
             if (loadGlobalCanvas)
                 await UIMgr.Instance.LoadGlobalCanvas();
+            if (patchWindow != null)
+            {
+                patchWindow.SetProgress(ProgressCanvasReady);
+                await patchWindow.CompleteLoadingAsync();
+            }
+
             if (!string.IsNullOrEmpty(entryScene))
                 await ResMgr.Instance.LoadSceneAsync(entryScene);
         }
