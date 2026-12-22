@@ -414,7 +414,7 @@ public readonly string Name;
 
     /// <summary>
     /// 播一段 <see cref="CutsceneClip"/> 的 UIT 元素：鋪滿父層（透明，底色由面板決定），圖置中、包在基本框裡（UIT_CutsceneFrame.uxml）。
-    /// 【不滿版】（使用者 12/05）1 原圖像素＝1 個 UI 像素（<see cref="UiPx"/> 個點，同 --ui-px），跟其他介面同一個像素大小（PanelSettings 是整數倍 ConstantPixelSize，
+    /// 【不滿版】（使用者 12/05）1 原圖像素＝1 個介面美術像素（點數由專案提供，預設 <see cref="UiPx"/>），跟其他介面同一個像素大小（PanelSettings 是整數倍 ConstantPixelSize，
     /// 所以每個原圖像素都剛好落在整數個實體像素上）。框的樣板缺了就只放圖、不包框，照樣播。
     ///
     /// 逐張換圖、不補間、不縮放鏡頭；圖不染色（UIT 不吃 SceneLight 的環境色，tint 固定白）。
@@ -445,6 +445,7 @@ public readonly string Name;
         readonly string clipName;
         readonly Image image;
         readonly int requestedPixelMultiplier;
+        readonly int artPixelPoints;
         VisualElement frameBox;
         int appliedPixelMultiplier;
         CutsceneClip clip;
@@ -456,9 +457,16 @@ public readonly string Name;
         float tailGain = 1f;
 
         public CutsceneView(string clipName, int pixelMultiplier = 1)
+            : this(clipName, pixelMultiplier, UiPx) { }
+
+        /// <summary>Use the calling project's art pixel size in UI points.</summary>
+        public CutsceneView(string clipName, int pixelMultiplier, int artPixelPoints)
         {
+            if (artPixelPoints < 1)
+                throw new ArgumentOutOfRangeException(nameof(artPixelPoints));
             this.clipName = clipName;
             requestedPixelMultiplier = Math.Clamp(pixelMultiplier, 1, GateIntroMultiplier);
+            this.artPixelPoints = artPixelPoints;
             pickingMode = PickingMode.Ignore;
             style.position = Position.Absolute;
             style.left = 0;
@@ -618,8 +626,7 @@ public readonly string Name;
         }
 
         /// <summary>
-        /// UI 的一個像素是幾個點：同 UIT_Theme.tss 的 --ui-px（外框圖 1 texel = 4 點，參考 PPU 64 ÷ 圖 PPU 16）。
-        /// 那邊改了這裡要跟著改。
+        /// 套件的預設美術像素點數。使用不同像素規格的專案可在建立播放器時指定。
         /// </summary>
         public const int UiPx = 4;
 
@@ -630,13 +637,19 @@ public readonly string Name;
         /// <summary>包含實際框線／內距後仍放得下才用雙倍，絕不以小數倍率塞進去。</summary>
         public static int PixelMultiplierFor(int requested, int width, int height,
             float availableWidth, float availableHeight, float frameWidth, float frameHeight)
+            => PixelMultiplierFor(requested, width, height, availableWidth, availableHeight, frameWidth, frameHeight, UiPx);
+
+        public static int PixelMultiplierFor(int requested, int width, int height,
+            float availableWidth, float availableHeight, float frameWidth, float frameHeight, int artPixelPoints)
         {
+            if (artPixelPoints < 1)
+                throw new ArgumentOutOfRangeException(nameof(artPixelPoints));
             requested = Math.Clamp(requested, 1, GateIntroMultiplier);
             if (requested == 1 || width <= 0 || height <= 0
                 || !(availableWidth > 0) || !(availableHeight > 0))
                 return 1;
-            return width * UiPx * requested + frameWidth + ViewportMargin * 2 <= availableWidth
-                && height * UiPx * requested + frameHeight + ViewportMargin * 2 <= availableHeight
+            return width * (float)artPixelPoints * requested + frameWidth + ViewportMargin * 2 <= availableWidth
+                && height * (float)artPixelPoints * requested + frameHeight + ViewportMargin * 2 <= availableHeight
                 ? requested : 1;
         }
 
@@ -655,12 +668,12 @@ public readonly string Name;
                 if (float.IsNaN(extraHeight)) extraHeight = 0;
             }
             int multiplier = PixelMultiplierFor(requestedPixelMultiplier, clip.Width, clip.Height,
-                contentRect.width, contentRect.height, extraWidth, extraHeight);
+                contentRect.width, contentRect.height, extraWidth, extraHeight, artPixelPoints);
             if (appliedPixelMultiplier == multiplier)
                 return;
             appliedPixelMultiplier = multiplier;
-            image.style.width = clip.Width * UiPx * multiplier;
-            image.style.height = clip.Height * UiPx * multiplier;
+            image.style.width = clip.Width * artPixelPoints * multiplier;
+            image.style.height = clip.Height * artPixelPoints * multiplier;
         }
 
         void Show(int beat) => image.sprite = frames[route.BeatFrames[beat]];
