@@ -129,7 +129,7 @@ namespace BMC.Core
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <returns></returns>
-        public async void RecreateTableAsync<T>(string key) where T : new()
+        public async UniTask RecreateTableAsync<T>(string key) where T : new()
         {
             try
             {

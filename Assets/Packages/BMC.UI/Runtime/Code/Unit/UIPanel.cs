@@ -77,9 +77,11 @@ namespace BMC.UI
         }
 
         /// <summary>
-        /// 關閉介面：現在使用 async 流程處理動畫等待
+        /// 關閉介面：等關閉動畫播完再移除。非同步流程交給 UniTask，例外會照常回報。
         /// </summary>
-        public virtual async void ClosePanel(Action callBack = null)
+        public virtual void ClosePanel(Action callBack = null) => CloseFlow(callBack).Forget();
+
+        private async UniTaskVoid CloseFlow(Action callBack)
         {
             if (isCloseing) return;
             isCloseing = true;

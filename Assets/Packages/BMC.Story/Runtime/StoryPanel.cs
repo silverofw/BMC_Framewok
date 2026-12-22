@@ -1,4 +1,5 @@
 using BMC.UIToolkit;
+using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
 
 namespace BMC.Story
@@ -33,7 +34,9 @@ namespace BMC.Story
             StoryPlayer.Instance.handler.UnRegister<StoryEvent, StoryNode, StoryNode>((int)StoryEventID.NodeEventTrigger, OnNodeEvent);
         }
 
-        private async void OpenLinePanel()
+        private void OpenLinePanel() => OpenLinePanelAsync().Forget();
+
+        private async UniTaskVoid OpenLinePanelAsync()
         {
             var p = await UITMgr.Instance.ShowPanel<StoryLinePanel>();
             if (p != null)

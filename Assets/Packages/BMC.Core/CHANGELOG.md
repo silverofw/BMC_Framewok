@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+- 正式版（非編輯器、非 Development Build）啟動時關掉一般 Log 的堆疊擷取，警告、錯誤、例外照常保留。`Log.SetInfoStackTrace(bool)` 可在執行中切換。
+- 新增 `Log.Verbose`：只在編輯器與 Development Build 編譯，正式版連呼叫都會移除。
+- `EventHandler.Send` 的 ProfilerMarker 只在定義 `ENABLE_PROFILER` 時上鎖查表（新增 `EventProfiler.Begin`），正式版不再有額外成本。
+- `SQLMgr.RecreateTableAsync` 改回傳 `UniTask`，可以 await，例外不再從 async void 漏出。
+
 ## 2.0.0
 
 ### Breaking
@@ -30,11 +37,11 @@
 ## 1.3.0 - 2026-12-18
 
 ### Added
-- wx-t736：`PixelGrid`（640×360 基準格與整數倍率），供 UIToolkit／PixelCamera 共用。
+- `PixelGrid`（640×360 基準格與整數倍率），供 UIToolkit／PixelCamera 共用。
 
 ## 1.2.0
 
-- 合併 wx-t745（1.1.0）、wx-t734（1.0.20～1.0.21）與 wx-t732 量測點三條線，內容如下。
+- 合併 1.1.0、1.0.20～1.0.21 與量測點三條線，內容如下。
 
 ## 1.1.0
 
@@ -42,12 +49,12 @@
 
 ## 1.0.21
 
-- wx-t732：PoolMgr.Get／Recycle 接 BMC.Core.Pool.Get／Recycle ProfilerMarker。
-- wx-t734 退回修改：Pool／擴充／AIPathHelper／UIPunct／LogService／MaterialModifier 改回 Game001 原 GUID。TimeMgr 維持新 GUID（遊戲端 GameTimeBootstrap 仍佔用原 GUID）。
+- PoolMgr.Get／Recycle 接 BMC.Core.Pool.Get／Recycle ProfilerMarker。
+- 退回修改：Pool／擴充／AIPathHelper／UIPunct／LogService／MaterialModifier 改回來源專案的原 GUID。TimeMgr 維持新 GUID（遊戲端 GameTimeBootstrap 仍佔用原 GUID）。
 
 ## 1.0.20
 
-- 收錄 Game001 通用工具（wx-t734）：PoolMgr／PoolGobj、TimeMgr（Scale／Frame 注入）、MaterialModifier、Transform／RectTransform 擴充、AIPathHelper、UIPunct、LogService（上傳網址可設）。新型別在 BMC.Core 命名空間。
+- 收錄遊戲專案的通用工具：PoolMgr／PoolGobj、TimeMgr（Scale／Frame 注入）、MaterialModifier、Transform／RectTransform 擴充、AIPathHelper、UIPunct、LogService（上傳網址可設）。新型別在 BMC.Core 命名空間。
 
-### wx-t732 量測點
-- wx-t732：EventHandler.Send 加 ProfilerMarker（名稱帶 event id，每 id 只配置一次）；新增 PoolProfiler（供 PoolMgr 接線）、MemorySnapshotCmd（開發包／Editor 記憶體快照，正式包空實作）。
+### 量測點
+- EventHandler.Send 加 ProfilerMarker（名稱帶 event id，每 id 只配置一次）；新增 PoolProfiler（供 PoolMgr 接線）、MemorySnapshotCmd（開發包／Editor 記憶體快照，正式包空實作）。

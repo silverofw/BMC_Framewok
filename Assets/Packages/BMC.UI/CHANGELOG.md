@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- `UIPanel.ClosePanel` 改由 `UniTaskVoid` 執行關閉流程，簽名不變；例外改走 UniTask 的統一處理。
+
 ## 1.3.0
 
 - 需要 Unity 6.6 以上。UIImage 的語系圖改用 Unity 原生序列化的 Dictionary（sprites），查詢不用再逐筆比對。
@@ -8,7 +12,7 @@
 
 ## 1.2.0
 
-- 合併 wx-t745（1.1.0）與 wx-t734／wx-t732（1.0.20～1.0.21）兩條線，內容如下兩段。
+- 合併 1.1.0 與 1.0.20～1.0.21 兩條線，內容如下兩段。
 
 ## 1.1.0
 
@@ -16,8 +20,8 @@
 
 ## 1.0.43
 
-- wx-t734 退回修改：PointerBtn／SliderControl／UIPanelAnima 改回 Game001 原 GUID；補 SafeAreaHelper（原 GUID `6131462f…`，Patch.unity 自動接上）。UIPointer／ErrorPanel 查證無引用，不搬。
+- 退回修改：PointerBtn／SliderControl／UIPanelAnima 改回來源專案的原 GUID；補 SafeAreaHelper（原 GUID `6131462f…`，Patch.unity 自動接上）。UIPointer／ErrorPanel 查證無引用，不搬。
 
 ## 1.0.42
 
-- 收錄 Game001 uGUI 工具（wx-t734）：PointerBtn、SliderControl、UIPanelAnima。命名空間 BMC.UI。
+- 收錄遊戲專案的 uGUI 工具：PointerBtn、SliderControl、UIPanelAnima。命名空間 BMC.UI。

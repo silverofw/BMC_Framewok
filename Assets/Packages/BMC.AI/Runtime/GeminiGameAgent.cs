@@ -130,7 +130,7 @@ namespace BMC.AI
 
         public static async UniTask<(GeminiResponse response, float time, string error)> PostRequestAsync(string modelId, GeminiRequest payload, CancellationToken ct)
         {
-            string url = $"{Host}/v1beta/models/{modelId}:generateContent?key={ApiKey}";
+            string url = $"{Host}/v1beta/models/{modelId}:generateContent";
             string jsonData = JsonConvert.SerializeObject(payload, JsonSettings);
             int retryCount = 0;
 
@@ -145,6 +145,8 @@ namespace BMC.AI
                         request.uploadHandler = new UploadHandlerRaw(bodyRaw);
                         request.downloadHandler = new DownloadHandlerBuffer();
                         request.SetRequestHeader("Content-Type", "application/json");
+                        // 金鑰放 header，避免出現在網址、代理紀錄與錯誤訊息裡
+                        request.SetRequestHeader("x-goog-api-key", ApiKey);
 
                         await request.SendWebRequest().WithCancellation(ct);
                         float duration = Time.realtimeSinceStartup - startTime;

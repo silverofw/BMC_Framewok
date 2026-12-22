@@ -15,7 +15,7 @@ namespace BMC.Core
         public static string SnapshotRoot =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "..", "MemoryCaptures"));
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD || BMC_ENABLE_MEMORY_SNAPSHOT
+#if UNITY_EDITOR || UNITY_INCLUDE_INSTRUMENTATION || BMC_ENABLE_MEMORY_SNAPSHOT
         static MethodInfo s_takeSnapshot;
         static bool s_resolved;
 

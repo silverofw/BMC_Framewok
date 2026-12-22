@@ -96,7 +96,11 @@ namespace BMC.Core
             }
         }
 
+#if UNITY_6000_6_OR_NEWER
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("UNITY_INCLUDE_INSTRUMENTATION")]
+#else
         [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+#endif
         private static void WarnMismatch(int id, Delegate registered, Type wanted)
         {
             UnityEngine.Debug.LogWarning($"[EventHandler] 事件 {id} 的參數型別不符：已註冊 {registered?.GetType()}，這次是 {wanted}。這次註冊或發送被略過。");
@@ -107,7 +111,7 @@ namespace BMC.Core
         public void UnRegister(int id, Action callback) => RemoveDelegate(id, callback);
         public void Send(int id)
         {
-            using (EventProfiler.Send(id).Auto())
+            using (EventProfiler.Begin(id))
             {
                 if (!callbackDic.TryGetValue(id, out Delegate del)) return;
                 if (del is Action cb) cb();
@@ -120,7 +124,7 @@ namespace BMC.Core
         public void UnRegister<T>(int id, Action<T> callback) => RemoveDelegate(id, callback);
         public void Send<T>(int id, T arg)
         {
-            using (EventProfiler.Send(id).Auto())
+            using (EventProfiler.Begin(id))
             {
                 if (!callbackDic.TryGetValue(id, out Delegate del)) return;
                 if (del is Action<T> cb) cb(arg);
@@ -133,7 +137,7 @@ namespace BMC.Core
         public void UnRegister<T, T1>(int id, Action<T, T1> callback) => RemoveDelegate(id, callback);
         public void Send<T, T1>(int id, T arg, T1 arg1)
         {
-            using (EventProfiler.Send(id).Auto())
+            using (EventProfiler.Begin(id))
             {
                 if (!callbackDic.TryGetValue(id, out Delegate del)) return;
                 if (del is Action<T, T1> cb) cb(arg, arg1);
@@ -146,7 +150,7 @@ namespace BMC.Core
         public void UnRegister<T, T1, T2>(int id, Action<T, T1, T2> callback) => RemoveDelegate(id, callback);
         public void Send<T, T1, T2>(int id, T arg, T1 arg1, T2 arg2)
         {
-            using (EventProfiler.Send(id).Auto())
+            using (EventProfiler.Begin(id))
             {
                 if (!callbackDic.TryGetValue(id, out Delegate del)) return;
                 if (del is Action<T, T1, T2> cb) cb(arg, arg1, arg2);
@@ -159,7 +163,7 @@ namespace BMC.Core
         public void UnRegister<T, T1, T2, T3>(int id, Action<T, T1, T2, T3> callback) => RemoveDelegate(id, callback);
         public void Send<T, T1, T2, T3>(int id, T arg, T1 arg1, T2 arg2, T3 arg3)
         {
-            using (EventProfiler.Send(id).Auto())
+            using (EventProfiler.Begin(id))
             {
                 if (!callbackDic.TryGetValue(id, out Delegate del)) return;
                 if (del is Action<T, T1, T2, T3> cb) cb(arg, arg1, arg2, arg3);
@@ -172,7 +176,7 @@ namespace BMC.Core
         public void UnRegister<T, T1, T2, T3, T4>(int id, Action<T, T1, T2, T3, T4> callback) => RemoveDelegate(id, callback);
         public void Send<T, T1, T2, T3, T4>(int id, T arg, T1 arg1, T2 arg2, T3 arg3, T4 arg4)
         {
-            using (EventProfiler.Send(id).Auto())
+            using (EventProfiler.Begin(id))
             {
                 if (!callbackDic.TryGetValue(id, out Delegate del)) return;
                 if (del is Action<T, T1, T2, T3, T4> cb) cb(arg, arg1, arg2, arg3, arg4);

@@ -94,7 +94,9 @@ namespace BMC.UIToolkit
         /// <summary>
         /// 關閉介面：等待動畫播放完畢後，再交由 UITMgr 從畫面與清單中移除。
         /// </summary>
-        public virtual async void ClosePanel(Action callback = null)
+        public virtual void ClosePanel(Action callback = null) => CloseFlow(callback).Forget();
+
+        private async UniTaskVoid CloseFlow(Action callback)
         {
             if (isClosing) return;
             isClosing = true;

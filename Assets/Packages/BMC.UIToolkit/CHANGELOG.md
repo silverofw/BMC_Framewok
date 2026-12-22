@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+
+- `UIPanel.ClosePanel` 改由 `UniTaskVoid` 執行關閉流程，簽名不變；例外改走 UniTask 的統一處理。
+
 ## 1.8.0
 
 - `ClickEffectPanel.PanelPointerInput`（預設 true，行為不變）。新的 `ClickEffectGlobalInput`（BMC.UIToolkit.Joypad 組件）改讀 Input System，點在沒有 UI Toolkit 元素的地方也會出效果。
@@ -7,12 +11,12 @@
 
 ## 1.7.1
 
-- 合併 wx-t729（原 1.6.2，見下）到 1.7.0 之上。
+- 合併原 1.6.2（見下）到 1.7.0 之上。
 
 ## 1.7.0 - 2026-12-18
 
 ### Added
-- wx-t736：`UitRootBootstrap`／`UitPixelScale`／`UiLayers`／`UITInputLock`（遮罩改回呼）／Editor `CreateUitPanelSettings`。基準格用 `BMC.Core.PixelGrid`。
+- `UitRootBootstrap`／`UitPixelScale`／`UiLayers`／`UITInputLock`（遮罩改回呼）／Editor `CreateUitPanelSettings`。基準格用 `BMC.Core.PixelGrid`。
 
 ## 1.6.2
 
@@ -20,7 +24,7 @@
 
 ## 1.6.1
 
-- 合併 wx-t732 量測點（原 1.5.1，見下）到 1.6.0 之上。
+- 合併量測點（原 1.5.1，見下）到 1.6.0 之上。
 
 ## 1.6.0
 
@@ -32,7 +36,7 @@
 ## [1.5.1] - 2026-12-18
 
 ### Added
-- wx-t732：面板開／關／換頁 ProfilerMarker（`BMC.UIToolkit.Open|Close|Switch.<PanelType>`），每個面板型別只配置一次名稱。
+- 面板開／關／換頁 ProfilerMarker（`BMC.UIToolkit.Open|Close|Switch.<PanelType>`），每個面板型別只配置一次名稱。
 
 ## [1.5.0] - 2026-12-06
 
