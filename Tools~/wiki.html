@@ -43,7 +43,7 @@
   .refs a{color:var(--fg3);text-decoration:none}
   .refs a:hover{color:var(--gold)}
   .md{font-size:14px}
-  .md ul{margin:4px 0 10px;padding-left:22px}
+  .md ul,.md ol{margin:4px 0 10px;padding-left:22px}
   .md li{margin:3px 0}
   .md p{margin:6px 0}
   .md strong{color:var(--fg)}
@@ -147,6 +147,7 @@
   .pc{display:block;border:1px solid var(--line);background:var(--panel);padding:9px 12px;text-decoration:none;color:var(--fg);position:relative}
   .pc:hover{border-color:var(--gold)}
   .pc b{display:block;font-size:14px;margin-bottom:3px}
+  .pc b.kt{display:inline-block;font-size:10px;margin-bottom:0}
   .pc span{display:block;font-size:12px;color:var(--fg3);line-height:1.5}
   .pc i{position:absolute;top:8px;right:10px;font-style:normal;font-size:11px;color:var(--gold)}
   table.nobu{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 10px}
@@ -550,13 +551,13 @@ function cell(c) {
   return `<td class="${c.warn ? 'warn' : ''}">${inner}</td>`;
 }
 
-// 很小的 markdown：清單（兩格縮排一層）、段落、**粗體**、`種類:值` 指向資料、
+// 很小的 markdown：清單（- 或 1.，兩格縮排一層）、段落、**粗體**、`種類:值` 指向資料、
 // ### 小標、| 表格 |（第二列的 |---| 分隔線會被略過）、``` 包起來的區塊（公式、關係圖，照原樣等寬顯示）
 function md(text, ctx) {
   const lines = text.split('\n');
-  let out = '', depth = 0, para = [], table = [], code = null;
+  let out = '', lists = [], para = [], table = [], code = null;
   const flushPara = () => { if (para.length) { out += `<p>${inline(para.join(' '), ctx)}</p>`; para = []; } };
-  const closeList = () => { while (depth > 0) { out += '</ul>'; depth--; } };
+  const closeList = (keep = 0) => { while (lists.length > keep) out += `</${lists.pop()}>`; };
   const flushTable = () => {
     if (!table.length) return;
     const rows = table.filter(r => !/^\|[\s:|-]+\|$/.test(r))
@@ -594,18 +595,19 @@ function md(text, ctx) {
     if (im) { flushPara(); closeList(); out += `<figure class="mdf"><img src="${esc(im[2])}" alt="${esc(im[1])}" loading="lazy">${im[1] ? `<figcaption>${inline(im[1])}</figcaption>` : ''}</figure>`; continue; }
     const hd = raw.match(/^###\s+(.*)$/);
     if (hd) { flushPara(); closeList(); out += `<h5>${inline(hd[1])}</h5>`; continue; }
-    const m = raw.match(/^(\s*)- (.*)$/);
+    const m = raw.match(/^(\s*)(?:-|(\d+)\.) (.*)$/);
     if (m) {
       flushPara();
-      const d = Math.floor(m[1].length / 2) + 1;
-      while (depth < d) { out += '<ul>'; depth++; }
-      while (depth > d) { out += '</ul>'; depth--; }
-      out += `<li>${inline(m[2], ctx)}</li>`;
+      const d = Math.floor(m[1].length / 2) + 1, tag = m[2] ? 'ol' : 'ul';
+      closeList(d);
+      if (lists.length === d && lists[d - 1] !== tag) closeList(d - 1);
+      while (lists.length < d) { out += tag === 'ol' ? `<ol start="${m[2]}">` : '<ul>'; lists.push(tag); }   // 中間隔了表格或空行也接著原本的號碼
+      out += `<li>${inline(m[3], ctx)}</li>`;
     } else if (raw.trim() === '') {
       flushPara();
-      while (depth > 0) { out += '</ul>'; depth--; }
+      closeList();
     } else {
-      while (depth > 0) { out += '</ul>'; depth--; }
+      closeList();
       para.push(raw.trim());
     }
   }
@@ -614,7 +616,7 @@ function md(text, ctx) {
   if (links !== null) out += linkCards(links);
   if (dbt !== null) out += dbTable(dbt.head, dbt.cols);
   if (code !== null) out += `<pre class="mdc">${esc(code.join('\n'))}</pre>`;
-  while (depth > 0) { out += '</ul>'; depth--; }
+  closeList();
   return out;
 }
 
