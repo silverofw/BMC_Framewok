@@ -96,7 +96,7 @@ namespace BMC.Build.Editor
             "powershell -NoProfile -ExecutionPolicy Bypass -Command \""
             + "$p = $env:FAILLOG; "
             + "$m = @(Select-String -LiteralPath $p -Encoding utf8 "
-            + "-Pattern 'error CS[0-9]|BuildFailedException|Aborting batchmode|^Exception|\\[CI\\]|\\[AuditGate\\]' "
+            + "-Pattern 'error CS[0-9]|BuildFailedException|Aborting batchmode|^Exception|\\[CI\\]|\\[AuditGate\\]|\\[FontSubset\\]' "
             + "| Select-Object -Last 20); "
             + "if ($m.Count) { $m | ForEach-Object { $_.Line } } "
             + "else { Get-Content -LiteralPath $p -Tail 20 }\"";
@@ -163,6 +163,24 @@ namespace BMC.Build.Editor
                               + "-bmcAuditFlags Player -bmcAuditOut \"%LOGDIR%\\audit\"");
                 sb.AppendLine("if errorlevel 1 (");
                 sb.AppendLine("    echo        新問題清單：%LOGDIR%\\audit\\audit_diff.md");
+                sb.AppendLine("    goto fail");
+                sb.AppendLine(")");
+                sb.AppendLine();
+            }
+
+            if (FontSubsetSettings.Exists())
+            {
+                // 專案有字型子集設定才加這一趟：子集字型缺字就先停下來，不浪費後面兩趟的時間。
+                // BuildAll 裡面還會再檢查一次，這一趟只是讓錯誤早點、清楚地出現。
+                sb.AppendLine(":: 專案有 Font Subset Settings 才會產生這一段。暫時要跳過：先 set BMC_SKIP_FONTCHECK=1 再執行這支 bat。");
+                sb.AppendLine("set \"STEP=0 FontCheck\"");
+                sb.AppendLine("set \"FAILLOG=%LOGDIR%\\0_fontcheck.log\"");
+                sb.AppendLine("echo [0/2] %TIME%  字型缺字檢查...");
+                sb.AppendLine("\"%UNITY%\" -batchmode -nographics -projectPath \"%PROJECT%\" "
+                              + "-logFile \"%FAILLOG%\" -executeMethod BMC.Build.Editor.CI.RunFontCheck");
+                sb.AppendLine("if errorlevel 1 (");
+                sb.AppendLine("    echo        缺字清單：%PROJECT%\\Library\\BMCFontSubset\\check.json");
+                sb.AppendLine("    echo        補字：在編輯器按 BMC/Build/字型/重新產生子集");
                 sb.AppendLine("    goto fail");
                 sb.AppendLine(")");
                 sb.AppendLine();

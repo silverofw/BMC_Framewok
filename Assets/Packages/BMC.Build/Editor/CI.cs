@@ -27,6 +27,7 @@ namespace BMC.Build.Editor
     ///                            「完全版限定」的收集群組切成啟用再打包(見 BuildRunner.BuildAll)。
     ///                            消費端沒有這種群組的話這個旗標什麼都不做，可以放心一直帶著。
     ///   -bmcReplaceShipped       BuildProfile 開了 protectShippedVersions 時，仍要用已發出的版本號重打
+    ///   -bmcSkipFontCheck        略過打包前的字型缺字檢查（同環境變數 BMC_SKIP_FONTCHECK=1，見 FontSubsetGate）
     ///   -bmcActiveBuildProfile &lt;資產路徑&gt;
     ///       出手前先把 Unity 6 的 Active Build Profile(UnityEditor.Build.Profile.BuildProfile，
     ///       決定 scripting define/輸出子資料夾名稱那個，跟上面的 BMC.Build.Editor.BuildProfile
@@ -116,6 +117,28 @@ namespace BMC.Build.Editor
                 bool write = HasFlag("-bmcAuditWriteBaseline");
                 if (write && gate == null) gate = AuditGate.DefaultConfigPath;
                 return ProjectAuditorRunner.RunGate(outDir, flags, gate, baseline, write);
+            });
+        }
+
+        /// <summary>
+        /// 字型缺字檢查（見 <see cref="FontSubsetGate"/>）。結束碼：0 通過（或專案沒有 FontSubsetSettings、或已設跳過），
+        /// 1 沒跑完（設定有誤、讀檔失敗），2 子集缺字。報告在 Library/BMCFontSubset/check.json。
+        /// </summary>
+        public static void RunFontCheck()
+        {
+            RunCode("RunFontCheck", () =>
+            {
+                if (FontSubsetGate.SkipRequested())
+                {
+                    Debug.LogWarning($"[CI] 已設 {FontSubsetGate.SkipEnvironmentVariable}=1 或 {FontSubsetGate.SkipArgument}，略過字型缺字檢查。");
+                    return FontSubsetGate.ExitOk;
+                }
+                if (!FontSubsetSettings.Exists())
+                {
+                    Debug.Log("[CI] 專案沒有 FontSubsetSettings，不做字型缺字檢查。");
+                    return FontSubsetGate.ExitOk;
+                }
+                return FontSubsetGate.Run(withoutPlayer: false, out _);
             });
         }
 

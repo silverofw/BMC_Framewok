@@ -1,5 +1,13 @@
 # BMC.Build
 
+## 1.17.0
+
+- Add font subsetting (Editor/FontSubset). A FontSubsetSettings asset (Assets > Create > BMC > Font Subset Settings, one per project) lists where the game's text lives (xlsx columns or whole sheets, plain text, JSON strings, UXML attributes, USS content, C# string literals, SRT subtitles by file name), the base characters and the fonts to subset (full source font, output font, languages, new family and PostScript names). Without the asset the feature is off.
+- BMC/Build/字型 menus: export the charsets, check for missing characters, and regenerate the subset fonts. Collecting and checking run in C#; regenerating calls Tools~/font_subset.py and needs Python 3 with fontTools (py -m pip install fonttools). Subset fonts are renamed (name IDs 1, 3, 4, 6, 16 and the CFF names) because licences such as the SIL OFL reserve the original name; the copyright and licence entries (name IDs 0, 13, 14) are kept.
+- BuildRunner checks the subset fonts before it touches any file, both for full builds and BuildCodePatch. A character that the full font has but the subset lacks stops the build and is listed; characters the full font does not have are only listed. When the build does not make a player the message says the fonts only change with a new player build. Skip with BMC_SKIP_FONTCHECK=1 or -bmcSkipFontCheck.
+- Add CI.RunFontCheck (exit 0 pass, 1 could not run, 2 missing characters). Generated build bat files run it before Generate when the project has the settings asset, and the failure log tail also picks up [FontSubset] lines.
+- Results are written only to Library/BMCFontSubset (charset_<font>.txt, summary.json, check.json).
+
 ## 1.16.0
 
 - Add BuildProfile.protectShippedVersions (off by default). When it is on, BuildAll stops before touching any file if the current version has already shipped, meaning its BuildBaseline/<Build Profile>/<version> folder is tracked in git. Rebuilding such a version would overwrite the CDN resources and the frozen baseline that players' installed builds rely on. If git cannot be used, an existing baseline folder counts as shipped.

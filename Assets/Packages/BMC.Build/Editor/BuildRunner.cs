@@ -209,6 +209,10 @@ namespace BMC.Build.Editor
             if (!ShippedVersionGuard.Check(profile))
                 return false;
 
+            // 子集字型缺字（專案沒有 FontSubsetSettings 時直接放行）
+            if (!FontSubsetGate.CheckBeforeBuild(withoutPlayer: !buildPlayer))
+                return false;
+
             ApplyFullVersionOnlyGroups(fullVersion);
 
             var target = EditorUserBuildSettings.activeBuildTarget;
@@ -275,6 +279,10 @@ namespace BMC.Build.Editor
                 Debug.LogError($"[BuildRunner] profile 設定有問題，已中止：{reason}");
                 return false;
             }
+
+            // 子集字型缺字（專案沒有 FontSubsetSettings 時直接放行）。熱更換不掉母包裡的字型，訊息會提示要重出母包。
+            if (!FontSubsetGate.CheckBeforeBuild(withoutPlayer: true))
+                return false;
 
             ApplyFullVersionOnlyGroups(fullVersion);
 
