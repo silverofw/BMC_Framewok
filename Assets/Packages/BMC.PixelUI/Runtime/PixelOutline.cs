@@ -13,7 +13,8 @@ namespace BMC.PixelUI
     /// 傳 scale 進來（1 個美術像素佔幾個貼圖像素），這裡自己乘 —— 同一份設定
     /// 在 1 倍與 4 倍的 UI 縮放下看起來才會一樣粗。
     /// </summary>
-    public static class PixelOutline
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class PixelOutline
     {
         /// <summary>
         /// 把 RenderTexture 讀進 Texture2D。<paramref name="dst"/> 是 null 或尺寸不合就重建／改尺寸。

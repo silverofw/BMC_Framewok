@@ -8,7 +8,8 @@ namespace BMC
     /// <summary>
     /// 按鍵圖示圖集切片名與 Xbox／PS 顯示。存檔與多語言由消費端注入。
     /// </summary>
-    public static class KeyGlyph
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class KeyGlyph
     {
         public const string Atlas = "KEYS";
 

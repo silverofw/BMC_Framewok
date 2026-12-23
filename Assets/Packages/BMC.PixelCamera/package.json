@@ -1,6 +1,6 @@
 {
   "name": "com.bmc.pixelcamera",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "BMC Pixel Camera",
   "description": "Integer pixel scale for world cameras, sharing the UI baseline grid.",
   "unity": "6000.0",

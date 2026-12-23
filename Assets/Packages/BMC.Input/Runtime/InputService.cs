@@ -22,7 +22,8 @@ namespace BMC
     ///
     /// 這一層刻意不認識任何 UI 系統 —— 事件要送給誰由專案端決定。
     /// </summary>
-    public static class InputService
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class InputService
     {
         // ==========================================
         // 可調參數
@@ -163,7 +164,13 @@ namespace BMC
         };
 
         static InputAction[] buttons;
-        static InputAction moveAction, dpadAction, stickRAction;
+        // 指向 Project-wide Actions 資產裡的 action，不歸這裡管理；每次進 Play 由 Bind 重新指派，不要自動清理
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        static InputAction moveAction;
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        static InputAction dpadAction;
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+        static InputAction stickRAction;
 
         /// <summary>
         /// 上層目前認為哪幾顆是按著的。這是**我們送出去的事件**的狀態，

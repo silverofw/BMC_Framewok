@@ -8,7 +8,8 @@ namespace BMC.PixelUI
     /// 按鍵提示（UI Toolkit）。手把用圖、鍵盤用字；裝置切換自動刷新。
     /// 圖集套用與脈動間隔由消費端注入（熱更組件不硬綁遊戲圖集載入）。
     /// </summary>
-    public class KeyHint : VisualElement
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class KeyHint : VisualElement
     {
         /// <summary>脈動間隔（毫秒）。遊戲可改成對齊 MS.STEP。</summary>
         public static long PulseIntervalMs = 160;

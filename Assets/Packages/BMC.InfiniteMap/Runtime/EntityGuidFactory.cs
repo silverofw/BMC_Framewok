@@ -7,7 +7,8 @@ namespace InfiniteMap.Unity
     /// 負責統一派發 Entity 的全域唯一 ID (long / int64)
     /// 完全移除十進位數量限制，改用業界標準的二進位分區 (Bit-Shifting) 產生複合 ID。
     /// </summary>
-    public static class EntityGuidFactory
+    [global::Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class EntityGuidFactory
     {
         // =========================================================
         // 全域旗標：使用第 62 位元來絕對區隔「動態」與「靜態」

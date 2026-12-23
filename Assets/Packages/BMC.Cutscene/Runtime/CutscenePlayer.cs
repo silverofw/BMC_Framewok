@@ -11,7 +11,8 @@ namespace BMC.Cutscene
 {
 
     /// <summary>遊戲端接線：片名表與亂數（不得引用遊戲型別）。</summary>
-    public static class CutsceneHooks
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class CutsceneHooks
     {
         /// <summary>片是否在遊戲表裡（接 TbCutscene）；null＝不檢查。</summary>
         public static System.Func<string, bool> IsKnownClip;
@@ -804,7 +805,8 @@ public readonly string Name;
     /// 存在 {persistentDataPath}/global/cutscene_watched.json，獨立於各存檔槽之外；
     /// 標題畫面還沒讀檔前也能讀寫，任一存檔槽看過都算解鎖，刪存檔槽不會清掉。
     /// </summary>
-    public sealed class CutsceneUnlockStore
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public sealed partial class CutsceneUnlockStore
     {
         sealed class SaveData
         {

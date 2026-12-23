@@ -7,7 +7,8 @@ namespace BMC.PixelCamera
     /// <summary>
     /// 世界相機整數縮放：離屏解析度＝螢幕÷(2×倍率)，基準格與 UI 共用 <see cref="PixelGrid"/>。
     /// </summary>
-    public static class PixelCameraMath
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class PixelCameraMath
     {
         /// <summary>離屏解析度上限（美術像素）＝基準格。</summary>
         public const int MaxOffscreenW = PixelGrid.BaseWidth;

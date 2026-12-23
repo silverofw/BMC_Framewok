@@ -10,7 +10,8 @@ namespace BMC.PixelUI
     /// <summary>
     /// 設定用單選清單面板底座。外框綁定、多語言、分頁包裝由消費端注入。
     /// </summary>
-    public abstract class SettingListPanel : JoypadPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public abstract partial class SettingListPanel : JoypadPanel
     {
         public override bool maskControl => true;
         protected override int gridWidth => 1;

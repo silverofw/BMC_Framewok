@@ -19,7 +19,8 @@ namespace InfiniteMap.Unity
     /// 純 C# 的世界控制器
     /// 負責與 World 框架溝通，並處理 Unity 端的 IO 序列化與實體管理
     /// </summary>
-    public class InfiniteWorldController
+    [global::Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class InfiniteWorldController
     {
         public int WorldId { get; private set; }
         public int ChunkSize { get; private set; }
@@ -29,6 +30,7 @@ namespace InfiniteMap.Unity
         public bool IsEditorMode { get; private set; }
 
         private static readonly Dictionary<string, SemaphoreSlim> _fileLocks = new Dictionary<string, SemaphoreSlim>();
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         private static readonly object _fileLocksLock = new object();
 
         // 實體狀態快取防護：防止非同步加載不及時，導致存檔時被誤判為空而抹除資料

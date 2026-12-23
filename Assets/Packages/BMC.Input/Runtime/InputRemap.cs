@@ -7,7 +7,8 @@ namespace BMC
     /// 玩家自訂的按鍵交換：實體鍵 → 邏輯鍵。
     /// 存檔字串由消費端注入（<see cref="LoadRaw"/>／<see cref="PersistRaw"/>），框架不認遊戲存檔鍵。
     /// </summary>
-    public static class InputRemap
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public static partial class InputRemap
     {
         public static readonly InputButton[] Swappable =
         {

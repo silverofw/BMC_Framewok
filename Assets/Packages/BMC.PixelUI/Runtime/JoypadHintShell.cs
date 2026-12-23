@@ -10,7 +10,8 @@ namespace BMC.PixelUI
     /// <summary>
     /// 手把說明頁外殼：鍵位座標、游標移動、交換流程。動作說明由 <see cref="DescribeFunction"/> 注入。
     /// </summary>
-    public abstract class JoypadHintShell : JoypadPanel
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public abstract partial class JoypadHintShell : JoypadPanel
     {
         public override bool maskControl => true;
         public override bool canBackClose => false;
@@ -23,6 +24,7 @@ namespace BMC.PixelUI
         protected const int ArrowTipRow = 16;
         protected const long CursorFrameMs = 160;
 
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         public static readonly Dictionary<string, Rect> PadRects = new()
         {
             { "LT", new Rect(30, 4, 22, 9) },

@@ -9,7 +9,8 @@ namespace BMC.PixelUI
     /// <summary>
     /// 數量選擇元件（通用部分）。道具格由消費端注入建立／綁定。
     /// </summary>
-    public class QtyPicker : VisualElement
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public partial class QtyPicker : VisualElement
     {
         const int BigStep = 10;
 
