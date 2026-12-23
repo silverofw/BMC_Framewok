@@ -44,6 +44,10 @@ namespace InfiniteMap
         public Func<Chunk, UniTask> OnSaveChunkAsync;
 
         private bool _isUpdatingFocus = false;
+
+        // DoUpdateFocusAsync 同一時間只會跑一份（_isUpdatingFocus 擋著），兩個集合重複使用
+        private readonly HashSet<CPos> _neededChunks = new HashSet<CPos>();
+        private readonly List<CPos> _toUnload = new List<CPos>();
         private Pos3? _pendingFocusPos = null;
 
         // 【新增】防殭屍載入標記：避免世界銷毀後，舊的非同步任務還在背景偷塞區塊
@@ -154,7 +158,8 @@ namespace InfiniteMap
             if (currentCPos == lastUpdateCPos)
                 return;
 
-            HashSet<CPos> neededChunks = new HashSet<CPos>();
+            HashSet<CPos> neededChunks = _neededChunks;
+            neededChunks.Clear();
 
             for (int dx = -LoadRadius; dx <= LoadRadius; dx++)
             {
@@ -165,7 +170,8 @@ namespace InfiniteMap
             }
 
             // 1. 卸載不需要的區塊 (卸載不能被中斷，必須確保資料存檔落地)
-            List<CPos> toUnload = new List<CPos>();
+            List<CPos> toUnload = _toUnload;
+            toUnload.Clear();
             foreach (var kvp in activeChunks)
             {
                 if (!neededChunks.Contains(kvp.Key))

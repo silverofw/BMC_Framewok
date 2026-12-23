@@ -28,6 +28,8 @@ namespace BMC.PixelUI
     public sealed class UiIconAtlas
     {
         private readonly Dictionary<string, Sprite[]> loaded = new();
+        // 圖集 → 切片名 → 圖。Object.name 每讀一次就配置一個字串，所以載入時只讀一次。
+        private readonly Dictionary<string, Dictionary<string, Sprite>> byName = new();
         private readonly Dictionary<string, List<Action>> waiting = new();
 
         private readonly Action<string, Action<Sprite[]>> loadSprites;
@@ -150,7 +152,15 @@ namespace BMC.PixelUI
         private void Complete(string atlas, Sprite[] sprites)
         {
             if (!waiting.TryGetValue(atlas, out var queue)) return;
-            if (sprites != null) loaded[atlas] = sprites;
+            if (sprites != null)
+            {
+                loaded[atlas] = sprites;
+                var names = new Dictionary<string, Sprite>(sprites.Length);
+                foreach (var s in sprites)
+                    if (s != null)
+                        names.TryAdd(s.name, s); // 同名取第一張
+                byName[atlas] = names;
+            }
 
             // 先取出再移除：回呼裡如果又排了新的等待者（例如同一幀又開了一次面板），
             // 不會在走訪途中改到集合。
@@ -163,6 +173,10 @@ namespace BMC.PixelUI
 
         private Sprite Find(string atlas, Sprite[] sprites, string spriteName)
         {
+            if (byName.TryGetValue(atlas, out var names) && names.TryGetValue(spriteName, out var cached) && cached != null)
+                return cached;
+
+            // 查不到（或那張圖已被銷毀）才整份掃一次
             if (sprites != null)
             {
                 foreach (var s in sprites)

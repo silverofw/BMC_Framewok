@@ -118,7 +118,7 @@ namespace InfiniteMap.Unity
             CreateTestGameObject(newGuid, pos3);
 
             string typeName = isStatic ? "靜態(預設)" : "動態(玩家)";
-            Debug.Log($"[Test] 手動建立 {typeName} 實體。GUID: {newGuid}，座標 {pos3}");
+            Log.Verbose($"[Test] 手動建立 {typeName} 實體。GUID: {newGuid}，座標 {pos3}");
         }
 
         private void CreateTestGameObject(long guid, Pos3 pos)
@@ -148,24 +148,22 @@ namespace InfiniteMap.Unity
             CreateTestGameObject(proto.Guid, pos);
 
             // 載入時，利用反向解析來判定讀出來的物件是什麼屬性
-            string typeName = "未知";
-            if (EntityGuidFactory.IsStaticGuid(proto.Guid))
-            {
-                typeName = "靜態(預設)";
-            }
-            else if (EntityGuidFactory.IsDynamicGuid(proto.Guid))
-            {
-                typeName = "動態(玩家)";
-                // 如果是動態的，還可以印出它當初被創建的時間！
-                var creationTime = EntityGuidFactory.GetCreationTime(proto.Guid);
-                if (creationTime.HasValue)
-                {
-                    // 加入 yyyy/MM/dd 顯示完整年月日
-                    typeName += $" [建於 {creationTime.Value:yyyy/MM/dd HH:mm:ss}]";
-                }
-            }
+            Log.Verbose($"[Test] 從存檔還原 {DescribeKind(proto.Guid)} 實體。GUID: {proto.Guid}，區塊上次卸載時間戳: {lastSaveTimeUnix}");
+        }
 
-            Debug.Log($"[Test] 從存檔還原 {typeName} 實體。GUID: {proto.Guid}，區塊上次卸載時間戳: {lastSaveTimeUnix}");
+        private static string DescribeKind(long guid)
+        {
+            if (EntityGuidFactory.IsStaticGuid(guid))
+                return "靜態(預設)";
+            if (!EntityGuidFactory.IsDynamicGuid(guid))
+                return "未知";
+
+            // 如果是動態的，還可以印出它當初被創建的時間！
+            var creationTime = EntityGuidFactory.GetCreationTime(guid);
+            // 加入 yyyy/MM/dd 顯示完整年月日
+            return creationTime.HasValue
+                ? $"動態(玩家) [建於 {creationTime.Value:yyyy/MM/dd HH:mm:ss}]"
+                : "動態(玩家)";
         }
 
         private EntityProto HandleEntitySerialize(long guid)
@@ -207,7 +205,7 @@ namespace InfiniteMap.Unity
                 }
 
                 _activeTestEntities.Remove(guid);
-                Debug.Log($"[Test] 區塊卸載，銷毀實體 GUID:{guid}");
+                Log.Verbose($"[Test] 區塊卸載，銷毀實體 GUID:{guid}");
             }
         }
 

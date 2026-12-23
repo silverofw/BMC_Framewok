@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.1
+
+- `LoadPanel` 進度數字有變才重組文字。
+- `FrameAnimElement`、`PatchView` 逐格動畫的 class 名稱只組一次；`UIToggle` 切換時不再新建委派。
+- `UITMgr.ShowPanel(Type)` 的反射結果依型別快取。
+- 純除錯用的訊息改走 `Log.Verbose`：編輯器與 Development Build 照舊看得到，正式版連字串都不組。警告與錯誤不變。
+
 ## 1.10.0
 
 - `MsgPanel` 有開關動畫：像卷軸從中間往上下展開 0.25 秒、內容再出現，收起 0.15 秒，走真實時間。

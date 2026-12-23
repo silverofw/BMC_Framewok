@@ -166,7 +166,7 @@ namespace BMC.Core
             if (operation.Status == EOperationStatus.Succeeded)
             {
                 string localFilePath = operation.Detail.BundleFilePath;
-                Debug.Log($"[ResMgr] 絕對路徑: {localFilePath}");
+                Log.Verbose($"[ResMgr] 絕對路徑: {localFilePath}");
                 return localFilePath;
             }
             else

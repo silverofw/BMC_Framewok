@@ -1,6 +1,6 @@
 {
   "name": "com.bmc.logo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "displayName": "BMC Logo",
   "description": "工作室 BMC 標誌開場播放與場景設定。",
   "unity": "6000.0",

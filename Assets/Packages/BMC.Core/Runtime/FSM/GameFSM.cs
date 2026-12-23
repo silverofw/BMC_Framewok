@@ -27,7 +27,7 @@ namespace BMC.Core
 
             if (CurFsmState != null && CurFsmState.GetType() == t)
             {
-                Log.Info($"[FSM] It is already in {t} now!");
+                Log.Verbose($"[FSM] It is already in {t} now!");
                 return;
             }
             if (!fsmStateDic.TryGetValue(t, out var next))
@@ -50,7 +50,7 @@ namespace BMC.Core
         {
             if (CurFsmState != null && CurFsmState.GetType() == typeof(T))
             {
-                Log.Info($"[FSM] It is already in {typeof(T)} now!");
+                Log.Verbose($"[FSM] It is already in {typeof(T)} now!");
                 return;
             }
             if (!fsmStateDic.TryGetValue(typeof(T), out var next))

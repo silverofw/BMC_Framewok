@@ -33,7 +33,7 @@ namespace BMC.Core
         {
             var sb = new StringBuilder();
             foreach (var point in path)
-                sb.Append($"({point.x}, {point.y}) -> ");
+                sb.Append('(').Append(point.x).Append(", ").Append(point.y).Append(") -> ");
             return sb.ToString().TrimEnd(' ', '-', '>');
         }
 
@@ -81,8 +81,8 @@ namespace BMC.Core
             int qh = 0, qt = 0;
             queue[qt++] = s;
 
-            int[] dx = new int[4];
-            int[] dy = new int[4];
+            Span<int> dx = stackalloc int[4];
+            Span<int> dy = stackalloc int[4];
 
             while (qh < qt)
             {

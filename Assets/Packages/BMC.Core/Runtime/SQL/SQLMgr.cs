@@ -13,12 +13,12 @@ namespace BMC.Core
         {
             foreach (var item in AsyncConns)
             {
-                Log.Info($"[SQLMgr][{item.Key}] Database Close");
+                Log.Verbose($"[SQLMgr][{item.Key}] Database Close");
                 item.Value.CloseAsync();
             }
             AsyncConns.Clear();
             GC.Collect(); // 需要呼叫才會立刻清除DB引用
-            Log.Info($"[SQLMgr] Clear");
+            Log.Verbose($"[SQLMgr] Clear");
         }
 
         /// <summary>
@@ -27,7 +27,7 @@ namespace BMC.Core
         /// <param name="path"></param>
         public void InitAsyncConns(string path)
         {
-            Log.Info($"[SQLMgr][InitAsyncConns][{path}]");
+            Log.Verbose($"[SQLMgr][InitAsyncConns][{path}]");
             if (AsyncConns.ContainsKey(path))
                 return;
             AsyncConns.Add(path, new SQLiteAsyncConnection(path));
@@ -137,11 +137,11 @@ namespace BMC.Core
 
                 // 刪除表
                 await AsyncConns[key].ExecuteAsync($"DROP TABLE IF EXISTS {tableName}");
-                Log.Info($"Table {tableName} dropped.");
+                Log.Verbose($"Table {tableName} dropped.");
 
                 // 重建表
                 await CreateTableAsync<T>(key);
-                Log.Info($"Table {tableName} recreated.");
+                Log.Verbose($"Table {tableName} recreated.");
             }
             catch (SQLiteException ex)
             {

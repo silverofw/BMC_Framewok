@@ -136,10 +136,16 @@ namespace InfiniteMap.Unity
         private World _world;
 
         private string _saveDirectory => IsEditorMode ? 
-            Path.Combine(Application.dataPath, "yoo", "DefaultPackage", "Proto", "InfiniteMap", $"Zone_{WorldId}") : 
-            Path.Combine(_saveBasePath, $"Zone_{WorldId}");
+            Path.Combine(Application.dataPath, "yoo", "DefaultPackage", "Proto", "InfiniteMap", ZoneName(WorldId)) : 
+            Path.Combine(_saveBasePath, ZoneName(WorldId));
 
         private string _saveBasePath;
+
+        private static string ZoneName(int worldId) => "Zone_" + worldId.ToString();
+
+        /// <summary>chunk 的資源名稱（不含副檔名），存檔檔名是它加上 .bytes。</summary>
+        private static string ChunkName(int worldId, int cx, int cy) =>
+            $"chunk_{worldId.ToString()}_{cx.ToString()}_{cy.ToString()}";
 
         private CPos _lastPlayerChunkPos = new CPos(int.MaxValue, int.MaxValue);
         private bool _isFirstUpdate = true;
@@ -164,8 +170,10 @@ namespace InfiniteMap.Unity
         public bool IsShutdown { get; private set; }
 
         /// <summary>子系統清單；Shutdown 之後是空的（子系統多半是全域單例，已經在服務下一張地圖）。</summary>
-        private IReadOnlyList<IGlobalSystem> ActiveSubsystems =>
-            IsShutdown ? (IReadOnlyList<IGlobalSystem>)Array.Empty<IGlobalSystem>() : _subSystem;
+        // 型別用 List 而不是 IReadOnlyList：Tick 每幀都 foreach，走介面的話每次都會配置一個列舉器。
+        private List<IGlobalSystem> ActiveSubsystems => IsShutdown ? _noSubSystem : _subSystem;
+
+        private readonly List<IGlobalSystem> _noSubSystem = new List<IGlobalSystem>(0);
 
         /// <summary>
         /// 換場景時把這個 Controller 關掉。
@@ -390,9 +398,9 @@ namespace InfiniteMap.Unity
         {
             if (_world != null)
             {
-                Debug.Log($"[InfiniteWorldController] 準備強制儲存並卸載 Zone_{WorldId} 所有的活躍區塊...");
+                Log.Verbose($"[InfiniteWorldController] 準備強制儲存並卸載 Zone_{WorldId} 所有的活躍區塊...");
                 await _world.DestroyAndSaveAllAsync();
-                Debug.Log($"[InfiniteWorldController] Zone_{WorldId} 已安全完成所有存檔與資源釋放。");
+                Log.Verbose($"[InfiniteWorldController] Zone_{WorldId} 已安全完成所有存檔與資源釋放。");
             }
             // 先讓場景物件資料寫回個別sys
             foreach (var s in ActiveSubsystems)
@@ -425,11 +433,11 @@ namespace InfiniteMap.Unity
             // 與 _saveDirectory / WipeZoneDataAsync 保持一致：編輯器模式寫入 Assets 內的預設 proto 路徑，
             // 否則載入(讀 Assets)與轉移寫入(寫 persistentData)會落在不同位置導致轉移不生效。
             string targetDirectory = IsEditorMode ?
-                Path.Combine(Application.dataPath, "yoo", "DefaultPackage", "Proto", "InfiniteMap", $"Zone_{targetWorldId}") :
-                Path.Combine(_saveBasePath, $"Zone_{targetWorldId}");
+                Path.Combine(Application.dataPath, "yoo", "DefaultPackage", "Proto", "InfiniteMap", ZoneName(targetWorldId)) :
+                Path.Combine(_saveBasePath, ZoneName(targetWorldId));
             if (!Directory.Exists(targetDirectory)) Directory.CreateDirectory(targetDirectory);
 
-            string fileName = $"chunk_{targetWorldId}_{cx}_{cy}.bytes";
+            string fileName = ChunkName(targetWorldId, cx, cy) + ".bytes";
             string filePath = Path.Combine(targetDirectory, fileName);
 
             ChunkProto chunkProto = null;
@@ -438,7 +446,7 @@ namespace InfiniteMap.Unity
 
             try
             {
-                string location = $"chunk_{targetWorldId}_{cx}_{cy}";
+                string location = ChunkName(targetWorldId, cx, cy);
                 if (File.Exists(filePath))
                 {
                     try { chunkProto = ChunkProto.Parser.ParseFrom(await File.ReadAllBytesAsync(filePath)); } 
@@ -524,15 +532,15 @@ namespace InfiniteMap.Unity
 
             Init(newWorldId, ChunkSize, LoadRadius, TileSize, _saveBasePath, IsEditorMode);
             _isFirstUpdate = true;
-            Debug.Log($"[World] ===== 已成功切換至 Zone_{newWorldId} =====");
+            Log.Verbose($"[World] ===== 已成功切換至 Zone_{newWorldId} =====");
         }
 
         // 【新增】清理指定 WorldId 的存檔，並提供委派讓外部決定哪些區塊要保留
         public async UniTask WipeZoneDataAsync(int targetWorldId, ChunkRetainCondition retainCondition = null)
         {
             string targetDirectory = IsEditorMode ? 
-                Path.Combine(Application.dataPath, "yoo", "DefaultPackage", "Proto", "InfiniteMap", $"Zone_{targetWorldId}") : 
-                Path.Combine(_saveBasePath, $"Zone_{targetWorldId}");
+                Path.Combine(Application.dataPath, "yoo", "DefaultPackage", "Proto", "InfiniteMap", ZoneName(targetWorldId)) : 
+                Path.Combine(_saveBasePath, ZoneName(targetWorldId));
 
             if (!Directory.Exists(targetDirectory)) return;
 
@@ -589,7 +597,7 @@ namespace InfiniteMap.Unity
                 }
                 else
                 {
-                    Debug.Log($"[WipeZone] 區塊滿足保留條件 (如神蹟)，已跳過刪除: {Path.GetFileName(filePath)}");
+                    Log.Verbose($"[WipeZone] 區塊滿足保留條件 (如神蹟)，已跳過刪除: {Path.GetFileName(filePath)}");
                 }
             }
         }
@@ -607,8 +615,8 @@ namespace InfiniteMap.Unity
                 s.OnChunkLoaded(cPos);
             }
 
-            string location = $"chunk_{WorldId}_{cPos.x}_{cPos.y}";
-            string preferredFileName = $"{location}.bytes";
+            string location = ChunkName(WorldId, cPos.x, cPos.y);
+            string preferredFileName = location + ".bytes";
             string localFilePath = Path.Combine(_saveDirectory, preferredFileName);
             byte[] data = null;
 
@@ -718,7 +726,7 @@ namespace InfiniteMap.Unity
             // 【重要】fileName/filePath 要在切執行緒「之前」先算好：_saveDirectory 在
             // IsEditorMode(地圖編輯器烘焙工作流程)時會即時呼叫 Application.dataPath，這是
             // Unity 規定只能在主執行緒呼叫的 API，不能等到切到 thread pool 之後才算。
-            string fileName = $"chunk_{WorldId}_{chunk.Pos.x}_{chunk.Pos.y}.bytes";
+            string fileName = ChunkName(WorldId, chunk.Pos.x, chunk.Pos.y) + ".bytes";
             string filePath = Path.Combine(_saveDirectory, fileName);
 
             // 【效能】proto 到這裡已經是不再被其他執行緒碰到的純資料物件，ToByteArray()
@@ -764,7 +772,7 @@ namespace InfiniteMap.Unity
             int saved = 0;
             foreach (var chunk in new List<Chunk>(activeChunks.Values))
             {
-                string filePath = Path.Combine(_saveDirectory, $"chunk_{WorldId}_{chunk.Pos.x}_{chunk.Pos.y}.bytes");
+                string filePath = Path.Combine(_saveDirectory, ChunkName(WorldId, chunk.Pos.x, chunk.Pos.y) + ".bytes");
                 var fileLock = GetFileLock(filePath);
                 bool locked = false;
                 try
@@ -795,7 +803,10 @@ namespace InfiniteMap.Unity
                 LastTime = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
             };
 
-            foreach (long guid in chunk.Entities.ToList())
+            // 走訪途中會改到 chunk.Entities，所以先抄一份；清單從池子借，不必每次配置
+            using var _guidScope = UnityEngine.Pool.ListPool<long>.Get(out var guids);
+            guids.AddRange(chunk.Entities);
+            foreach (long guid in guids)
             {
                 if (OnEntitySerialize != null)
                 {
@@ -883,7 +894,10 @@ namespace InfiniteMap.Unity
             // 確保回到主執行緒進行銷毀
             await UniTask.SwitchToMainThread();
 
-            foreach (long guid in chunk.Entities.ToList())
+            // 走訪途中會改到 chunk.Entities，所以先抄一份；清單從池子借，不必每次配置
+            using var _guidScope = UnityEngine.Pool.ListPool<long>.Get(out var guids);
+            guids.AddRange(chunk.Entities);
+            foreach (long guid in guids)
             {
                 try
                 {

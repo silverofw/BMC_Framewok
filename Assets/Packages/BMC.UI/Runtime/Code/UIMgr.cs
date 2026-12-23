@@ -254,7 +254,7 @@ namespace BMC.UI
 
         public void RemovePanel(UIPanel panel)
         {
-            Log.Info($"[RemovePanel][JoypadPanel: {joypadPanels.Count}] {panel}");
+            Log.Verbose($"[RemovePanel][JoypadPanel: {joypadPanels.Count}] {panel}");
             uiMaskControlCount.Remove(panel);
             if (uiMaskControlCount.Count == 0)
                 UIMaskControl?.Invoke(false);
@@ -341,24 +341,36 @@ namespace BMC.UI
             return joypadPanels[joypadPanels.Count - 1] == panel;
         }
 
+        // 依型別開面板用的反射結果，同一種面板只查一次
+        private readonly Dictionary<Type, (System.Reflection.MethodInfo show, System.Reflection.MethodInfo asUniTask)> _showByType = new();
+
         public async UniTask<UIPanel> ShowPanel(Type type, UICanvasType uICanvasType = UICanvasType.SCENE_UI_1, bool checkSame = true)
         {
             // 1. 抓取泛型方法 ShowPanel<T>
-            var method = typeof(UIMgr).GetMethod(nameof(ShowPanel), new Type[] { typeof(UICanvasType), typeof(bool) });
-            var genericMethod = method.MakeGenericMethod(type);
+            if (!_showByType.TryGetValue(type, out var call))
+            {
+                var method = typeof(UIMgr).GetMethod(nameof(ShowPanel), new Type[] { typeof(UICanvasType), typeof(bool) });
+                call.show = method.MakeGenericMethod(type);
+                call.asUniTask = call.show.ReturnType.GetMethod("AsUniTask");
+                _showByType[type] = call;
+            }
 
             // 2. 執行 Invoke，此時回傳的是 object (實質為 UniTask<T>)
-            var taskObj = genericMethod.Invoke(this, new object[] { uICanvasType, checkSame });
+            var taskObj = call.show.Invoke(this, new object[] { uICanvasType, checkSame });
 
             // 3. 【關鍵】因為 UniTask<T> 沒繼承 UniTask，必須透過反射呼叫 AsUniTask() 轉型
-            var asUniTaskMethod = taskObj.GetType().GetMethod("AsUniTask");
-            var uniTask = (UniTask)asUniTaskMethod.Invoke(taskObj, null);
+            var uniTask = (UniTask)call.asUniTask.Invoke(taskObj, null);
 
             // 4. 等待完成
             await uniTask;
 
             // 5. 從已載入清單回傳對應類型的實例
-            return panels.Find(p => p.GetType() == type);
+            foreach (var p in panels)
+            {
+                if (p.GetType() == type)
+                    return p;
+            }
+            return null;
         }
 
         public async UniTask<T> ShowPanel<T>(UICanvasType uICanvasType = UICanvasType.SCENE_UI_1, bool checkSame = true) where T : UIPanel

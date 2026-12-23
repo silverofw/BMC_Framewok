@@ -134,7 +134,7 @@ namespace BMC.UI
                 var index = i;
                 _pages[index] = GetNewPage();
                 _pages[index].SetParent(content, false);
-                _pages[index].name = $"PAGE_{index}";
+                _pages[index].name = "PAGE_" + index.ToString();
                 _pages[index].sizeDelta = ScrollSize;
 
                 _pages[index].localPosition = GetLocalPositionByIndex(index);

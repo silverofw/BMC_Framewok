@@ -28,6 +28,12 @@ namespace BMC.Core
         private static LogService instance;
         private static readonly HttpClient httpClient = new HttpClient();
 
+        // 每一則 log 都會經過這裡：整行在共用緩衝組好再一次寫出，不為每則 log 另外配置字串。
+        private static readonly object lineLock = new object();
+        private static readonly System.Text.StringBuilder lineBuilder = new System.Text.StringBuilder(512);
+        private static char[] lineChars = new char[1024];
+        private const int MaxKeptLineChars = 16 * 1024;
+
         private LogService() { }
 
         /// <summary>
@@ -218,14 +224,10 @@ namespace BMC.Core
         private static void HandleLog(string logString, string stackTrace, LogType type)
         {
             if (logWriter == null) return;
-            string formattedLog = $"[{DateTime.Now:HH:mm:ss}][{type}] {logString}";
-            if (type == LogType.Error || type == LogType.Exception)
-            {
-                formattedLog += $"\n{stackTrace}";
-            }
+            bool withStack = type == LogType.Error || type == LogType.Exception;
             try
             {
-                logWriter.WriteLine(formattedLog);
+                WriteLine(TypeName(type), logString, withStack ? stackTrace : null, withStack);
             }
             catch (Exception e)
             {
@@ -237,9 +239,57 @@ namespace BMC.Core
         {
             if (logWriter != null)
             {
-                logWriter.WriteLine($"[{DateTime.Now:HH:mm:ss}][CUSTOM] {message}");
+                WriteLine("CUSTOM", message, null, false);
             }
         }
+
+        private static string TypeName(LogType type)
+        {
+            switch (type)
+            {
+                case LogType.Error: return "Error";
+                case LogType.Assert: return "Assert";
+                case LogType.Warning: return "Warning";
+                case LogType.Log: return "Log";
+                case LogType.Exception: return "Exception";
+                default: return type.ToString();
+            }
+        }
+
+        /// <summary>寫一行「[時:分:秒][標籤] 內容」，withStack 時換行接堆疊。整行只呼叫一次 Write，AutoFlush 也只沖一次。</summary>
+        private static void WriteLine(string tag, string message, string stackTrace, bool withStack)
+        {
+            lock (lineLock)
+            {
+                DateTime now = DateTime.Now;
+                var sb = lineBuilder;
+                sb.Clear();
+                sb.Append('[');
+                AppendTwoDigits(sb, now.Hour).Append(':');
+                AppendTwoDigits(sb, now.Minute).Append(':');
+                AppendTwoDigits(sb, now.Second).Append("][").Append(tag).Append("] ").Append(message);
+                if (withStack)
+                    sb.Append('\n').Append(stackTrace);
+                sb.Append(Environment.NewLine);
+
+                int length = sb.Length;
+                if (lineChars.Length < length)
+                    lineChars = new char[Mathf.NextPowerOfTwo(length)];
+                sb.CopyTo(0, lineChars, 0, length);
+                logWriter.Write(lineChars, 0, length);
+
+                // 偶爾一則特別長的訊息不要讓緩衝一直佔著
+                if (length > MaxKeptLineChars)
+                {
+                    lineChars = new char[1024];
+                    sb.Clear();
+                    sb.Capacity = 512;
+                }
+            }
+        }
+
+        private static System.Text.StringBuilder AppendTwoDigits(System.Text.StringBuilder sb, int value)
+            => sb.Append((char)('0' + value / 10)).Append((char)('0' + value % 10));
         #endregion
     }
 }

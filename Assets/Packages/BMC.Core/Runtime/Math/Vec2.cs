@@ -184,7 +184,7 @@ namespace BMC.Core
 
         public override string ToString()
         {
-            return $"{x},{y},{h}";
+            return $"{x.ToString()},{y.ToString()},{h.ToString()}";
         }
     }
 }

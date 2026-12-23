@@ -53,19 +53,19 @@ namespace BMC.UIToolkit
         // 註：delayFrame 實際單位是「秒」，這個命名沿用自 uGUI 版，未在此更正以維持一致。
         public static void Show(string info, float delayFrame = 3f)
         {
-            Log.Info($"[Toast] {info}");
+            Log.Verbose($"[Toast] {info}");
             ShowInternal(info, delayFrame).Forget();
         }
 
         public static void Local(string key, float delayFrame = 3f)
         {
-            Log.Info($"[Toast] {key}");
+            Log.Verbose($"[Toast] {key}");
             ShowInternal(LocalMgr.Instance.Local(key), delayFrame).Forget();
         }
 
         public static void LocalFormat(string key, params object[] args)
         {
-            Log.Info($"[Toast] {key}");
+            Log.Verbose($"[Toast] {key}");
             ShowInternal(LocalMgr.Instance.LocalFormat(key, args), 2.5f).Forget();
         }
 

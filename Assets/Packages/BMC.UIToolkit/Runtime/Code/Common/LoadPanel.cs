@@ -88,6 +88,7 @@ namespace BMC.UIToolkit
 
         private float visualProgress;  // 用於平滑顯示的進度
         private int targetProgress;    // 目標進度 (0-100)
+        private int shownProgress = -1; // 目前文字顯示的整數進度，沒變就不重組字串
         private bool isLoading;
 
         private float spinnerAngle;
@@ -153,6 +154,7 @@ namespace BMC.UIToolkit
             targetProgress = 0;
             isLoading = false;
             progressRecords.Clear();
+            shownProgress = -1;
 
             SetTipText(null);
 
@@ -185,7 +187,7 @@ namespace BMC.UIToolkit
             // 面板不是 MonoBehaviour，改用 scheduler 每幀推進進度
             ticker = Root.schedule.Execute(Tick).Every(0);
 
-            Log.Info($"[{startTime}] Loading START");
+            Log.Verbose($"[{startTime}] Loading START");
             SetProgress(0, LoadingLanguage.StartTip);
 
             onStartAction?.Invoke();
@@ -232,8 +234,11 @@ namespace BMC.UIToolkit
             if (barCursor != null)
                 barCursor.style.left = Length.Percent(clamped);
 
-            if (progressLabel != null)
-                progressLabel.text = $"{displayVal}%";
+            if (progressLabel != null && displayVal != shownProgress)
+            {
+                shownProgress = displayVal;
+                progressLabel.text = displayVal.ToString() + "%";
+            }
         }
 
         private void SetBarVisible(bool visible)

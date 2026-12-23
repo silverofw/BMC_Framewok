@@ -37,6 +37,7 @@ namespace BMC.UI
 
         private float _visualProgress; // 用於平滑顯示的進度
         private int _targetProgress;   // 目標進度 (0-100)
+        private int _shownProgress;    // 目前文字顯示的整數進度，沒變就不重組字串
         private bool _isLoading;
 
         private static bool AutoFinish;
@@ -82,6 +83,7 @@ namespace BMC.UI
             _isLoading = false;
             _progressRecords.Clear();
             barImage.fillAmount = 0;
+            _shownProgress = 0;
             progressText.Set("0");
         }
 
@@ -103,7 +105,7 @@ namespace BMC.UI
             _lastProgressTime = _startTime;
             _isLoading = true;
 
-            Log.Info($"[{_startTime}] Loading START");
+            Log.Verbose($"[{_startTime}] Loading START");
             SetProgress(0, "Loading START");
 
             _onStartAction?.Invoke();
@@ -138,6 +140,8 @@ namespace BMC.UI
         {
             int displayVal = Mathf.FloorToInt(val);
             barImage.fillAmount = val / ProgressMax;
+            if (displayVal == _shownProgress) return;
+            _shownProgress = displayVal;
             progressText.Set(displayVal.ToString());
         }
 

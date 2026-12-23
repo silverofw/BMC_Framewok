@@ -26,8 +26,8 @@ namespace BMC.Core
         public static string FormatSpan(long spanTicks)
         {
             TimeSpan t = TimeSpan.FromTicks(spanTicks);
-            string days = t.Days > 0 ? $"{t.Days} " : "";
-            return $"{days}{t.Hours:00}:{t.Minutes:00}:{t.Seconds:00}:{t.Milliseconds:00}";
+            string days = t.Days > 0 ? $"{t.Days.ToString()} " : "";
+            return $"{days}{t.Hours.ToString("00")}:{t.Minutes.ToString("00")}:{t.Seconds.ToString("00")}:{t.Milliseconds.ToString("00")}";
         }
 
         /// <summary>從 startTicks（UTC）起算經過 seconds 秒的進度，0～1。</summary>

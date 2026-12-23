@@ -23,9 +23,9 @@ namespace Core
         }
         public static long NextInt64(this Random random)
         {
-            byte[] buffer = new byte[8];
+            Span<byte> buffer = stackalloc byte[8];
             random.NextBytes(buffer);
-            return BitConverter.ToInt64(buffer, 0);
+            return BitConverter.ToInt64(buffer);
         }
     }
 }

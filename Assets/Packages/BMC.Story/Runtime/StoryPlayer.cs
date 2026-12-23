@@ -61,7 +61,7 @@ namespace BMC.Story
             _preNode = (CrtNode != null) ? CrtNode : null;
             CrtNode = _nodeMap[nodeId];
 
-            Log.Info($"[StoryPlayer][{CrtNode.Id}] AutoJumpNodeId: {CrtNode.AutoJumpNodeId}, AutoJumpDelay: {CrtNode.AutoJumpDelay}");
+            Log.Verbose($"[StoryPlayer][{CrtNode.Id}] AutoJumpNodeId: {CrtNode.AutoJumpNodeId}, AutoJumpDelay: {CrtNode.AutoJumpDelay}");
             handler.Send((int)StoryEventID.PlayNode, CrtNode, _preNode);
             if (CrtNode.OnEnterEvents != null)
             {

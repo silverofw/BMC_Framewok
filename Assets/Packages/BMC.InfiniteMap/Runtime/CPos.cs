@@ -33,7 +33,7 @@ namespace InfiniteMap
         public bool Equals(Pos3 other) => x == other.x && y == other.y && h == other.h;
         public override bool Equals(object obj) => obj is Pos3 other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(x, y, h);
-        public override string ToString() => $"({x}, {y}, {h})";
+        public override string ToString() => $"({x.ToString()}, {y.ToString()}, {h.ToString()})";
 
         public static bool operator ==(Pos3 a, Pos3 b) => a.Equals(b);
         public static bool operator !=(Pos3 a, Pos3 b) => !a.Equals(b);
@@ -56,7 +56,7 @@ namespace InfiniteMap
         public bool Equals(CPos other) => x == other.x && y == other.y;
         public override bool Equals(object obj) => obj is CPos other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(x, y);
-        public override string ToString() => $"[C:{x}, {y}]";
+        public override string ToString() => $"[C:{x.ToString()}, {y.ToString()}]";
 
         public static bool operator ==(CPos a, CPos b) => a.Equals(b);
         public static bool operator !=(CPos a, CPos b) => !a.Equals(b);

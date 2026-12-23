@@ -470,14 +470,21 @@ namespace BMC.UIToolkit
         /// </summary>
         public async UniTask<UIPanel> ShowPanel(Type type, UILayer layer = UILayer.SCENE_UI_1, bool checkSame = true)
         {
-            var method = typeof(UITMgr).GetMethod(nameof(ShowPanel), 1, new Type[] { typeof(UILayer), typeof(bool) });
-            var genericMethod = method.MakeGenericMethod(type);
-            var taskObj = genericMethod.Invoke(this, new object[] { layer, checkSame });
-            var asUniTaskMethod = taskObj.GetType().GetMethod("AsUniTask");
-            var uniTask = (UniTask)asUniTaskMethod.Invoke(taskObj, null);
+            if (!showByType.TryGetValue(type, out var call))
+            {
+                var method = typeof(UITMgr).GetMethod(nameof(ShowPanel), 1, new Type[] { typeof(UILayer), typeof(bool) });
+                call.show = method.MakeGenericMethod(type);
+                call.asUniTask = call.show.ReturnType.GetMethod("AsUniTask");
+                showByType[type] = call;
+            }
+            var taskObj = call.show.Invoke(this, new object[] { layer, checkSame });
+            var uniTask = (UniTask)call.asUniTask.Invoke(taskObj, null);
             await uniTask;
             return GetPanel(type);
         }
+
+        // 依型別開面板用的反射結果，同一種面板只查一次
+        private readonly Dictionary<Type, (System.Reflection.MethodInfo show, System.Reflection.MethodInfo asUniTask)> showByType = new();
 
         private UIPanel GetPanel(Type type)
         {

@@ -35,19 +35,19 @@ namespace BMC.UI
 
         public static void Show(string info, float delayFrame = 3f)
         {
-            Log.Info($"[Toast] {info}");
+            Log.Verbose($"[Toast] {info}");
             ShowQueued(() => info, delayFrame).Forget();
         }
 
         public static void Local(string key, float delayFrame = 3f)
         {
-            Log.Info($"[Toast] {key}");
+            Log.Verbose($"[Toast] {key}");
             ShowQueued(() => LocalMgr.Instance.Local(key), delayFrame).Forget();
         }
 
         public static void LocalFormat(string key, params object[] args)
         {
-            Log.Info($"[Toast] {key}");
+            Log.Verbose($"[Toast] {key}");
             ShowQueued(() => LocalMgr.Instance.LocalFormat(key, args), 3f).Forget();
         }
 

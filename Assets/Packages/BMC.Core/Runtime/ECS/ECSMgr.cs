@@ -149,7 +149,7 @@ namespace BMC.Core
                 return dict.Values;
             }
 
-            return Enumerable.Empty<Component>();
+            return Array.Empty<Component>();
         }
 
         public T GetComponent<T>(int entityId) where T : Component

@@ -23,6 +23,10 @@ namespace BMC.UIToolkit
         private bool isOnValue = true;
         private VisualElement defaultBox;
 
+        // 切換時套到子元素上的動作，只建立一次
+        private Action<VisualElement> showWhenOn;
+        private Action<VisualElement> showWhenOff;
+
         /// <summary>目前是否開啟。寫入時等同呼叫 <see cref="Set"/>。</summary>
         [UxmlAttribute]
         public bool isOn
@@ -79,17 +83,19 @@ namespace BMC.UIToolkit
 
             // 自訂開／關外觀：專案可在 UXML 裡放帶這些 class 的子元素，
             // 沒放的話只靠預設勾選框與 --on class。
-            this.Query<VisualElement>(className: OnVisualClass).ForEach(e =>
+            showWhenOn ??= e =>
             {
                 if (e != this)
                     e.style.display = isOnValue ? DisplayStyle.Flex : DisplayStyle.None;
-            });
-
-            this.Query<VisualElement>(className: OffVisualClass).ForEach(e =>
+            };
+            showWhenOff ??= e =>
             {
                 if (e != this)
                     e.style.display = isOnValue ? DisplayStyle.None : DisplayStyle.Flex;
-            });
+            };
+
+            this.Query<VisualElement>(className: OnVisualClass).ForEach(showWhenOn);
+            this.Query<VisualElement>(className: OffVisualClass).ForEach(showWhenOff);
         }
     }
 }

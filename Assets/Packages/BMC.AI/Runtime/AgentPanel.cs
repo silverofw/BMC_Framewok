@@ -96,7 +96,7 @@ public class AgentPanel : UIPanel
         activeContextIndex = index;
         SyncContextToGlobals();
         EnsureSessionTypeMatch();
-        Debug.Log($"<color=cyan>[AgentPanel]</color> 已切換至情境: {contextPresets[index].contextName}");
+        Log.Verbose($"<color=cyan>[AgentPanel]</color> 已切換至情境: {contextPresets[index].contextName}");
     }
 
     public void SyncContextToGlobals()
@@ -143,7 +143,7 @@ public class AgentPanel : UIPanel
         string finalInstruction = currentConfig.BuildFinalSystemInstruction(baseInstruction);
 
         // --- [發送 Log] 合併資訊至第一行 ---
-        Debug.Log($"<color=#FFA500>[Agent] 準備發送請求... (模型: {modelType}, 溫度: {temperature}, 歷史: {useHistory})</color>\n" +
+        Log.Verbose($"<color=#FFA500>[Agent] 準備發送請求... (模型: {modelType}, 溫度: {temperature}, 歷史: {useHistory})</color>\n" +
                   $"<b>系統提示詞 (System Prompt):</b>\n{finalInstruction}\n" +
                   $"<b>用戶輸入 (User Prompt):</b>\n{actualPrompt}");
 
@@ -158,7 +158,7 @@ public class AgentPanel : UIPanel
             if (response.IsSuccess)
             {
                 // --- [收到回覆 Log] 第一行顯示總結，細節放後面 ---
-                Debug.Log($"<color=#00FF00>[Agent] 收到回覆！ (時間: {response.ResponseTime:F2}s, Token: {response.TotalTokens}, 原因: {response.FinishReason})</color>\n" +
+                Log.Verbose($"<color=#00FF00>[Agent] 收到回覆！ (時間: {response.ResponseTime:F2}s, Token: {response.TotalTokens}, 原因: {response.FinishReason})</color>\n" +
                           $"<b>詳細消耗:</b> 入: {response.PromptTokens} / 出: {response.ResponseTokens} / 快取: {response.CachedTokens}\n" +
                           $"<b>本地計時:</b> {stopwatch.Elapsed.TotalSeconds:F2}s");
 

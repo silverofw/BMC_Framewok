@@ -182,7 +182,7 @@ namespace BMC.UIToolkit
 
             if (!top.canBackClose)
             {
-                Log.Info($"[{top.GetType().Name}] can not back close");
+                Log.Verbose($"[{top.GetType().Name}] can not back close");
                 return;
             }
 

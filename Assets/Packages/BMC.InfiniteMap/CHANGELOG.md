@@ -3,6 +3,14 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.1.5] - 2026-12-23
+
+- `InfiniteWorldController` 每幀走訪子系統不再配置列舉器；區塊存檔與卸載的實體清單改從池子借，檔名組法集中一處（檔名不變）。
+- `World` 更新焦點時重複使用集合。
+- `MazeAlgorithm` 鑿迷宮時每一步不再新建鄰格清單與委派；同一個種子產生的地圖不變。
+- `ReportWalkability` 走得通時的那行統計改走 `Log.Verbose`，走不通時的錯誤不變。
+- 純除錯用的訊息改走 `Log.Verbose`：編輯器與 Development Build 照舊看得到，正式版連字串都不組。警告與錯誤不變。
+
 ## [1.1.4] - 2026-12-23
 
 - 有靜態欄位的型別標上 Unity 6.7 的靜態生命週期屬性：會在執行中改變的狀態用 `[AutoStaticsCleanup]`（型別改為 `partial`），固定不變的用 `[NoAutoStaticsCleanup]`，Project Auditor 不再報 UAL0010／UAL0013。開著 Domain Reload 時執行行為不變。

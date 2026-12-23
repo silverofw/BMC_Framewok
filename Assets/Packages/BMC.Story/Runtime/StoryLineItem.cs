@@ -108,7 +108,7 @@ namespace BMC.Story
             }
 
             PreviewImage.sprite = sprite;
-            Log.Info($"[StoryLineItem] 預覽圖套用成功 '{address}' (NodeID: {NodeId}), sprite={sprite.name}, texture={(sprite.texture != null ? sprite.texture.name : "null")}");
+            Log.Verbose($"[StoryLineItem] 預覽圖套用成功 '{address}' (NodeID: {NodeId}), sprite={sprite.name}, texture={(sprite.texture != null ? sprite.texture.name : "null")}");
         }
     }
 }

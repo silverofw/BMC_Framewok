@@ -69,7 +69,7 @@ namespace BMC.UIToolkit
             {
                 lastScale = scale;
                 settings.scale = scale;
-                Debug.Log($"[UIT] 視窗 {screen.x}x{screen.y}　UI 縮放 = {scale} 倍（最大 {MaxScaleFor(screen.x, screen.y)}，"
+                Log.Verbose($"[UIT] 視窗 {screen.x}x{screen.y}　UI 縮放 = {scale} 倍（最大 {MaxScaleFor(screen.x, screen.y)}，"
                         + $"面板 {screen.x / scale}x{screen.y / scale} 點）");
             }
         }

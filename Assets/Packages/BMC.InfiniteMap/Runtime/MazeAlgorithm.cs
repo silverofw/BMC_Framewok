@@ -355,9 +355,11 @@ namespace BMC.InfiniteMap
             var stack = new List<(int cx, int cy)>(); // 當堆疊用，尾端當 top
 
             (int dx, int dy)[] dirs = { (stepX, 0), (-stepX, 0), (0, stepY), (0, -stepY) };
+            var neighborBuffer = new List<(int cx, int cy)>(4); // 每一步重複使用，下一次呼叫就會被覆蓋
             List<(int cx, int cy)> UnvisitedNeighbors(int cx, int cy)
             {
-                var result = new List<(int cx, int cy)>();
+                var result = neighborBuffer;
+                result.Clear();
                 foreach (var (dx, dy) in dirs)
                 {
                     int tx = cx + dx, ty = cy + dy;
@@ -387,6 +389,7 @@ namespace BMC.InfiniteMap
             MarkBlockOpen(startX, startY, startX + wx - 1, startY + wy - 1);
             stack.Add((startX, startY));
 
+            Action<int, int, int, int> markBlockOpen = MarkBlockOpen;
             while (stack.Count > 0)
             {
                 var (cx, cy) = stack[stack.Count - 1];
@@ -398,7 +401,7 @@ namespace BMC.InfiniteMap
                 }
 
                 var (ncx, ncy) = neighbors[rng.Next(neighbors.Count)];
-                MarkConnector(cx, cy, ncx, ncy, wx, wy, MarkBlockOpen);
+                MarkConnector(cx, cy, ncx, ncy, wx, wy, markBlockOpen);
                 MarkBlockOpen(ncx, ncy, ncx + wx - 1, ncy + wy - 1);
                 visited.Add((ncx, ncy));
                 stack.Add((ncx, ncy));
@@ -1015,7 +1018,7 @@ namespace BMC.InfiniteMap
                 {
                     var (cx, cy) = q.Dequeue();
                     n++;
-                    foreach (var (dx, dy) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })
+                    foreach (var (dx, dy) in Steps4)
                     {
                         var p = (cx + dx, cy + dy);
                         if (walk.Contains(p) && seen.Add(p)) q.Enqueue(p);
@@ -1025,15 +1028,15 @@ namespace BMC.InfiniteMap
             }
 
             int openCount = open.Count;
-            string msg = $"[Maze] {label} 開放 {openCount} 格，" +
+            string Summary() => $"[Maze] {label} 開放 {openCount} 格，" +
                          $"可走 {walk.Count} 格({(openCount > 0 ? 100 * walk.Count / openCount : 0)}%)，" +
                          $"分成 {comps} 塊，最大一塊 {biggest} 格";
 
             if (comps > 1)
-                Log.Error(msg + " —— **玩家走不到其中一部分**。通道或門太窄，" +
+                Log.Error(Summary() + " —— **玩家走不到其中一部分**。通道或門太窄，" +
                                 "或房間外圈把走道切斷了(見 StampRoomsIntoMaze)。");
             else
-                Log.Info(msg);
+                Log.Verbose(Summary());
         }
 
         /// <summary>
@@ -1166,6 +1169,7 @@ namespace BMC.InfiniteMap
                 AddFrontier(cx, cy);
             }
 
+            Action<int, int, int, int> markBlockOpen = MarkBlockOpen;
             while (frontier.Count > 0)
             {
                 int i = rng.Next(frontier.Count);
@@ -1174,7 +1178,7 @@ namespace BMC.InfiniteMap
                 if (visited.Contains((tcx, tcy))) continue;
                 if (BlockProtected(tcx, tcy)) continue;     // 整塊都要避開，見 BlockProtected
 
-                MarkConnector(fcx, fcy, tcx, tcy, wx, wy, MarkBlockOpen);
+                MarkConnector(fcx, fcy, tcx, tcy, wx, wy, markBlockOpen);
                 MarkBlockOpen(tcx, tcy, tcx + wx - 1, tcy + wy - 1);
                 visited.Add((tcx, tcy));
                 AddFrontier(tcx, tcy);

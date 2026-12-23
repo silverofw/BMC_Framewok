@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.4
+
+- F3 的 FPS 面板：樣式只建一次，文字每 0.25 秒更新一次（原本每次 OnGUI 都重組）。
+- `LoadPanel` 進度數字有變才重組文字。
+- `UIMgr.ShowPanel(Type)` 的反射結果依型別快取。
+- 純除錯用的訊息改走 `Log.Verbose`：編輯器與 Development Build 照舊看得到，正式版連字串都不組。警告與錯誤不變。
+
 ## 1.3.3
 
 - 移除 `PreviewPanel` 空的 `Start()`。

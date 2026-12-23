@@ -34,6 +34,10 @@ namespace BMC.UIToolkit
         private VisualElement _msgLayer;
         private int _animFrame;
 
+        // 每一格的 class 名稱，換格時不必重新串字串；前綴改了才重建
+        private System.Collections.Generic.List<string> _frameClasses;
+        private string _frameClassesPrefix;
+
         void Start()
         {
             Bind();
@@ -81,11 +85,23 @@ namespace BMC.UIToolkit
             _anim.schedule.Execute(() => SetAnimFrame((_animFrame + 1) % animFrameCount)).Every(Math.Max(1, animFrameMs));
         }
 
+        private string FrameClass(int frame)
+        {
+            if (_frameClasses == null || _frameClassesPrefix != animClassPrefix)
+            {
+                _frameClassesPrefix = animClassPrefix;
+                _frameClasses = new System.Collections.Generic.List<string>();
+            }
+            while (_frameClasses.Count <= frame)
+                _frameClasses.Add(_frameClassesPrefix + (_frameClasses.Count + 1).ToString());
+            return _frameClasses[frame];
+        }
+
         private void SetAnimFrame(int frame)
         {
-            _anim.RemoveFromClassList(animClassPrefix + (_animFrame + 1));
+            _anim.RemoveFromClassList(FrameClass(_animFrame));
             _animFrame = frame;
-            _anim.AddToClassList(animClassPrefix + (_animFrame + 1));
+            _anim.AddToClassList(FrameClass(_animFrame));
         }
 
         public void SetTitle(string text)

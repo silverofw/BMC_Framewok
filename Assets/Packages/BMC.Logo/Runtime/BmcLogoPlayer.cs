@@ -664,9 +664,9 @@ namespace BMC.Logo
                     PutBlock(ox + 5 - dist, oy + 9 - up, _pal.VfxGold);
                     PutBlock(ox + 18 + dist, oy + 9 - up, _pal.VfxGold);
                 }
-                int[] sx = { ox + 4, ox + 19, ox + 2, ox + 21 };
-                int[] sy = { oy + 8, oy + 8, oy + 6, oy + 6 };
-                int[] sp = { 6, 6, 5, 5 };
+                System.Span<int> sx = stackalloc int[] { ox + 4, ox + 19, ox + 2, ox + 21 };
+                System.Span<int> sy = stackalloc int[] { oy + 8, oy + 8, oy + 6, oy + 6 };
+                System.Span<int> sp = stackalloc int[] { 6, 6, 5, 5 };
                 for (int idx = 0; idx < 4; idx++)
                 {
                     float eu = iu - idx * 0.08f;
@@ -874,14 +874,14 @@ namespace BMC.Logo
                 if (su >= 0.16f && su <= 0.52f)
                 {
                     float u1 = (su - 0.16f) / 0.36f;
-                    int[] arms1 = { 1, 3, 4, 3, 2, 1 };
+                    System.Span<int> arms1 = stackalloc int[] { 1, 3, 4, 3, 2, 1 };
                     int arm1 = arms1[Mathf.Min(5, Mathf.FloorToInt(u1 * 6f))];
                     DrawStar(ox + 2, oy, arm1, _pal.VfxW, u1 < 0.5f ? _pal.VfxGold : _pal.VfxEdge);
                 }
                 if (su >= 0.50f && su <= 0.92f)
                 {
                     float u2 = (su - 0.50f) / 0.42f;
-                    int[] arms2 = { 1, 3, 5, 4, 2, 1 };
+                    System.Span<int> arms2 = stackalloc int[] { 1, 3, 5, 4, 2, 1 };
                     int arm2 = arms2[Mathf.Min(5, Mathf.FloorToInt(u2 * 6f))];
                     DrawStar(ox + 29, oy, arm2, _pal.VfxW, u2 < 0.5f ? _pal.VfxGold : _pal.VfxPale);
                 }
@@ -984,9 +984,9 @@ namespace BMC.Logo
                 if (su >= 0.14f && su <= 0.90f)
                 {
                     float pu = (su - 0.14f) / 0.76f;
-                    int[] ex = { ox + 4, ox + 14, ox + 22, ox + 27, ox + 9 };
-                    int[] ey = { oy, oy + 2, oy, oy + 1, oy + 1 };
-                    int[] sp = { 7, 9, 6, 8, 5 };
+                    System.Span<int> ex = stackalloc int[] { ox + 4, ox + 14, ox + 22, ox + 27, ox + 9 };
+                    System.Span<int> ey = stackalloc int[] { oy, oy + 2, oy, oy + 1, oy + 1 };
+                    System.Span<int> sp = stackalloc int[] { 7, 9, 6, 8, 5 };
                     for (int idx = 0; idx < 5; idx++)
                     {
                         float eu = pu - idx * 0.06f;
@@ -1001,12 +1001,12 @@ namespace BMC.Logo
             }
             else if (outroStyle == OutroStyle.ArcadeFirework && su >= 0f)
             {
-                float[] t0 = { 0.16f, 0.36f, 0.52f };
-                float[] t1 = { 0.56f, 0.74f, 0.92f };
-                int[] bx = { ox + 5, ox + 26, ox + 15 };
-                int[] by = { oy - 3, oy - 2, oy + 13 };
-                Color32[] c1 = { _pal.VfxGold, _pal.VfxPale, _pal.VfxGold };
-                Color32[] c2 = { _pal.VfxPale, _pal.VfxEdge, _pal.VfxDeep };
+                System.Span<float> t0 = stackalloc float[] { 0.16f, 0.36f, 0.52f };
+                System.Span<float> t1 = stackalloc float[] { 0.56f, 0.74f, 0.92f };
+                System.Span<int> bx = stackalloc int[] { ox + 5, ox + 26, ox + 15 };
+                System.Span<int> by = stackalloc int[] { oy - 3, oy - 2, oy + 13 };
+                System.Span<Color32> c1 = stackalloc Color32[] { _pal.VfxGold, _pal.VfxPale, _pal.VfxGold };
+                System.Span<Color32> c2 = stackalloc Color32[] { _pal.VfxPale, _pal.VfxEdge, _pal.VfxDeep };
                 for (int i = 0; i < 3; i++)
                 {
                     if (su < t0[i] || su > t1[i])

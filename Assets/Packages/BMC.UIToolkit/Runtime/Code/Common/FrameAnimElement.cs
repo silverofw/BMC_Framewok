@@ -17,6 +17,10 @@ namespace BMC.UIToolkit
         private IVisualElementScheduledItem _tick;
         private int _frame;
 
+        // 每一格的 class 名稱，換格時不必重新串字串；前綴改了才重建
+        private System.Collections.Generic.List<string> _frameClasses;
+        private string _frameClassesPrefix;
+
         public FrameAnimElement()
         {
             RegisterCallback<AttachToPanelEvent>(_ => Start());
@@ -32,11 +36,23 @@ namespace BMC.UIToolkit
                 _tick.Resume();
         }
 
+        private string FrameClass(int frame)
+        {
+            if (_frameClasses == null || _frameClassesPrefix != frameClassPrefix)
+            {
+                _frameClassesPrefix = frameClassPrefix;
+                _frameClasses = new System.Collections.Generic.List<string>();
+            }
+            while (_frameClasses.Count <= frame)
+                _frameClasses.Add(_frameClassesPrefix + (_frameClasses.Count + 1).ToString());
+            return _frameClasses[frame];
+        }
+
         private void SetFrame(int frame)
         {
-            RemoveFromClassList(frameClassPrefix + (_frame + 1));
+            RemoveFromClassList(FrameClass(_frame));
             _frame = frame;
-            AddToClassList(frameClassPrefix + (_frame + 1));
+            AddToClassList(FrameClass(_frame));
         }
     }
 }

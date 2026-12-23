@@ -33,6 +33,12 @@ namespace BMC.UI
 
         private float _deltaTime = 0.0f;
 
+        // FPS 面板的樣式與文字：OnGUI 每幀會被呼叫好幾次，文字每 0.25 秒才重組一次
+        private const float StatsInterval = 0.25f;
+        private GUIStyle _statsStyle;
+        private string _statsText;
+        private float _nextStatsTime;
+
         [RuntimeInitializeOnLoadMethod]
         static void OnRuntimeInitialized()
         {
@@ -135,16 +141,24 @@ namespace BMC.UI
 
         private void OnGUI()
         {
-            if (!ShowFPS) return;
+            if (!ShowFPS || Event.current.type != EventType.Repaint) return;
 
             int w = Screen.width, h = Screen.height;
-            GUIStyle style = new GUIStyle();
+            GUIStyle style = _statsStyle ??= new GUIStyle();
 
             // 調整顯示區域高度，避免文字被切掉 (從 2% 改為 10%)
             Rect rect = new Rect(20, 20, w, h * 10 / 100);
 
             style.alignment = TextAnchor.UpperLeft;
             style.fontSize = h * 2 / 100; // 字體大小維持
+
+            float now = Time.unscaledTime;
+            if (_statsText != null && now < _nextStatsTime)
+            {
+                GUI.Label(rect, _statsText, style);
+                return;
+            }
+            _nextStatsTime = now + StatsInterval;
 
             // --- 1. 計算 FPS ---
             float msec = _deltaTime * 1000.0f;
@@ -166,10 +180,9 @@ namespace BMC.UI
             // 格式: 
             // 16.6 ms (60 fps)
             // Mem: 150MB / 1024MB
-            string text = string.Format("{0:0.0} ms ({1:0.} fps)\nMem: {2}MB / {3}MB",
-                msec, fps, totalAlloc, totalReserved);
+            _statsText = $"{msec.ToString("0.0")} ms ({fps.ToString("0.")} fps)\nMem: {totalAlloc.ToString()}MB / {totalReserved.ToString()}MB";
 
-            GUI.Label(rect, text, style);
+            GUI.Label(rect, _statsText, style);
         }
     }
 }
