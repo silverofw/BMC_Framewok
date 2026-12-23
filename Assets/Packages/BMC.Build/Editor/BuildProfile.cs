@@ -68,6 +68,11 @@ namespace BMC.Build.Editor
         [Tooltip("離線母包：所有已設定的資源包會內建，並停用 CDN 整理與部署。")]
         public bool offlineBuild;
 
+        [Tooltip("用已經發出的版本號重打時直接中止，避免覆寫玩家手上那版的 CDN 資源與母包基準。"
+                 + "BuildBaseline 裡該版本的基準已進 git 版控就算已發出。只出熱更不受影響。"
+                 + "確定要取代時在命令列加 " + ShippedVersionGuard.OverrideFlag + "。")]
+        public bool protectShippedVersions = false;
+
         // =========================================================
         // CDN
         // =========================================================

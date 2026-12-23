@@ -1,5 +1,10 @@
 # BMC.Build
 
+## 1.16.0
+
+- Add BuildProfile.protectShippedVersions (off by default). When it is on, BuildAll stops before touching any file if the current version has already shipped, meaning its BuildBaseline/<Build Profile>/<version> folder is tracked in git. Rebuilding such a version would overwrite the CDN resources and the frozen baseline that players' installed builds rely on. If git cannot be used, an existing baseline folder counts as shipped.
+- BuildCodePatch is not affected. Pass -bmcReplaceShipped to replace a shipped build on purpose.
+
 ## 1.15.1
 
 - Fix compile errors with HybridCLR 10: AotGenerate referenced HybridCLR's internal CheckSettings class directly (CS0122). It is now set through reflection, and generation stops with a clear message if a future HybridCLR version renames it.

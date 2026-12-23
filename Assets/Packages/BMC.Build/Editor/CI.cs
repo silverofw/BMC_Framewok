@@ -26,6 +26,7 @@ namespace BMC.Build.Editor
     ///   -bmcFullVersion          這趟是完全版建置——BuildRunner 會把消費端專案標記為
     ///                            「完全版限定」的收集群組切成啟用再打包(見 BuildRunner.BuildAll)。
     ///                            消費端沒有這種群組的話這個旗標什麼都不做，可以放心一直帶著。
+    ///   -bmcReplaceShipped       BuildProfile 開了 protectShippedVersions 時，仍要用已發出的版本號重打
     ///   -bmcActiveBuildProfile &lt;資產路徑&gt;
     ///       出手前先把 Unity 6 的 Active Build Profile(UnityEditor.Build.Profile.BuildProfile，
     ///       決定 scripting define/輸出子資料夾名稱那個，跟上面的 BMC.Build.Editor.BuildProfile

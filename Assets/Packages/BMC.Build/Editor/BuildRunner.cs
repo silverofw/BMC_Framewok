@@ -205,6 +205,10 @@ namespace BMC.Build.Editor
                 return false;
             }
 
+            // 要在動到任何檔案之前擋
+            if (!ShippedVersionGuard.Check(profile))
+                return false;
+
             ApplyFullVersionOnlyGroups(fullVersion);
 
             var target = EditorUserBuildSettings.activeBuildTarget;
