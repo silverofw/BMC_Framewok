@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- gen_dark_theme.py: rules already scoped to `.bmc-theme--dark` are handwritten. They are no longer converted, and generated rules leave out the properties they set.
+
 ## 1.1.2
 
 - `UiIconAtlas` 找切片改用載入時建好的名稱表，不再每次逐張讀 `Object.name`（每讀一次就配置一個字串）。

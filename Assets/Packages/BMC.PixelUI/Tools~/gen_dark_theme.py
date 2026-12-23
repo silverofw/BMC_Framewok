@@ -13,6 +13,9 @@
 權重：每條深色規則比原規則多一個 class，所以永遠蓋過原規則；深色規則之間照原本的先後排，
 原本誰蓋誰，深色版也一樣。用 var(--x) 的宣告也照抄（顏色由變數宣告那條換算），才不會被別條深色規則蓋掉。
 
+手寫的優先：選擇器裡已經有 .bmc-theme--dark 的規則不再換算；它寫過的屬性，同一個對象的深色規則也不再產
+（產生的區塊在檔尾，權重相同時會蓋過手寫的，所以要讓開）。
+
 不換的：半透明（alpha < 1）的顏色——遮罩、陰影在深色模式照樣是暗的；舊配色（classic、wood、stone、arcane）
 與外框設定預覽的規則；FrameSet 區塊。
 深色外框：同一支會把 gen_frame_set.lua 的配色逐色換算寫成 frame_palettes_dark.lua，
@@ -30,6 +33,8 @@ END = "/* ==== DarkTheme 結束 ==== */"
 FRAMESET = ("/* ==== FrameSet", "/* ==== FrameSet 結束 ==== */")
 THEME = ".bmc-theme--dark"
 SKIP_SEL = re.compile(r"bmc-skin--(classic|wood|stone|arcane)|bmc-preview--|bmc-pshape--|bmc-pw--|bmc-ptheme--|bmc-skin-preview")
+THEME_CLASS = re.compile(re.escape(THEME) + r"(?![\w-])")
+SIDES = ("top", "right", "bottom", "left")
 SKIN = re.compile(r"\.bmc-skin--dotown(?![\w-])")
 NAMED = {"white": "#ffffff", "black": "#000000", "red": "#ff0000", "yellow": "#ffff00",
          "gray": "#808080", "grey": "#808080"}
@@ -139,11 +144,49 @@ def without_generated(text):
     return text
 
 
+def is_handwritten(one):
+    return bool(THEME_CLASS.search(one))
+
+
+def target_key(one):
+    """選擇器去掉深色 class、同一節的 class 不管先後，用來比對是不是同一個對象。"""
+    one = re.sub(r"\s*>\s*", " > ", THEME_CLASS.sub("", one)).split()
+    return " ".join("".join(sorted(re.findall(r"[.#:]?[^.#:]+", part))) for part in one)
+
+
+def style_rules(text):
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", strip_comments(without_generated(text))):
+        decls = [tuple(x.strip() for x in d.split(":", 1)) for d in m.group(2).split(";") if ":" in d]
+        yield [one.strip() for one in " ".join(m.group(1).split()).split(",") if one.strip()], decls
+
+
+def longhands(prop):
+    return [f"border-{side}-color" for side in SIDES] if prop == "border-color" else [prop]
+
+
+def handwritten(texts):
+    """手寫的深色規則：對象 → 寫過的屬性。"""
+    found = {}
+    for text in texts:
+        for selectors, decls in style_rules(text):
+            for one in filter(is_handwritten, selectors):
+                found.setdefault(target_key(one), set()).update(p for prop, _ in decls for p in longhands(prop))
+    return found
+
+
+def yield_to(owned, prop, value):
+    """手寫沒寫到的部分。border-color 只被寫走幾邊時，剩下的邊各自產。"""
+    left = [p for p in longhands(prop) if p not in owned]
+    if len(left) == len(longhands(prop)):
+        return [(prop, value)]
+    return [(p, value) for p in left]
+
+
 def dark_selector(sel):
     out = []
     for one in sel.split(","):
         one = one.strip()
-        if not one or SKIP_SEL.search(one):
+        if not one or SKIP_SEL.search(one) or is_handwritten(one):
             continue
         first = re.split(r"\s+|>", one, maxsplit=1)[0]
         if SKIN.search(first):
@@ -154,26 +197,30 @@ def dark_selector(sel):
     return ", ".join(out)
 
 
-def dark_rules(text):
-    text = strip_comments(without_generated(text))
+def dark_rules(text, owned=None):
+    """owned＝handwritten() 的結果；不給就只看這一份自己的手寫規則。"""
+    owned = handwritten([text]) if owned is None else owned
     rules = []
-    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text):
-        sel = dark_selector(" ".join(m.group(1).split()))
-        if not sel:
+    for selectors, source in style_rules(text):
+        # 逗號並列的選擇器，手寫規則管到的各自拆開，其餘照舊寫在同一條
+        groups = {}
+        for one in selectors:
+            sel = dark_selector(one)
+            if sel:
+                groups.setdefault(frozenset(owned.get(target_key(one), ())), []).append(sel)
+        if not groups:
             continue
+        sel = ", ".join(s for group in groups.values() for s in group)
         decls = []
-        for d in m.group(2).split(";"):
-            if ":" not in d:
-                continue
-            prop, val = (x.strip() for x in d.split(":", 1))
+        for prop, val in source:
             if not is_color_decl(prop, val):
                 continue
             mapped = COLOR_LIT.sub(lambda c: map_color(c.group(0)), val)
             if prop == "border-bottom-color" and val.startswith("#") and (".bmc-msg-orthogonal" in sel or ".bmc-orthogonal-ui" in sel):
                 # Raised edges stay just below the already-mapped face, rather than inverting to bright lines.
-                face = re.search(r"(?:^|;)\s*background-color\s*:\s*(#[0-9a-fA-F]{6})", m.group(2))
+                face = re.search(r"#[0-9a-fA-F]{6}", dict(source).get("background-color", ""))
                 if face:
-                    hex_face = map_color(face.group(1)).lstrip("#")
+                    hex_face = map_color(face.group(0)).lstrip("#")
                     rgb = tuple(int(hex_face[i:i + 2], 16) for i in (0, 2, 4))
                     lightness, a, b = to_lab(*rgb)
                     if ".bmc-orthogonal-ui" in sel:
@@ -183,9 +230,11 @@ def dark_rules(text):
                     mapped = "#%02x%02x%02x" % from_lab(max(0, lightness - edge_depth), a, b)
             if prop == "--orthogonal-depth-line":
                 mapped = "#0b1420"  # Raised and recessed neutral faces use the same edge.
-            decls.append(f"{prop}: {mapped};")
-        if decls:
-            rules.append(f"{sel} {{ {' '.join(decls)} }}")
+            decls.append((prop, mapped))
+        for taken, group in groups.items():
+            kept = [f"{p}: {v};" for prop, val in decls for p, v in yield_to(taken, prop, val)]
+            if kept:
+                rules.append(f"{', '.join(group)} {{ {' '.join(kept)} }}")
     return rules
 
 
@@ -281,8 +330,9 @@ def main():
         config = json.load(source)
     for target in config.get("styles", []):
         lines = []
+        owned = handwritten(read(source)[0] for source in target["sources"])
         for source in target["sources"]:
-            rules = dark_rules(read(source)[0])
+            rules = dark_rules(read(source)[0], owned)
             lines.append(f"/* 來源 {os.path.basename(source)}：{len(rules)} 條 */")
             lines.extend(rules)
         lines.extend(target.get("extraRules", []))
