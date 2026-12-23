@@ -55,7 +55,7 @@ BMC 的出版流程：HybridCLR 熱更 DLL、YooAsset 資源包、CDN 部署資�
 `BuildRunner` 出母包（`BuildAll`、`BuildOffline`）與只出熱更（`BuildCodePatch`）時，都會在動到任何檔案之前跑一次缺字檢查：
 
 - 有 `missing_in_build`：中止打包，並在 Console 列出缺的字。
-  - 這趟不出母包（只出熱更或只出資源）時，訊息會另外提醒：母包裡的字型熱更換不掉，補完子集後要重新出母包。
+  - 這趟不出母包（只出熱更或只出資源）時，訊息會另外提醒：補完子集後字型要跟著這次更新一起送出。字型打進資源包的，重新打資源包就會帶上新字；母包裡也有一份的（例如 Resources 或內建場景引用到），那一份要重新出母包才會換。
 - 只有 `not_in_full_font`：只記警告。
 - 暫時要跳過：設環境變數 `BMC_SKIP_FONTCHECK=1`，或在 Unity 命令列加 `-bmcSkipFontCheck`。
 

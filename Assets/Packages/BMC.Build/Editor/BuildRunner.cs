@@ -280,7 +280,7 @@ namespace BMC.Build.Editor
                 return false;
             }
 
-            // 子集字型缺字（專案沒有 FontSubsetSettings 時直接放行）。熱更換不掉母包裡的字型，訊息會提示要重出母包。
+            // 子集字型缺字（專案沒有 FontSubsetSettings 時直接放行）。訊息會提示補完子集後字型要跟著更新一起送出。
             if (!FontSubsetGate.CheckBeforeBuild(withoutPlayer: true))
                 return false;
 

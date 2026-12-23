@@ -1,5 +1,9 @@
 # BMC.Build
 
+## 1.17.1
+
+- The missing-character message for builds without a player no longer assumes the fonts live only in the player. It now says to regenerate the subset and ship the fonts with the same update: fonts packed into asset bundles change with the rebuilt bundles, and a copy inside the player (for example through Resources or a built-in scene) still needs a new player build.
+
 ## 1.17.0
 
 - Add font subsetting (Editor/FontSubset). A FontSubsetSettings asset (Assets > Create > BMC > Font Subset Settings, one per project) lists where the game's text lives (xlsx columns or whole sheets, plain text, JSON strings, UXML attributes, USS content, C# string literals, SRT subtitles by file name), the base characters and the fonts to subset (full source font, output font, languages, new family and PostScript names). Without the asset the feature is off.

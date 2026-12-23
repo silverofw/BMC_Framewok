@@ -37,7 +37,7 @@ namespace BMC.Build.Editor
         /// <summary>
         /// 打包前呼叫。回傳 false 代表要中止打包（原因已記在 Console）。
         /// </summary>
-        /// <param name="withoutPlayer">這趟不出母包（只出熱更或只出資源）。缺字時會另外提示：字型改了要重新出母包。</param>
+        /// <param name="withoutPlayer">這趟不出母包（只出熱更或只出資源）。缺字時會另外提示字型要怎麼送到玩家手上。</param>
         public static bool CheckBeforeBuild(bool withoutPlayer)
         {
             if (SkipRequested())
@@ -112,7 +112,8 @@ namespace BMC.Build.Editor
             }
             sb.AppendLine("請用 BMC/Build/字型/重新產生子集 補齊後再打包。");
             if (withoutPlayer)
-                sb.AppendLine("這趟不出母包：母包裡的字型熱更換不掉。補完子集後要重新出母包，新字才會出現在玩家手上。");
+                sb.AppendLine("這趟不出母包：補完子集後，字型要跟著這次更新一起送出。字型打進資源包的，重新打資源包就會帶上新字；"
+                    + "母包裡也有一份（例如 Resources 或內建場景引用到）的，那一份要重新出母包才會換。");
             sb.AppendLine($"要先跳過這道檢查：設環境變數 {SkipEnvironmentVariable}=1，或命令列加 {SkipArgument}。");
             sb.Append($"完整報告：{checkPath}");
             if (info.Length > 0) sb.Append("\n另外列出（不擋）：\n" + info);
