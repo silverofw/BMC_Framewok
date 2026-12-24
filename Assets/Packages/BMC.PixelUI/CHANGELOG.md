@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- `SettingListPanel.SelectGlyph`：「↑↓ 選擇」提示的圖名可以由專案換成只畫上下的圖。不設定就照舊顯示整顆十字鍵。
+
 ## 1.1.3
 
 - gen_dark_theme.py: rules already scoped to `.bmc-theme--dark` are handwritten. They are no longer converted, and generated rules leave out the properties they set.

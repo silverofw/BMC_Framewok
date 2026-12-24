@@ -120,7 +120,7 @@ namespace BMC.UIToolkit
 
         // ==========================================
         // 接收 UITMgr 傳遞過來的輸入指令
-        // 移動規則與 uGUI 版 JoypadPanel 逐條對應
+        // 移動規則與 uGUI 版 JoypadPanel 對應；只有往下不同：下一排不夠長時停到最後一格
         // ==========================================
 
         public virtual void OnInputUp()
@@ -143,6 +143,12 @@ namespace BMC.UIToolkit
             if (selectedItemIndex + gridWidth < joypadItems.Count)
             {
                 selectedItemIndex += gridWidth;
+                updateJoyItems();
+            }
+            else if (gridWidth > 0 && selectedItemIndex / gridWidth < (joypadItems.Count - 1) / gridWidth)
+            {
+                // 下面還有一排，只是正下方沒有格子
+                selectedItemIndex = joypadItems.Count - 1;
                 updateJoyItems();
             }
         }

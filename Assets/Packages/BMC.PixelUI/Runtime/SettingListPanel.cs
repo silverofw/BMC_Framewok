@@ -22,6 +22,9 @@ namespace BMC.PixelUI
         /// <summary>多語言。</summary>
         public static Func<string, string> Localize;
 
+        /// <summary>「↑↓ 選擇」提示用的圖名。預設是整顆十字鍵；圖集有只畫上下的圖時由消費端換掉。</summary>
+        public static string SelectGlyph = KeyGlyph.DPad;
+
         /// <summary>包裝分頁列（label, prev, next）。</summary>
         public static Action<Label, Action, Action> WrapPager;
 
@@ -178,7 +181,7 @@ namespace BMC.PixelUI
             titleLabel.text = TitleText;
             keys.Clear();
             if (serviceLayout)
-                keys.Add(new KeyHint().BindGlyph(KeyGlyph.DPad, "↑↓", Loc("COMMON_SELECT")).SetPulse(false));
+                keys.Add(new KeyHint().BindGlyph(SelectGlyph, "↑↓", Loc("COMMON_SELECT")).SetPulse(false));
             if (OptionsPerPage != int.MaxValue && optionCount > OptionsPerPage)
             {
                 keys.Add(new KeyHint().Bind(InputButton.ShoulderL, Loc("COMMON_PAGE")).SetPulse(false));
