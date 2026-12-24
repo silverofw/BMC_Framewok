@@ -19,6 +19,10 @@
  *   - 九宮格：-unity-slice-* → border-image（fill），圖片來源用不繼承的 --uitk-bg，
  *     所以 hover／選中換 background-image 時九宮格會跟著換。1 texel = --uitk-tex（參考 PPU 32 / 圖 PPU 16 = 2 點，640×360 點底版）。
  *   - -unity-text-align 是繼承屬性 → 繼承的 CSS 變數，只作用在「只有文字」的元素上（有子元素的格子不受影響）。
+ *   - flex-basis: 0 的橫排子項：外框寬度跟著內容縮時，Yoga 把它的寬當 0，瀏覽器卻拿它的文字寬去撐外框，
+ *     所以網頁正常、遊戲擠成一字一行。橫排裡 basis 0 的子項用 contain: inline-size，對外寬度也變 0，遊戲會壞的這裡一樣壞。
+ *   - 面板根的 name：UITMgr.ShowPanel 把 root.name 設成面板類別名，USS 可以寫 #SomePanel 這種規則；
+ *     loadUxml 照檔名（UIT_SomePanel.uxml）補上同一個 id，不然這類規則只在遊戲生效。
  *   - type selector（Label、Button…）→ .T-Label；:root → 範圍節點；:hover/:active 也接受 .uitk-hover/.uitk-active，好讓預覽強制顯示狀態。
  */
 const UITK = (() => {
@@ -61,6 +65,8 @@ const UITK = (() => {
     });
   }
 
+  // 只在自己這層有效，由父層的方向決定要不要套（見檔頭 flex-basis: 0）
+  for (const [name, initialValue] of [['--uitk-dir', 'column'], ['--uitk-fb', 'none']]) try { CSS.registerProperty({ name, syntax: '*', inherits: false, initialValue }); } catch (e) {}
   const ALIGN_V = { upper: 'flex-start', middle: 'center', lower: 'flex-end' };
   const ALIGN_H = { left: 'flex-start', center: 'center', right: 'flex-end' };
   // 文字元素的父寬／父高上限（見檔頭）
@@ -99,6 +105,8 @@ const UITK = (() => {
         case '-unity-letter-spacing': out.push(['letter-spacing', v]); break;
         case '-unity-word-spacing': out.push(['word-spacing', v]); break;
         case 'background-image': out.push(['background-image', v], ['--uitk-bg', v]); break;
+        case 'flex-direction': out.push([p, v], ['--uitk-dir', /^row/.test(v) ? 'row' : 'column']); break;
+        case 'flex-basis': out.push([p, v], ['--uitk-fb', /^0(px|%)?\b(?!\.)/.test(v) ? 'inline-size' : 'none']); break;
         case 'width': case 'height':   // 寫死尺寸的文字元素不套 Yoga 的父寬／父高上限（見檔頭）
           out.push([p, v], [p === 'width' ? '--uitk-mw' : '--uitk-mh', /^auto\b/.test(v) ? (p === 'width' ? CAP_W : CAP_H) : 'none']); break;
         case 'margin': case 'margin-left': case 'margin-right': case 'margin-top': case 'margin-bottom': {
@@ -159,6 +167,7 @@ ${scope} { --ui-px: 2px; --uitk-tex: 2px; font-family: '${FONT_FAMILY}', monospa
 ${W('*')} { box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 1; min-width: 0; min-height: 0;
   position: relative; border: 0 solid transparent; margin: 0; padding: 0;
   background-repeat: no-repeat; background-size: 100% 100%; background-position: center; }
+@container style(--uitk-dir: row) { ${W('*')} { contain: var(--uitk-fb, none); } }
 ${W('.uitk-text')} { display: block; flex-shrink: 0; line-height: 1.16667; /* Unity TextCore：Cubic 11 行高 14／12 em（app.js pixel-game-text-metrics 同值） */ text-align: var(--uitk-tah, left); white-space: inherit; overflow: inherit;
   text-overflow: inherit; -webkit-text-stroke: calc(var(--uitk-tow, 0px) * 2) var(--uitk-toc, transparent); paint-order: stroke fill; }
 ${W('.uitk-textonly')} { justify-content: var(--uitk-tav, flex-start); }
@@ -249,6 +258,7 @@ ${W('.unity-base-text-field__input, .unity-text-input')} { background-color: rgb
     const styles = [...top.getElementsByTagName('Style')].map(s => new URL(s.getAttribute('src'), location.origin + base).pathname);
     const root = el('TemplateContainer', 'uitk-template');
     root.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;';
+    const panel = /UIT_(\w+)\.uxml/.exec(url); if (panel) root.id = panel[1];
     for (const c of top.children) if (c.localName !== 'Style' && c.localName !== 'Template') root.appendChild(fromXml(c, base, urlMap));
     return { root, styles };
   }
@@ -303,6 +313,8 @@ ${W('.unity-base-text-field__input, .unity-text-input')} { background-color: rgb
   const ussVal = v => typeof v === 'number' || /^-?[\d.]+(px|%)?$/.test(v) || /^rgba?\(/.test(v) ? v
     : v === 'NoWrap' ? 'nowrap' : String(v).replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 
+  /** 快照過期：遊戲已拿掉的節點，由專案設定 snapshotSkipClasses 列 class 名略過。 */
+  const skipClass = n => (config.snapshotSkipClasses || []).some(c => (n.cls || '').split(' ').includes(c));
   /** 快照節點 → DOM。回 Promise（圖要非同步裁）。 */
   async function fromSnapshot(n) {
     const types = n.type.split(',');
@@ -332,7 +344,7 @@ ${W('.unity-base-text-field__input, .unity-text-input')} { background-color: rgb
         console.warn('UI preview image unavailable:', source, error);
       }
     } else if (n.tex) d.style.backgroundColor = 'rgba(0,0,0,.35)';   // RenderTexture（小地圖）：只留位置
-    const kids = await Promise.all((n.kids || []).map(fromSnapshot));
+    const kids = await Promise.all((n.kids || []).filter(k => !skipClass(k)).map(fromSnapshot));
     for (const k of kids) d.appendChild(k);
     refresh(d);
     return d;
