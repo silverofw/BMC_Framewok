@@ -33,6 +33,13 @@ namespace BMC.UIToolkit
         /// </summary>
         public static bool DismissPreviousOnNext = true;
 
+        /// <summary>
+        /// 每一則要顯示前叫一次，讓專案補圖示或換位置：面板根節點、文字的鍵值（<see cref="Show(string, float)"/> 沒有鍵值，是 null）、
+        /// 呼叫時帶的參數（可能是 null）。文字已經填好；沒設定就是純文字。
+        /// 參數可以多帶一個格式字串用不到的物件（例如圖示），<see cref="LocalMgr"/> 套字時會略過，這裡再取出來。
+        /// </summary>
+        public static Action<VisualElement, string, object[]> Dress;
+
         /// <summary>佇列中下一則可以出現的時間點（Time.realtimeSinceStartupAsDouble）</summary>
         private static double nextShowTime;
 
@@ -57,19 +64,26 @@ namespace BMC.UIToolkit
             ShowInternal(info, delayFrame).Forget();
         }
 
+        /// <summary>已經決定好的文字，另外帶一個給 <see cref="Dress"/> 用的物件（例如圖示）。</summary>
+        public static void Show(string info, object tag, float delayFrame = 3f)
+        {
+            Log.Verbose($"[Toast] {info}");
+            ShowInternal(info, delayFrame, null, new[] { tag }).Forget();
+        }
+
         public static void Local(string key, float delayFrame = 3f)
         {
             Log.Verbose($"[Toast] {key}");
-            ShowInternal(LocalMgr.Instance.Local(key), delayFrame).Forget();
+            ShowInternal(LocalMgr.Instance.Local(key), delayFrame, key).Forget();
         }
 
         public static void LocalFormat(string key, params object[] args)
         {
             Log.Verbose($"[Toast] {key}");
-            ShowInternal(LocalMgr.Instance.LocalFormat(key, args), 2.5f).Forget();
+            ShowInternal(LocalMgr.Instance.LocalFormat(key, args), 2.5f, key, args).Forget();
         }
 
-        private static async UniTaskVoid ShowInternal(string info, float staySeconds)
+        private static async UniTaskVoid ShowInternal(string info, float staySeconds, string key = null, object[] args = null)
         {
             // 排隊：在呼叫當下就決定順序與出現時間，所以同一幀進來的多則會依呼叫順序錯開
             double now = Time.realtimeSinceStartupAsDouble;
@@ -89,7 +103,7 @@ namespace BMC.UIToolkit
                 latest.DismissEarly();
             latest = panel;
 
-            panel.Play(info, staySeconds);
+            panel.Play(info, staySeconds, key, args);
         }
 
         private VisualElement box;
@@ -116,10 +130,14 @@ namespace BMC.UIToolkit
                 latest = null;
         }
 
-        private void Play(string info, float staySeconds)
+        private void Play(string info, float staySeconds, string key, object[] args)
         {
             if (infoLabel != null)
                 infoLabel.text = info;
+
+            // 補圖失敗不能連字都不顯示
+            try { Dress?.Invoke(Root, key, args); }
+            catch (Exception e) { Log.Error($"[Toast] Dress: {e}"); }
 
             if (box == null)
             {
