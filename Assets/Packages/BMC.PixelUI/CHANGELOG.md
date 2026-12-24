@@ -3,6 +3,7 @@
 ## 1.2.0
 
 - `SettingListPanel.SelectGlyph`：「↑↓ 選擇」提示的圖名可以由專案換成只畫上下的圖。不設定就照舊顯示整顆十字鍵。
+- **行為改變**：`SettingListPanel` 分頁清單的換頁鍵從 LB／RB 與右搖桿左右，改成只有 LT／RT。底部提示的 LT、RT 併成一組，前一顆掛 `bmc-keyhint--lead`。專案有注入 `TryPageHint` 的，要改成認 `TriggerL`／`TriggerR`。
 
 ## 1.1.3
 

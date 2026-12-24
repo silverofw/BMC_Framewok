@@ -184,8 +184,11 @@ namespace BMC.PixelUI
                 keys.Add(new KeyHint().BindGlyph(SelectGlyph, "↑↓", Loc("COMMON_SELECT")).SetPulse(false));
             if (OptionsPerPage != int.MaxValue && optionCount > OptionsPerPage)
             {
-                keys.Add(new KeyHint().Bind(InputButton.ShoulderL, Loc("COMMON_PAGE")).SetPulse(false));
-                keys.Add(new KeyHint().Bind(InputButton.ShoulderR, Loc("COMMON_PAGE")).SetPulse(false));
+                // 兩顆併一組：前一顆只放鍵帽
+                var lead = new KeyHint().Bind(InputButton.TriggerL).SetPulse(false);
+                lead.AddToClassList("bmc-keyhint--lead");
+                keys.Add(lead);
+                keys.Add(new KeyHint().Bind(InputButton.TriggerR, Loc("COMMON_PAGE")).SetPulse(false));
             }
             keys.Add(new KeyHint().Bind(InputButton.A, Loc(ApplyKey)).SetPulse(false));
             BuildExtraKeys(keys);
@@ -200,18 +203,13 @@ namespace BMC.PixelUI
                 ClosePanel();
         }
 
-        public override void OnInputShoulderLeft()
+        public override void OnInputTriggerLeft()
         {
-            if (OptionsPerPage == int.MaxValue) base.OnInputShoulderLeft(); else MoveOptionPage(-1);
+            if (OptionsPerPage == int.MaxValue) base.OnInputTriggerLeft(); else MoveOptionPage(-1);
         }
-        public override void OnInputShoulderRight()
+        public override void OnInputTriggerRight()
         {
-            if (OptionsPerPage == int.MaxValue) base.OnInputShoulderRight(); else MoveOptionPage(1);
-        }
-        public override void OnInputStickR(Vector2 v)
-        {
-            if (OptionsPerPage == int.MaxValue) { base.OnInputStickR(v); return; }
-            if (v.x < 0) MoveOptionPage(-1); else if (v.x > 0) MoveOptionPage(1);
+            if (OptionsPerPage == int.MaxValue) base.OnInputTriggerRight(); else MoveOptionPage(1);
         }
 
         public override void OnInputA() => Apply();
