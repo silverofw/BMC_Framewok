@@ -72,7 +72,6 @@ namespace BMC.UIToolkit
         }
 
         private VisualElement cover;
-        private VisualElement barRoot;
         private VisualElement barFill;
         private VisualElement barCursor;
         private VisualElement spinner;
@@ -107,7 +106,6 @@ namespace BMC.UIToolkit
             Root.pickingMode = PickingMode.Position;
 
             cover = Root.Q<VisualElement>("cover");
-            barRoot = Root.Q<VisualElement>("bar-root");
             barFill = Root.Q<VisualElement>("bar-fill");
             barCursor = Root.Q<VisualElement>("bar-cursor");
             spinner = Root.Q<VisualElement>("spinner");
@@ -161,8 +159,8 @@ namespace BMC.UIToolkit
             barFill?.RemoveFromClassList("bmc-load-bar__fill--complete");
             barCursor?.RemoveFromClassList("bmc-load-bar__cursor--complete");
 
+            // 進度條跟著遮罩一起淡入；等淡入完才顯示的話，前半秒是一個空框
             UpdateUI(0f);
-            SetBarVisible(false);
         }
 
         private async UniTaskVoid PerformShowSequence()
@@ -179,7 +177,6 @@ namespace BMC.UIToolkit
             if (IsClosed)
                 return;
 
-            SetBarVisible(true);
             startTime = Time.realtimeSinceStartup;
             lastProgressTime = startTime;
             isLoading = true;
@@ -241,12 +238,6 @@ namespace BMC.UIToolkit
             }
         }
 
-        private void SetBarVisible(bool visible)
-        {
-            if (barRoot != null)
-                barRoot.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-
         /// <param name="tip">選填的提示文字，不帶或傳空字串就不顯示提示列</param>
         public void SetProgress(int progress, string tip = null)
         {
@@ -296,7 +287,7 @@ namespace BMC.UIToolkit
             if (IsClosed)
                 return;
 
-            // 【不要在這裡 SetBarVisible(false)】那會讓進度條在淡出開始的瞬間憑空消失，
+            // 【不要在這裡藏進度條】那會讓進度條在淡出開始的瞬間憑空消失，
             // 只剩一片遮罩在淡。讓它跟著 cover 一起淡掉，收尾才完整。
             cover?.RemoveFromClassList("bmc-load-cover--shown");
 
