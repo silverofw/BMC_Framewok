@@ -490,7 +490,7 @@ namespace InfiniteMap.Unity
                 // 目標檔裡其他實體維持檔案上的樣子（已壓縮的照舊），只把這一個壓好放進去
                 chunkProto.Entities.Add(ForDisk(entityProto, mustCopy: false));
                 byte[] dataToSave = chunkProto.ToByteArray();
-                await File.WriteAllBytesAsync(filePath, dataToSave);
+                ChunkFile.Write(filePath, dataToSave);
                 return true;
             }
             catch (System.Exception ex)
@@ -722,6 +722,8 @@ namespace InfiniteMap.Unity
             await UniTask.SwitchToMainThread();
 
             ChunkProto proto = BuildChunkProto(chunk, handOverStrays);
+            // 抄好內容當下的序號：排隊時被更新的一份搶先寫完，這一份就不寫了
+            long ticket = ChunkFile.NextTicket();
 
             // 【重要】fileName/filePath 要在切執行緒「之前」先算好：_saveDirectory 在
             // IsEditorMode(地圖編輯器烘焙工作流程)時會即時呼叫 Application.dataPath，這是
@@ -738,7 +740,7 @@ namespace InfiniteMap.Unity
 
             var fileLock = GetFileLock(filePath);
             await fileLock.WaitAsync();
-            try { await File.WriteAllBytesAsync(filePath, dataToSave); }
+            try { ChunkFile.Write(filePath, dataToSave, ticket); }
             catch (Exception e) { Debug.LogError($"[IO] 寫入存檔失敗 {chunk.Pos}: {e}"); }
             finally { fileLock.Release(); }
 
@@ -778,10 +780,11 @@ namespace InfiniteMap.Unity
                 try
                 {
                     byte[] dataToSave = BuildChunkProto(chunk, handOverStrays: false).ToByteArray();
+                    long ticket = ChunkFile.NextTicket();
                     locked = fileLock.Wait(lockTimeoutMs);
                     if (!locked)
                         Debug.LogWarning($"[Quit] {chunk.Pos} 的存檔鎖 {lockTimeoutMs}ms 內拿不到，照寫");
-                    File.WriteAllBytes(filePath, dataToSave);
+                    ChunkFile.Write(filePath, dataToSave, ticket);
                     saved++;
                 }
                 catch (Exception e) { Debug.LogError($"[Quit] 寫入存檔失敗 {chunk.Pos}: {e}"); }
