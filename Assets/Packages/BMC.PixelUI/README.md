@@ -14,6 +14,10 @@ SettingListPanel, KeyHint, QtyPicker and JoypadHintShell need BMC.Input 1.3.0. W
 
 Create one UiMotionPlayer per panel and call Stop from OnClose. Pass the JoypadPanel so any button first jumps to the finished state and then acts normally. Lengths and per-frame shapes live in UiMotion; panels do not write their own seconds. Wire UiMotion.Source to the player setting (Standard, Slow, Reduced). Play is the entry for a custom one-off step; it respects the same setting.
 
+## Quantity picker
+
+QtyPicker owns the layout, keys and clamping. Pass a QtyExtra as the last argument of Open to show the remaining count and the money cell, to block confirming with a reason, or to change what "all" selects. Cells without a function stay hidden. Wire CreateItemCell, BindItemCell and BindMoneyIcon before creating the first picker, and style the bmc-qty classes in the consumer's USS.
+
 ## Generators
 
 All Python entry points support --help. The glyph and key generators use Pillow. Aseprite is required for glyph and frame export; key export can also fall back to Pillow.

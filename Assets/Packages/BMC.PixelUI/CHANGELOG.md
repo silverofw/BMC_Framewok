@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- `QtyPicker` 換版面：左邊道具圖，右邊加減、進度條與兩格資料，底下一列「1 個、全部、確定」；加減與取消的按鍵寫在按鍵列，拿掉獨立的提示行與取消鈕（點黑幕照樣取消）。
+- 新增 `QtyExtra`，經 `Open` 最後一個參數傳入：左格（留下、買完有）、右格（得到、要付）、不能確定的原因、「全部」選幾個。沒傳的格子不顯示，原本的呼叫不用改。
+- 新增 `QtyPicker.BindMoneyIcon`（右格的圖）與 `Denied`（不能確定時按了確定）。
+- **樣式要跟著補**：新增 `bmc-qty__body`、`__side`、`__gauge`、`__gauge-fill`、`__extra`、`__cell`、`__cell--remain`、`__cell--money`、`__cell--short`、`__cell-caption`、`__cell-line`、`__cell-icon`、`__cell-value`、`__action--ok`、`__action--blocked`；`bmc-qty__hint` 不再使用。
+
 ## 1.3.0
 
 - 新增 `UiMotionPlayer`：一張面板的動效（開窗、依序打開、按下、換頁、不能按、停著換圖、停著的角色、數字跑動、拿到東西、蓋印）。給了 `JoypadPanel` 就會在每次按鍵之前先跳到演完。
