@@ -30,6 +30,9 @@ namespace BMC.PixelUI
 
         protected VisualElement Detail { get; private set; }
 
+        /// <summary>這張面板的動效：開窗、按下、換頁、不能按都由底座播。</summary>
+        protected UiMotionPlayer Motion { get; private set; }
+
         VisualElement list, keys;
         Label titleLabel, pageHint;
         int page, optionCount;
@@ -52,6 +55,8 @@ namespace BMC.PixelUI
         protected virtual string ApplyKey => "SETTING_APPLY";
         protected virtual string CancelKey => "SETTING_CANCEL";
         protected virtual bool CloseOnApply => true;
+        /// <summary>停在的這一項現在能不能按「確認」。不能時照樣送出（面板自己說原因），那一列晃一下。</summary>
+        protected virtual bool CanApply => true;
         protected virtual bool WideList => false;
         protected virtual void BuildDetail(VisualElement detail) { }
         protected virtual void BuildExtraKeys(VisualElement keys) { }
@@ -101,8 +106,16 @@ namespace BMC.PixelUI
             if (serviceLayout) keys.AddToClassList("bmc-item-actions__hints");
             box.Add(keys);
 
+            Motion = new UiMotionPlayer(Root, this);
             BuildDetail(Detail);
             Rebuild();
+            Motion.Open(box);
+        }
+
+        protected override void OnClose()
+        {
+            base.OnClose();
+            Motion?.Stop();
         }
 
         protected void Rebuild()
@@ -164,7 +177,7 @@ namespace BMC.PixelUI
             int next = Mathf.Clamp(page + delta, 0, pages - 1);
             if (next == page) return;
             int index = Mathf.Min(next * OptionsPerPage + selectedItemIndex, labels.Count - 1);
-            RenderOptions(labels, index);
+            Motion.Page(list, null, delta, () => RenderOptions(labels, index));
         }
 
         /// <summary>遊戲可覆寫／另掛靜態，查傳授清單分頁提示。</summary>
@@ -198,6 +211,11 @@ namespace BMC.PixelUI
         void Apply()
         {
             if (SelectionIndex < 0 || SelectionIndex >= optionCount) return;
+            var cell = joypadItems[selectedItemIndex];
+            if (CanApply)
+                Motion.Press(cell);
+            else
+                Motion.Deny(cell);
             Commit(SelectionIndex);
             if (CloseOnApply)
                 ClosePanel();

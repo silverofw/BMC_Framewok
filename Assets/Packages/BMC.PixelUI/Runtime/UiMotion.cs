@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace BMC.PixelUI
 {
@@ -30,6 +31,8 @@ namespace BMC.PixelUI
         public const float Deny = 0.15f;
         /// <summary>停著的角色每格多久。照遊戲原速，不跟玩家選的快慢走。</summary>
         public const float Idle = 0.16f;
+        /// <summary>停著的圖上下動，多久換一次。</summary>
+        public const float Bob = 0.4f;
         public const float Count = 0.4f, CountFlash = 0.15f;
         public const float Got = 0.2f;
         public const float Stamp = 0.13f, Bits = 0.45f;
@@ -58,6 +61,21 @@ namespace BMC.PixelUI
 
         /// <summary>游標換一次幾毫秒。游標是在指出選到哪裡，減少時也照播。</summary>
         public static long CursorMs => (long)(Cursor * 1000f) * (Mode == UiMotionMode.Slow ? 2 : 1);
+
+        /// <summary>
+        /// 停著的圖輪流加上、拿掉一個 class（通常是往下 2 點）。跟著元素走：離開畫面就停，不用另外關。
+        /// 玩家選「減少」時停在原位，「慢一點」時隔兩倍久；改了設定馬上生效。
+        /// </summary>
+        /// <param name="late">比別的慢幾秒換，好幾隻排在一起時才不會整齊劃一。</param>
+        public static void Swing(VisualElement el, string downClass, float late = 0f)
+        {
+            int n = 0;
+            el.schedule.Execute(() => el.EnableInClassList(downClass, SwingDown(Mode, ++n))).Every((long)((Bob + late) * 1000f));
+        }
+
+        /// <summary>第 <paramref name="n"/> 次輪到時要不要在下面。</summary>
+        public static bool SwingDown(UiMotionMode mode, int n)
+            => mode != UiMotionMode.Reduced && n / (int)ScaleOf(mode) % 2 == 1;
 
         // ---- 每一格的樣子；t 是 0～1 的進度 ----
 

@@ -16,10 +16,16 @@ namespace BMC.UIToolkit
     /// 【自己每幀算，不用 USS transition】transition 跑到一半改時間，正在跑的那一次不受影響，
     /// 「直接開完」就停不下來；自己算也才能讓邊緣落在整數點上。
     /// </summary>
-    public sealed class ScrollFold
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    public sealed partial class ScrollFold
     {
         /// <summary>展開、收起各多久（毫秒）。開是給人看的，關不能擋路，所以關比較快。</summary>
         public const int OpenMs = 250, CloseMs = 150;
+        /// <summary>
+        /// 開關動畫的長度乘幾倍，專案接玩家的設定進來；沒接就是 1。給 0 就不演，當場開完、關掉。
+        /// </summary>
+        public static System.Func<float> Scale;
+
         /// <summary>遮罩分幾階變暗、變亮，不做連續漸層。</summary>
         const int FadeSteps = 3;
 
@@ -42,12 +48,19 @@ namespace BMC.UIToolkit
         {
             if (box == null)
                 return;
+            float scale = Speed;
             Opening = true;
+            if (scale <= 0f)
+            {
+                Finish();
+                return;
+            }
             Fold(0f);
             Dim(0f);
             ShowContent(false);
-            Run(ms =>
+            Run(real =>
             {
+                float ms = real / scale;
                 // 開啟之後才加進來的內容（例如專案補的按鍵提示）也要一起藏
                 ShowContent(false);
                 Dim(ms / (dimMs > 0 ? dimMs : OpenMs));
@@ -76,15 +89,20 @@ namespace BMC.UIToolkit
             if (box == null)
                 return;
             Finish();
+            float ms = CloseMs * Speed;
+            if (ms <= 0f)
+                return;
             ShowContent(false);
-            Run(ms =>
+            Run(passed =>
             {
-                float left = 1f - Mathf.Clamp01(ms / CloseMs);
+                float left = 1f - Mathf.Clamp01(passed / ms);
                 Fold(left);
                 Dim(left);
             });
-            await UniTask.Delay(CloseMs, ignoreTimeScale: true, cancellationToken: token);
+            await UniTask.Delay(Mathf.CeilToInt(ms), ignoreTimeScale: true, cancellationToken: token);
         }
+
+        static float Speed => Scale?.Invoke() ?? 1f;
 
         /// <summary>每幀叫一次，給從第一次叫到現在過了幾毫秒。</summary>
         void Run(System.Action<float> step)
