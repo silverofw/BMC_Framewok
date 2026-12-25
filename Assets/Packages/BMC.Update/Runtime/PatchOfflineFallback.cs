@@ -13,9 +13,22 @@ namespace BMC.Update
     /// 2. 沒有上次版本、快取載入失敗、或需要下載卻連不上 → 銷毀包裹，改用 OfflinePlayMode 跑安裝包內建的版本。
     /// 「上次成功的版本」記在 PlayerPrefs，key 由 BMC.Build.PatchPackageFallback 決定(帶 App 版本號)。
     /// </summary>
-    internal static class PatchOfflineFallback
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+    internal static partial class PatchOfflineFallback
     {
         public const string UsingCachedVersionKey = "UsingCachedVersion";
+
+        /// <summary>
+        /// 這次啟動已經確定 CDN 連不上（逾時或連線失敗，不含 404 這類伺服器有回應的錯誤）。
+        /// 成立後後面的包裹不再發版本請求，直接走退路，網路被擋住時不用每個包裹各等一次逾時。
+        /// </summary>
+        public static bool CdnUnreachable;
+
+        /// <summary>CDN 版本請求逾時秒數。版本檔只有幾十個位元組，正常網路一秒內就回。</summary>
+        public const int VersionRequestTimeout = 8;
+
+        /// <summary>CDN 連不上時，讀快取清單的逾時（快取在就不連網；不在才會下載）。</summary>
+        public const int OfflineManifestTimeout = 8;
 
         public static void SaveLastGoodVersion(string packageName, string packageVersion)
             => PatchPackageFallback.SaveLastGoodVersion(packageName, Application.version, packageVersion);

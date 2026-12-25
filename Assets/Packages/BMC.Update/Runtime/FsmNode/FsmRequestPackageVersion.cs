@@ -30,13 +30,29 @@ namespace BMC.Update
         {
             var packageName = (string)_machine.GetBlackboardValue("PackageName");
             var package = YooAssets.GetPackage(packageName);
-            // 斷網時不要卡 60 秒才進遊戲
-            var operation = package.RequestPackageVersionAsync(new RequestPackageVersionOptions(true, 10));
-            yield return operation;
-
-            if (operation.Status != EOperationStatus.Succeeded)
+            bool hostMode = PatchOfflineFallback.IsHostPlayMode(_machine);
+            RequestPackageVersionOperation operation = null;
+            if (hostMode && PatchOfflineFallback.CdnUnreachable)
             {
-                Debug.LogWarning(operation.Error);
+                Debug.LogWarning($"[{packageName}] 前面已確定連不上資源伺服器，不再請求版本");
+            }
+            else
+            {
+                // 斷網時不要卡 60 秒才進遊戲
+                float started = Time.realtimeSinceStartup;
+                operation = package.RequestPackageVersionAsync(
+                    new RequestPackageVersionOptions(true, PatchOfflineFallback.VersionRequestTimeout));
+                yield return operation;
+                // 等滿逾時才失敗＝連線卡住；之後的包裹同一台伺服器，不必再等一輪
+                if (operation.Status != EOperationStatus.Succeeded
+                    && Time.realtimeSinceStartup - started >= PatchOfflineFallback.VersionRequestTimeout - 0.5f)
+                    PatchOfflineFallback.CdnUnreachable = true;
+            }
+
+            if (operation == null || operation.Status != EOperationStatus.Succeeded)
+            {
+                if (operation != null)
+                    Debug.LogWarning(operation.Error);
                 if (PatchOfflineFallback.IsHostPlayMode(_machine) == false)
                 {
                     PatchEventDefine.PackageVersionRequestFailed.SendEventMessage();

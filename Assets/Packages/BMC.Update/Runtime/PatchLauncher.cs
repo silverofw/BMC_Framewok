@@ -69,6 +69,7 @@ namespace BMC.Update
         private void Start()
         {
             CdnUrl = cdnUrl;
+            PatchOfflineFallback.CdnUnreachable = false;
             Init().Forget();
         }
 
@@ -146,7 +147,7 @@ namespace BMC.Update
             Debug.Log($"[Network] 請求 URL: {url}");
             using (var webRequest = new UnityWebRequest(url))
             {
-                webRequest.timeout = 15;
+                webRequest.timeout = PatchOfflineFallback.VersionRequestTimeout;
                 webRequest.downloadHandler = new DownloadHandlerBuffer();
                 webRequest.SetRequestHeader("Content-Type", "application/json");
                 webRequest.SetRequestHeader("charset", "utf-8");
@@ -155,6 +156,8 @@ namespace BMC.Update
                 {
                     await webRequest.SendWebRequest().ToUniTask(cancellationToken: cts.Token);
 
+                    if (webRequest.result == UnityWebRequest.Result.ConnectionError)
+                        PatchOfflineFallback.CdnUnreachable = true; // 逾時、DNS、連線失敗；404 不算
                     if (webRequest.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogError(webRequest.error == "Request timed out"

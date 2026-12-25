@@ -31,7 +31,9 @@ namespace BMC.Update
             var packageName = (string)_machine.GetBlackboardValue("PackageName");
             var packageVersion = (string)_machine.GetBlackboardValue("PackageVersion");
             var package = YooAssets.GetPackage(packageName);
-            var operation = package.LoadPackageManifestAsync(new LoadPackageManifestOptions(packageVersion, 60));
+            // 連不上 CDN 時用的是上次成功的版本，清單通常在快取裡不必連網；萬一不在，也不要等滿 60 秒
+            int timeout = PatchOfflineFallback.CdnUnreachable ? PatchOfflineFallback.OfflineManifestTimeout : 60;
+            var operation = package.LoadPackageManifestAsync(new LoadPackageManifestOptions(packageVersion, timeout));
             yield return operation;
 
             if (operation.Status != EOperationStatus.Succeeded)
