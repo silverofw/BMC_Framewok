@@ -15,11 +15,19 @@ namespace BMC.UIToolkit
             {
                 if (LocalMgr.Instance.IsReady)
                     return Supported(LocalMgr.Instance.CrtLang);
-                if (Enum.TryParse(PlayerPrefs.GetString(PreferenceKey, string.Empty), out SystemLanguage cached)
-                    && IsSupported(cached))
-                    return cached;
-                return Supported(Application.systemLanguage);
+                return Startup(PlayerPrefs.GetString(PreferenceKey, string.Empty), Application.systemLanguage);
             }
+        }
+
+        /// <summary>
+        /// 語系表還沒載入時用哪個語言：先看記住的，沒有或認不得就看系統語言，都不支援用英文。
+        /// 系統只回報「中文」、分不出繁簡時當繁中。
+        /// </summary>
+        public static SystemLanguage Startup(string remembered, SystemLanguage system)
+        {
+            if (Enum.TryParse(remembered, out SystemLanguage cached) && IsSupported(cached))
+                return cached;
+            return system == SystemLanguage.Chinese ? SystemLanguage.ChineseTraditional : Supported(system);
         }
 
         public static bool IsSupported(SystemLanguage language)

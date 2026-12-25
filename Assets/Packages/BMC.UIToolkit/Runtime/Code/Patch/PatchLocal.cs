@@ -7,16 +7,12 @@ namespace BMC.UIToolkit
     /// 熱更新畫面專用的內建多語表。
     /// Patch 場景執行時熱更 DLL（含專案的多語系統與存檔裡的語言設定）和 YooAsset 資源都還沒載入，
     /// 所以這裡另備一份小表，只收熱更新畫面會用到的字。
-    /// 語言只看系統語言：有支援就用，否則英文。
+    /// 語言看 <see cref="LoadingLanguage.Current"/>：先用玩家上次選的，沒有就看系統語言，都不支援用英文。
     /// 專案要換字（例如標題）或加字，在 PatchView 開始顯示前呼叫 <see cref="Set"/>。
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class PatchLocal
     {
-        private enum Lang { TC, EN, JP, SC }
-
-        private static readonly Lang _lang = Detect();
-
         // 每列依序是 繁中、英文、日文、簡中
         private static readonly Dictionary<string, string[]> _table = new Dictionary<string, string[]>
         {
@@ -82,12 +78,18 @@ namespace BMC.UIToolkit
         /// <summary>
         /// 取得目前語言的文字；表裡沒有的 key 原樣傳回，方便看出漏了哪個字。
         /// </summary>
-        public static string Get(string key)
+        public static string Get(string key) => Get(key, LoadingLanguage.Current);
+
+        /// <summary>取得指定語言的文字；不支援的語言用英文。</summary>
+        public static string Get(string key, SystemLanguage language)
         {
             if (key != null && _table.TryGetValue(key, out var texts))
-                return texts[(int)_lang];
+                return texts[Column(language)];
             return key;
         }
+
+        /// <summary>表裡現有的全部 key。</summary>
+        public static IEnumerable<string> Keys => _table.Keys;
 
         public static string Format(string key, params object[] args)
         {
@@ -102,20 +104,12 @@ namespace BMC.UIToolkit
             _table[key] = new[] { tc, en, jp, sc };
         }
 
-        private static Lang Detect()
+        private static int Column(SystemLanguage language) => language switch
         {
-            switch (Application.systemLanguage)
-            {
-                case SystemLanguage.ChineseSimplified:
-                    return Lang.SC;
-                case SystemLanguage.ChineseTraditional:
-                case SystemLanguage.Chinese:
-                    return Lang.TC;
-                case SystemLanguage.Japanese:
-                    return Lang.JP;
-                default:
-                    return Lang.EN;
-            }
-        }
+            SystemLanguage.ChineseTraditional => 0,
+            SystemLanguage.Japanese => 2,
+            SystemLanguage.ChineseSimplified => 3,
+            _ => 1
+        };
     }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.1
+
+- `PatchLocal` 改看 `LoadingLanguage.Current`：開機更新畫面用玩家上次選的語言，沒有記錄才看系統語言。以前只看系統語言。
+- `LoadingLanguage.Startup(remembered, system)`：語系表載入前的語言判斷，不碰 PlayerPrefs，可以直接測。系統只回報「中文」時當繁中（`PatchLocal` 原本就這樣，`LoadPanel` 起始提示以前會變英文）。
+- 新增 `PatchLocal.Get(key, language)` 與 `PatchLocal.Keys`。
+
 ## 1.14.0
 
 - `ScrollFold.Scale`：開關動畫的長度乘幾倍，專案接玩家的快慢設定；給 0 就當場開完、關掉。沒接時跟以前一樣。
