@@ -24,8 +24,8 @@ namespace BMC.Update
         /// </summary>
         public static bool CdnUnreachable;
 
-        /// <summary>CDN 版本請求逾時秒數。版本檔只有幾十個位元組，正常網路一秒內就回。</summary>
-        public const int VersionRequestTimeout = 8;
+        /// <summary>CDN 版本請求逾時秒數，跟原本資源包版本請求一樣，慢速網路不會比以前更容易失敗。</summary>
+        public const int VersionRequestTimeout = 10;
 
         /// <summary>CDN 連不上時，讀快取清單的逾時（快取在就不連網；不在才會下載）。</summary>
         public const int OfflineManifestTimeout = 8;

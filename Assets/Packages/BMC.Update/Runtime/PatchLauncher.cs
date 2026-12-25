@@ -156,8 +156,6 @@ namespace BMC.Update
                 {
                     await webRequest.SendWebRequest().ToUniTask(cancellationToken: cts.Token);
 
-                    if (webRequest.result == UnityWebRequest.Result.ConnectionError)
-                        PatchOfflineFallback.CdnUnreachable = true; // 逾時、DNS、連線失敗；404 不算
                     if (webRequest.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogError(webRequest.error == "Request timed out"
@@ -178,6 +176,11 @@ namespace BMC.Update
                 {
                     Debug.LogError($"[Network] 錯誤或發生例外: {ex.Message}");
                 }
+
+                // UniTask 遇到連線錯誤會丟例外，所以放在 try 外面判斷。
+                // 逾時、DNS、連線失敗才算連不上；404 等伺服器有回應的不算。
+                if (webRequest.result == UnityWebRequest.Result.ConnectionError)
+                    PatchOfflineFallback.CdnUnreachable = true;
             }
 
             var appVersion = Application.version;
