@@ -52,14 +52,16 @@ namespace BMC.PixelUI
                 corners[0].style.right = -gap; corners[0].style.top = -gap;
                 corners[1].style.left = -gap; corners[1].style.bottom = -gap;
             }
-            var animation = owner.schedule.Execute(() => { outward = !outward; Draw(); }).Every(300);
+            var animation = owner.schedule.Execute(() => { outward = !outward; Draw(); }).Every(UiMotion.CursorMs);
             animation.Pause();
+            // 快慢是玩家的設定，每次開始閃都重問
+            void Blink() { animation.Every(UiMotion.CursorMs); animation.Resume(); }
             owner.OnSelectEvent += on =>
             {
                 selected = on; outward = false; Draw();
-                if (on && owner.panel != null) animation.Resume(); else animation.Pause();
+                if (on && owner.panel != null) Blink(); else animation.Pause();
             };
-            owner.RegisterCallback<AttachToPanelEvent>(_ => { selected = owner.ClassListContains(JoypadItem.SelectedClass); Draw(); if (selected) animation.Resume(); });
+            owner.RegisterCallback<AttachToPanelEvent>(_ => { selected = owner.ClassListContains(JoypadItem.SelectedClass); Draw(); if (selected) Blink(); });
             owner.RegisterCallback<DetachFromPanelEvent>(_ => animation.Pause());
             Draw();
         }

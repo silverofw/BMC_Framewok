@@ -27,7 +27,7 @@ namespace BMC.PixelUI
             crop.Add(icon); button.Add(crop);
             button.OnClick += () => action?.Invoke();
             bool outward = false;
-            var timer = crop.schedule.Execute(() => { outward = !outward; crop.style.translate = new Translate(new Length(outward ? (right ? 2 : -2) : 0), new Length(0)); }).Every(240);
+            var timer = crop.schedule.Execute(() => { outward = !outward && UiMotion.Mode != UiMotionMode.Reduced; crop.style.translate = new Translate(new Length(outward ? (right ? 2 : -2) : 0), new Length(0)); }).Every(240);
             timer.Pause();
             crop.RegisterCallback<AttachToPanelEvent>(_ => timer.Resume());
             crop.RegisterCallback<DetachFromPanelEvent>(_ => timer.Pause());

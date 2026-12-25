@@ -43,6 +43,7 @@ namespace BMC.UIToolkit
                 if (top == null || IsJoypadInputBlocked(top))
                     return;
 
+                top.RaiseBeforeInput();
                 top.OnInputB();
 
                 // 面板可能已經在 OnInputB 裡自己關掉了（例如 MsgPanel 的取消），
@@ -102,6 +103,7 @@ namespace BMC.UIToolkit
             if (top == null || IsJoypadInputBlocked(top))
                 return;
 
+            top.RaiseBeforeInput();
             action?.Invoke(top);
         }
 

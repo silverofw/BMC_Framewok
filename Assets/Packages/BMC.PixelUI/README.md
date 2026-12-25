@@ -10,6 +10,10 @@ FrameSkin applies classes without reading game settings. TutorialImage creates a
 
 SettingListPanel, KeyHint, QtyPicker and JoypadHintShell need BMC.Input 1.3.0. Wire localize, frame bind, icon apply, save keys and action-description callbacks from the consumer before first use. KeyboardPanel / named settings pages that open with UniTask stay in the game assembly; they subclass SettingListPanel when shared.
 
+## 1.3 motion
+
+Create one UiMotionPlayer per panel and call Stop from OnClose. Pass the JoypadPanel so any button first jumps to the finished state and then acts normally. Lengths and per-frame shapes live in UiMotion; panels do not write their own seconds. Wire UiMotion.Source to the player setting (Standard, Slow, Reduced). Play is the entry for a custom one-off step; it respects the same setting.
+
 ## Generators
 
 All Python entry points support --help. The glyph and key generators use Pillow. Aseprite is required for glyph and frame export; key export can also fall back to Pillow.

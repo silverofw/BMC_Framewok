@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- 新增 `UiMotionPlayer`：一張面板的動效（開窗、依序打開、按下、換頁、不能按、停著換圖、停著的角色、數字跑動、拿到東西、蓋印）。給了 `JoypadPanel` 就會在每次按鍵之前先跳到演完。
+- 新增 `UiMotion`：每個動作的長度與每一格的樣子集中在這裡；`UiMotion.Source` 接玩家選的標準、慢一點、減少，沒接就是標準。
+- 新增 `UiTimeline`：走真實時間的小時間軸，`Skip` 直接跳到演完。
+- 選取角標與換頁箭頭跟著 `UiMotion` 的快慢走；減少時箭頭不跳，角標照播。
+- 需要 BMC.UIToolkit 1.13.0（`JoypadPanel.BeforeInput`）。
+
 ## 1.2.0
 
 - `SettingListPanel.SelectGlyph`：「↑↓ 選擇」提示的圖名可以由專案換成只畫上下的圖。不設定就照舊顯示整顆十字鍵。

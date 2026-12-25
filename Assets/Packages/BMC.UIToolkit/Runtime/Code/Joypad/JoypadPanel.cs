@@ -118,6 +118,14 @@ namespace BMC.UIToolkit
             ClosePanel();
         }
 
+        /// <summary>
+        /// 每一次按鍵送到這張面板之前叫一次（被上層面板擋住的不算）。
+        /// 給開場動畫用：先跳到演完，這一下按鍵再照常作用。
+        /// </summary>
+        public event System.Action BeforeInput;
+
+        internal void RaiseBeforeInput() => BeforeInput?.Invoke();
+
         // ==========================================
         // 接收 UITMgr 傳遞過來的輸入指令
         // 移動規則與 uGUI 版 JoypadPanel 對應；只有往下不同：下一排不夠長時停到最後一格
