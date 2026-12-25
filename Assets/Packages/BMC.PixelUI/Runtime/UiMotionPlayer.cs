@@ -38,7 +38,8 @@ namespace BMC.PixelUI
         /// <param name="host">面板的根節點；null 就不自己走，由呼叫端給 <see cref="Advance"/>。</param>
         /// <param name="panel">手把面板，按鍵前先跳到演完。</param>
         /// <param name="mode">不照玩家的設定、固定用某一種（設定頁的預覽）；平常不給。</param>
-        public UiMotionPlayer(VisualElement host, JoypadPanel panel = null, Func<UiMotionMode> mode = null)
+        /// <param name="skipOnPointer">滑鼠按下先跳到演完。「還在演的第一下只跳到演完」的畫面給 false、也不給 panel，自己看 <see cref="Skip"/> 的回傳。</param>
+        public UiMotionPlayer(VisualElement host, JoypadPanel panel = null, Func<UiMotionMode> mode = null, bool skipOnPointer = true)
         {
             this.host = host;
             this.panel = panel;
@@ -46,7 +47,8 @@ namespace BMC.PixelUI
             time = new UiTimeline(host);
             if (panel != null)
                 panel.BeforeInput += SkipNow;
-            host?.RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
+            if (skipOnPointer)
+                host?.RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
         }
 
         public UiMotionMode Mode => mode();
@@ -55,18 +57,25 @@ namespace BMC.PixelUI
         /// <summary>還有動作在演。停著的換圖不算。</summary>
         public bool Playing => !time.Finished;
 
-        /// <summary>直接到演完的樣子；本來就演完了回 false。</summary>
-        public bool Skip() => time.Skip();
+        /// <summary>直接到演完的樣子，演完才接著演的（<see cref="After"/> 裡叫的、蓋印的碎片）也一起；本來就演完了回 false。</summary>
+        public bool Skip()
+        {
+            // 一段接一段最多跟十六層：萬一有人寫成演完又叫自己，不會卡死
+            int turns = 0;
+            while (turns < 16 && time.Skip())
+                turns++;
+            return turns > 0;
+        }
 
-        void SkipNow() => time.Skip();
-        void OnPointerDown(PointerDownEvent _) => time.Skip();
+        void SkipNow() => Skip();
+        void OnPointerDown(PointerDownEvent _) => Skip();
 
         public void Advance(float seconds) => time.Advance(seconds);
 
         /// <summary>面板關掉時叫：全部到演完的樣子，之後不再動。</summary>
         public void Stop()
         {
-            time.Skip();
+            Skip();
             time.Stop();
             if (panel != null)
                 panel.BeforeInput -= SkipNow;
@@ -88,6 +97,16 @@ namespace BMC.PixelUI
             step(0f);
             time.Run(time.Now + delay * scale, seconds * scale, step);
         }
+
+        /// <summary>
+        /// 過 <paramref name="seconds"/> 秒做一件事，把好幾個動作排成一段用；裡面可以再叫其他動作。
+        /// 秒數照標準速度寫；跳過時會補做，玩家選「減少」時當場做。
+        /// </summary>
+        public void After(float seconds, Action action) => Play(0f, t =>
+        {
+            if (t >= 1f)
+                action();
+        }, seconds);
 
         // ---- 打開 ----
 
@@ -280,7 +299,8 @@ namespace BMC.PixelUI
         }
 
         /// <summary>蓋印：印章從大落下，場景晃一下，碎片散開。</summary>
-        public void Stamp(VisualElement stamp, VisualElement scene)
+        /// <param name="bits">不是好消息的印給 false：只晃，不散碎片。</param>
+        public void Stamp(VisualElement stamp, VisualElement scene, bool bits = true)
         {
             if (!Take(stamp))
                 return;
@@ -292,17 +312,22 @@ namespace BMC.PixelUI
                 if (t < 1f)
                     return;
                 busy.Remove(stamp);
-                if (!Still)
+                if (bits)
                     Burst(stamp, scene);
+                else
+                    Shake(scene);
             });
         }
 
-        void Burst(VisualElement stamp, VisualElement scene)
+        void Shake(VisualElement scene) => Shift(scene, UiMotion.Bits, t => new Vector2Int(UiMotion.ShakeX(t), 0));
+
+        /// <summary>場景晃一下，碎片從 <paramref name="origin"/> 的中心散開（開寶箱這類沒有印章的時刻）。</summary>
+        public void Burst(VisualElement origin, VisualElement scene)
         {
-            if (scene == null || !(stamp.worldBound.width > 0f))
+            if (Still || scene == null || !(origin.worldBound.width > 0f))
                 return;
-            Shift(scene, UiMotion.Bits, t => new Vector2Int(UiMotion.ShakeX(t), 0));
-            var from = scene.WorldToLocal(stamp.worldBound).center;
+            Shake(scene);
+            var from = scene.WorldToLocal(origin.worldBound).center;
             var bits = new VisualElement[24];
             for (int i = 0; i < bits.Length; i++)
                 bits[i] = Bit(scene, bitColors[i % bitColors.Length], from.x, from.y);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- `UiMotionPlayer.After(秒, 做什麼)`：過幾秒做一件事，把好幾個動作排成一段；跟著玩家的快慢走，減少時當場做。
+- `UiMotionPlayer.Burst(從哪裡, 場景)`：不蓋印也能晃一下、散碎片。`Stamp` 多一個參數 `bits`，給 false 只晃不散碎片。
+- `Skip` 會把演完才接著演的也一起跳完。
+- 建構子多一個 `skipOnPointer`：「還在演的第一下只跳到演完」的畫面給 false、也不給面板，自己看 `Skip` 的回傳。
+
 ## 1.5.0
 
 - `SettingListPanel` 自己播動效：開窗、按下、換頁，`CanApply` 回 false 時那一列左右晃。子類別要加別的動作用 `Motion`，不用另外建。覆寫 `OnClose` 的要叫 `base.OnClose()`。

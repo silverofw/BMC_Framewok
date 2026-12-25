@@ -12,7 +12,7 @@ SettingListPanel, KeyHint, QtyPicker and JoypadHintShell need BMC.Input 1.3.0. W
 
 ## 1.3 motion
 
-Create one UiMotionPlayer per panel and call Stop from OnClose. Pass the JoypadPanel so any button first jumps to the finished state and then acts normally. Lengths and per-frame shapes live in UiMotion; panels do not write their own seconds. Wire UiMotion.Source to the player setting (Standard, Slow, Reduced). Play is the entry for a custom one-off step; it respects the same setting.
+Create one UiMotionPlayer per panel and call Stop from OnClose. Pass the JoypadPanel so any button first jumps to the finished state and then acts normally. Lengths and per-frame shapes live in UiMotion; panels do not write their own seconds. Wire UiMotion.Source to the player setting (Standard, Slow, Reduced). Play is the entry for a custom one-off step; it respects the same setting. After chains several steps into one sequence. For a screen where the first press only finishes the animation, pass no panel, set skipOnPointer to false and check the result of Skip.
 
 ## Quantity picker
 
