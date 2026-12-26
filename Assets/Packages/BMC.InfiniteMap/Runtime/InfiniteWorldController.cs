@@ -107,6 +107,17 @@ namespace InfiniteMap.Unity
         /// </summary>
         public static System.Action<EntityProto> ExpandEntityAfterLoad;
 
+        /// <summary>
+        /// 這個實體是不是「只有資料」的那種（例如地板）：沒有活的物件，資料只從載入中的區塊查得到、改得到。
+        /// 回 true 的，區塊卸載時抄寫壓縮改在背景執行緒做 —— 一格常有上千筆，全在主執行緒抄會卡住畫面。
+        /// 卸載中的區塊已經查不到，不會有人同時在改。不設就照舊全部在主執行緒抄。
+        /// 設了的話，<see cref="CompactEntityForSave"/> 也會在背景執行緒被呼叫：只能讀唯讀資料，不能碰 Unity API。
+        /// </summary>
+        public static System.Func<EntityProto, bool> IsDataOnlyEntity;
+
+        /// <summary>卸載區塊時，主執行緒一幀最多花幾毫秒；超過就等下一幀再做。</summary>
+        public static float UnloadBudgetMs = 6f;
+
         /// <summary>要寫進檔案的那一份：有壓縮就複製一份再壓（活資料不能動）；沒壓縮時 <paramref name="mustCopy"/> 決定要不要複製。</summary>
         private EntityProto ForDisk(EntityProto e, bool mustCopy)
         {
@@ -721,7 +732,11 @@ namespace InfiniteMap.Unity
             // 確保回到主執行緒進行序列化
             await UniTask.SwitchToMainThread();
 
-            ChunkProto proto = BuildChunkProto(chunk, handOverStrays);
+            // 只有卸載這條路能把「只有資料」的留到背景抄：載入中的區塊隨時會被就地改（例如地板原地換一種）
+            List<int> later = handOverStrays ? new List<int>() : null;
+            ChunkProto proto;
+            using (InfiniteMapProfiler.ChunkUnloadBuild.Auto())
+                proto = BuildChunkProto(chunk, handOverStrays, later);
             // 抄好內容當下的序號：排隊時被更新的一份搶先寫完，這一份就不寫了
             long ticket = ChunkFile.NextTicket();
 
@@ -735,6 +750,10 @@ namespace InfiniteMap.Unity
             // 是純 CPU 運算(chunk 動輒 500~800 個 entity，這一步過去在主執行緒上實測要價
             // 70ms+，是玩家跨 chunk 邊界卡頓的主因)，離開主執行緒不影響正確性。
             await UniTask.SwitchToThreadPool();
+
+            if (later != null)
+                foreach (int i in later)
+                    proto.Entities[i] = ForDisk(proto.Entities[i], mustCopy: false);
 
             byte[] dataToSave = proto.ToByteArray();
 
@@ -769,10 +788,13 @@ namespace InfiniteMap.Unity
             }
             if (_world == null) return;
             var activeChunks = GetActiveChunks();
-            if (activeChunks == null || activeChunks.Count == 0) return;
+            // 卸載到一半、檔案還沒寫完的也要存：它們已經不在載入清單裡，背景那一份不一定來得及寫
+            var chunks = new List<Chunk>(_unloading);
+            if (activeChunks != null) chunks.AddRange(activeChunks.Values);
+            if (chunks.Count == 0) return;
 
             int saved = 0;
-            foreach (var chunk in new List<Chunk>(activeChunks.Values))
+            foreach (var chunk in chunks)
             {
                 string filePath = Path.Combine(_saveDirectory, ChunkName(WorldId, chunk.Pos.x, chunk.Pos.y) + ".bytes");
                 var fileLock = GetFileLock(filePath);
@@ -790,14 +812,15 @@ namespace InfiniteMap.Unity
                 catch (Exception e) { Debug.LogError($"[Quit] 寫入存檔失敗 {chunk.Pos}: {e}"); }
                 finally { if (locked) fileLock.Release(); }
             }
-            Debug.Log($"[Quit] 離開程式存檔：{saved}/{activeChunks.Count} 格");
+            Debug.Log($"[Quit] 離開程式存檔：{saved}/{chunks.Count} 格");
         }
 
         /// <summary>
         /// 一格 chunk 要寫進檔案的內容（主執行緒上呼叫）：問上層每個實體的最新狀態，問不到用安全快取。
         /// 非同步存檔與離開程式的同步存檔共用（SaveChunkStateAsync／SaveAllBlocking）。
         /// </summary>
-        private ChunkProto BuildChunkProto(Chunk chunk, bool handOverStrays)
+        /// <param name="later">給了的話，「只有資料」的實體先原樣放進去、把位置記在這裡，由呼叫端到背景執行緒再抄寫壓縮。順序不變。</param>
+        private ChunkProto BuildChunkProto(Chunk chunk, bool handOverStrays, List<int> later = null)
         {
             ChunkProto proto = new ChunkProto
             {
@@ -843,7 +866,13 @@ namespace InfiniteMap.Unity
                             // 不需要再複製一份——地板類 entity 數量龐大(一個 chunk 500~800 個)，每次存檔
                             // 省下等量的 Clone()/GC alloc。
                             // 有壓縮時 ForDisk 會另外複製一份再壓（快取本身維持完整資料）
-                            proto.Entities.Add(ForDisk(cachedState, mustCopy: false));
+                            if (later != null && IsDataOnlyEntity != null && IsDataOnlyEntity(cachedState))
+                            {
+                                later.Add(proto.Entities.Count);
+                                proto.Entities.Add(cachedState);
+                            }
+                            else
+                                proto.Entities.Add(ForDisk(cachedState, mustCopy: false));
                         }
                     }
                     catch (Exception e)
@@ -884,15 +913,47 @@ namespace InfiniteMap.Unity
             return true;
         }
 
+        /// <summary>卸載中、檔案還沒寫完的區塊。</summary>
+        private readonly HashSet<Chunk> _unloading = new HashSet<Chunk>();
+        private readonly System.Diagnostics.Stopwatch _unloadWatch = new System.Diagnostics.Stopwatch();
+        private int _unloadFrame = -1;
+
+        /// <summary>這一幀做卸載已經超過 <see cref="UnloadBudgetMs"/> 了嗎。連著卸好幾格時合起來算。</summary>
+        private bool IsUnloadOverBudget()
+        {
+            if (Time.frameCount == _unloadFrame)
+                return _unloadWatch.Elapsed.TotalMilliseconds >= UnloadBudgetMs;
+            _unloadFrame = Time.frameCount;
+            _unloadWatch.Restart();
+            return false;
+        }
+
+        /// <summary>
+        /// 存檔並卸載一格。清圖、抄內容、銷毀實體三段分開算時間，超過一幀的量就等下一幀（1.1.7）。
+        /// 抄內容那一段一定在同一幀做完：拆開的話，東西在兩個實體之間移動會存成兩份或都沒存到。
+        /// 銷毀排在寫檔之後，寫完之前實體都還在，中途關掉遊戲由 <see cref="SaveAllBlocking"/> 補存。
+        /// </summary>
         private async UniTask SaveAndUnloadChunkAsync(Chunk chunk)
         {
-            using var _unloadScope = InfiniteMapProfiler.ChunkUnload.Auto();
-
-            foreach (var s in ActiveSubsystems)
+            _unloading.Add(chunk);
+            try
             {
-                s.OnChunkUnloaded(chunk.Pos);
+                if (IsUnloadOverBudget()) await UniTask.Yield();
+                using (InfiniteMapProfiler.ChunkUnload.Auto())
+                using (InfiniteMapProfiler.ChunkUnloadClear.Auto())
+                {
+                    foreach (var s in ActiveSubsystems)
+                    {
+                        s.OnChunkUnloaded(chunk.Pos);
+                    }
+                }
+                if (IsUnloadOverBudget()) await UniTask.Yield();
+                await SaveChunkStateAsync(chunk, handOverStrays: true);
             }
-            await SaveChunkStateAsync(chunk, handOverStrays: true);
+            finally
+            {
+                _unloading.Remove(chunk);
+            }
 
             // 確保回到主執行緒進行銷毀
             await UniTask.SwitchToMainThread();
@@ -900,17 +961,37 @@ namespace InfiniteMap.Unity
             // 走訪途中會改到 chunk.Entities，所以先抄一份；清單從池子借，不必每次配置
             using var _guidScope = UnityEngine.Pool.ListPool<long>.Get(out var guids);
             guids.AddRange(chunk.Entities);
-            foreach (long guid in guids)
+            int next = 0;
+            while (next < guids.Count)
             {
-                try
+                if (IsUnloadOverBudget()) await UniTask.Yield();
+                IsUnloadOverBudget();   // 換了一幀，重新計時
+                using (InfiniteMapProfiler.ChunkUnload.Auto())
+                using (InfiniteMapProfiler.ChunkUnloadDestroy.Auto())
                 {
-                    if (!IsShutdown)
-                        OnEntityDestroy?.Invoke(guid);
+                    // 每一輪至少銷毀一個，不會卡著不前進
+                    do DestroyUnloaded(guids[next++]);
+                    while (next < guids.Count && !IsUnloadOverBudget());
                 }
-                catch (Exception e)
-                {
-                    Debug.LogError($"[Destroy] 銷毀實體時發生錯誤 Guid {guid}: {e}");
-                }
+            }
+        }
+
+        private void DestroyUnloaded(long guid)
+        {
+            // 寫檔與分批的這幾幀裡走進別格的：那一格已經收下它，不能從那裡消失
+            var activeChunks = GetActiveChunks();
+            if (activeChunks != null)
+                foreach (var c in activeChunks.Values)
+                    if (c.Entities.Contains(guid))
+                        return;
+            try
+            {
+                if (!IsShutdown)
+                    OnEntityDestroy?.Invoke(guid);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Destroy] 銷毀實體時發生錯誤 Guid {guid}: {e}");
             }
         }
 

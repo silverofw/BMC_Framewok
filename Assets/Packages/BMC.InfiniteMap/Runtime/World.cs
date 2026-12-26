@@ -180,22 +180,22 @@ namespace InfiniteMap
                 }
             }
 
-            // 【平滑卸載】比照下面載入迴圈的 ChunkLoadIntervalMs 分幀寫法：從 activeChunks
-            // 移除維持同步不變(避免有 entity 在卸載中途被加進一個已經決定要消失的 chunk)，
-            // 但實際存檔(可能包含不小的 CPU 開銷)之間插入間隔，避免玩家一次跨越多個 chunk
-            // 邊界時，好幾個 chunk 的存檔尖峰疊在同一批處理裡。
+            // 【平滑卸載】比照下面載入迴圈的 ChunkLoadIntervalMs 分幀寫法：兩格之間插入間隔，
+            // 避免玩家一次跨越多個 chunk 邊界時，好幾個 chunk 的存檔尖峰疊在同一批處理裡。
+            // 【先等完再移除】從 activeChunks 拿掉之後要馬上開始存。以前是先拿掉再等，
+            // 等的那段時間關掉遊戲或換場，這一格不在載入清單、也還沒開始存，兩邊都漏掉。
             bool hasUnloadedAny = false;
             foreach (var cPos in toUnload)
             {
                 if (_isDestroyed) return;
+                if (hasUnloadedAny && ChunkLoadIntervalMs > 0)
+                {
+                    await UniTask.Delay(ChunkLoadIntervalMs);
+                    if (_isDestroyed) return;   // 還在載入清單裡，換場那一輪會存到
+                }
                 if (activeChunks.TryGetValue(cPos, out Chunk chunk))
                 {
                     activeChunks.Remove(cPos);
-
-                    if (hasUnloadedAny && ChunkLoadIntervalMs > 0)
-                    {
-                        await UniTask.Delay(ChunkLoadIntervalMs);
-                    }
 
                     if (OnSaveChunkAsync != null)
                     {
