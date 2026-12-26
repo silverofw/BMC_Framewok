@@ -479,10 +479,10 @@ namespace BMC.Core
         /// </summary>
         /// <returns>
         /// 是否儲存成功。失敗時只會寫入錯誤日誌而不拋出例外。
-        /// <see cref="BackgroundWrite"/> 開著時，true 只代表內容打包好、排進去寫了；
+        /// <see cref="SetBackgroundWrite"/> 開著時，true 只代表內容打包好、排進去寫了；
         /// 要確定檔案寫成功，改呼叫 <see cref="SaveCurrentSlotNow"/>。
         /// </returns>
-        public bool SaveCurrentSlot() => Save(_backgroundWrite && !_quitting);
+        public bool SaveCurrentSlot() => Save(BackgroundWrite);
 
         /// <summary>
         /// 存檔並等檔案寫完，回傳值就是檔案有沒有寫成功。
@@ -594,24 +594,31 @@ namespace BMC.Core
         private bool _backgroundWrite;
         private bool _quitting;
 
+        /// <summary>現在是不是在背景寫檔，見 <see cref="SetBackgroundWrite"/>。</summary>
+        public bool BackgroundWrite => _backgroundWrite && !_quitting;
+
         /// <summary>
         /// 開了之後 <see cref="SaveCurrentSlot"/> 只在當下打包內容，寫檔放到背景。預設關。
         /// 換槽、刪檔、列出存檔、離開遊戲前都會先等寫完；離開遊戲開始後的存檔一律當場寫完。
         /// </summary>
-        public bool BackgroundWrite
+        /// <param name="hookQuit">離開遊戲時自動呼叫 <see cref="FinishForQuit"/>。只有沒有引擎的測試才給 false。</param>
+        public void SetBackgroundWrite(bool on, bool hookQuit = true)
         {
-            get => _backgroundWrite;
-            set
-            {
-                Application.quitting -= OnQuitting;
-                if (value) Application.quitting += OnQuitting;
-                else FlushWrites();
-                _quitting = false;
-                _backgroundWrite = value;
-            }
+            if (hookQuit) HookQuit(on);
+            if (!on) FlushWrites();
+            _quitting = false;
+            _backgroundWrite = on;
         }
 
-        private void OnQuitting()
+        // 自己一個函式：沒有引擎的環境一碰到 Application 就會丟例外
+        private void HookQuit(bool on)
+        {
+            Application.quitting -= FinishForQuit;
+            if (on) Application.quitting += FinishForQuit;
+        }
+
+        /// <summary>要離開遊戲了：等背景寫完，之後的存檔都當場寫完。</summary>
+        public void FinishForQuit()
         {
             _quitting = true;
             FlushWrites();
