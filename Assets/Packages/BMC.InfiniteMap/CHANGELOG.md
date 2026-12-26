@@ -3,6 +3,10 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.1.8] - 2026-12-27
+
+- 量測標記 `Chunk.Load` 改成只包同一幀內做完的段落；以前跨過 await 才結束，錄 Profiler 時會跳「Non-matching Profiler.EndSample」。
+
 ## [1.1.7] - 2026-12-27
 
 - 卸載區塊分批做：清圖、抄內容、銷毀實體分開算時間，主執行緒一幀超過 `UnloadBudgetMs`（預設 6 毫秒）就等下一幀。

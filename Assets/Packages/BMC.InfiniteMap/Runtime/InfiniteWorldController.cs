@@ -619,12 +619,10 @@ namespace InfiniteMap.Unity
 
         private async UniTask<Chunk> LoadChunkFromDiskAsync(CPos cPos)
         {
-            using var _loadScope = InfiniteMapProfiler.ChunkLoad.Auto();
-
-            foreach (var s in ActiveSubsystems)
-            {
-                s.OnChunkLoaded(cPos);
-            }
+            // 量測標記只包同一幀內做完的段落：跨過 await 才結束，錄 Profiler 時會跳「Non-matching EndSample」（1.1.8）
+            using (InfiniteMapProfiler.ChunkLoad.Auto())
+                foreach (var s in ActiveSubsystems)
+                    s.OnChunkLoaded(cPos);
 
             string location = ChunkName(WorldId, cPos.x, cPos.y);
             string preferredFileName = location + ".bytes";
@@ -676,6 +674,13 @@ namespace InfiniteMap.Unity
             // (建立 Unity/ECS 實體)都必須在主執行緒執行，否則觸發 Unity 實例化或 API 會失敗
             // 或被吞掉。
             await UniTask.SwitchToMainThread();
+            return BuildLoadedChunk(cPos, proto);
+        }
+
+        /// <summary>讀到的內容變成活的區塊（沒有存檔就現場產生）。全程主執行緒、同一幀做完。</summary>
+        private Chunk BuildLoadedChunk(CPos cPos, ChunkProto proto)
+        {
+            using var _loadScope = InfiniteMapProfiler.ChunkLoad.Auto();
 
             if (proto == null && OnGenerateEmptyChunk != null)
             {
