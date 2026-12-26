@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace BMC.Core
@@ -380,6 +381,7 @@ namespace BMC.Core
         /// </summary>
         public void SwitchAndLoadSlot(int slot)
         {
+            FlushWrites();
             CurrentSlot = slot;
             string path = GetPath(slot);
 
@@ -476,11 +478,27 @@ namespace BMC.Core
         /// 6. 停止計時並打印耗時
         /// </summary>
         /// <returns>
-        /// 是否儲存成功。失敗時只會寫入錯誤日誌而不拋出例外，
-        /// 呼叫端務必檢查回傳值——否則玩家會以為已經存檔，實際上資料已經掉了。
+        /// 是否儲存成功。失敗時只會寫入錯誤日誌而不拋出例外。
+        /// <see cref="BackgroundWrite"/> 開著時，true 只代表內容打包好、排進去寫了；
+        /// 要確定檔案寫成功，改呼叫 <see cref="SaveCurrentSlotNow"/>。
         /// </returns>
-        public bool SaveCurrentSlot()
+        public bool SaveCurrentSlot() => Save(_backgroundWrite && !_quitting);
+
+        /// <summary>
+        /// 存檔並等檔案寫完，回傳值就是檔案有沒有寫成功。
+        /// 接著要換場、關遊戲，或要跟玩家說「已存檔」的地方用這個。
+        /// </summary>
+        public bool SaveCurrentSlotNow() => Save(false);
+
+#if ENABLE_PROFILER
+        private static readonly Unity.Profiling.ProfilerMarker SaveMarker = new Unity.Profiling.ProfilerMarker("BMC.Core.Save");
+#endif
+
+        private bool Save(bool background)
         {
+#if ENABLE_PROFILER
+            using var _ = SaveMarker.Auto();
+#endif
             // 金鑰為空就直接失敗。目前沒有任何地方寫入 _dynamicCloudKey，
             // 所以 UseCloudKey = true 一定會走到這裡並明確報錯，而不是寫出壞檔。
             string key = GetActiveKey();
@@ -532,46 +550,13 @@ namespace BMC.Core
                 buf[13] = flags;
 
                 string path = GetPath(CurrentSlot);
-                string tmpPath = path + ".tmp";
-                File.WriteAllBytes(tmpPath, buf);
+                // v1 舊存檔升級完成後，順手清掉已經沒人讀的簽章檔
+                string legacySig = _pendingLegacyCleanup ? GetSigPath(CurrentSlot) : null;
+                _pendingLegacyCleanup = false;
 
-                // 落地方式：先寫 tmp，再原子替換，全程不會有「主檔不存在」的空窗。
-                //
-                // 不用 File.Move(src, dest, overwrite)：Unity 的 netstandard2.1 參考組件
-                // 沒有那個三引數多載，編譯會噴 CS1501。
-                // 不用 Delete + Move：兩者之間有一瞬間主檔是不存在的，那時斷電就整份存檔消失。
-                //
-                // 【前提】File.Replace 要求 tmp 與目的檔位於「同一個磁碟區」，跨磁碟區會失敗。
-                // 目前 tmpPath 就是 path + ".tmp"，兩者都在 Application.persistentDataPath 底下，
-                // 所以成立。日後若有人把 tmp 改到系統 temp 目錄（Path.GetTempPath()），
-                // 這行就會壞掉——要改請連這段邏輯一起改。
-                //
-                // File.Replace 在目的檔不存在時會丟 FileNotFoundException，
-                // 所以第一次存檔的分支不能省。兩條路徑都是 2 次檔案操作。
-                if (File.Exists(path))
-                {
-                    ReplaceWithRetry(tmpPath, path);
-                }
-                else
-                {
-                    File.Move(tmpPath, path);
-                }
-
-                // v1 舊存檔升級完成，清掉已經沒人讀的簽章檔
-                if (_pendingLegacyCleanup)
-                {
-                    _pendingLegacyCleanup = false;
-                    try
-                    {
-                        string sigPath = GetSigPath(CurrentSlot);
-                        if (File.Exists(sigPath)) File.Delete(sigPath);
-                    }
-                    catch (Exception cleanupEx)
-                    {
-                        // 清不掉只是留下一個沒人讀的垃圾檔，不該讓存檔本身算失敗
-                        Debug.LogWarning($"[SaveMgr] 舊簽章檔清理失敗（不影響存檔）: {cleanupEx.Message}");
-                    }
-                }
+                var job = new WriteJob { Path = path, Data = buf, LegacySig = legacySig };
+                if (background) Enqueue(job);
+                else WriteNow(job);
 
                 if (EnableDebugLogs && sw != null)
                 {
@@ -589,6 +574,188 @@ namespace BMC.Core
                 return false;
             }
         }
+
+        #region 背景寫檔
+
+        // 內容在呼叫的當下就打包好（byte[]），背景只碰檔案，不碰存檔資料，所以不必鎖資料。
+        // 替換檔案在 Windows 上每次要十幾毫秒，放在主執行緒會讓那一格卡一下。
+
+        private class WriteJob
+        {
+            public string Path;
+            public byte[] Data;
+            public string LegacySig;
+        }
+
+        private readonly object _writeLock = new object();
+        private WriteJob _nextJob;     // 還沒開始寫的那一份；連續存只留最後一份
+        private WriteJob _failedJob;   // 寫失敗、之後也沒有更新的內容：FlushWrites 會再試一次
+        private Task _writer;
+        private bool _backgroundWrite;
+        private bool _quitting;
+
+        /// <summary>
+        /// 開了之後 <see cref="SaveCurrentSlot"/> 只在當下打包內容，寫檔放到背景。預設關。
+        /// 換槽、刪檔、列出存檔、離開遊戲前都會先等寫完；離開遊戲開始後的存檔一律當場寫完。
+        /// </summary>
+        public bool BackgroundWrite
+        {
+            get => _backgroundWrite;
+            set
+            {
+                Application.quitting -= OnQuitting;
+                if (value) Application.quitting += OnQuitting;
+                else FlushWrites();
+                _quitting = false;
+                _backgroundWrite = value;
+            }
+        }
+
+        private void OnQuitting()
+        {
+            _quitting = true;
+            FlushWrites();
+        }
+
+        private void Enqueue(WriteJob job)
+        {
+            // 路徑不同代表換了資料夾：先把前一份寫完，不能被這份蓋掉
+            bool other;
+            lock (_writeLock) other = _nextJob != null && _nextJob.Path != job.Path;
+            if (other) FlushWrites();
+
+            lock (_writeLock)
+            {
+                job.LegacySig ??= _nextJob?.LegacySig;
+                _nextJob = job;
+                _failedJob = null;
+                _writer ??= Task.Run(WriteLoop);
+            }
+        }
+
+        private void WriteLoop()
+        {
+            while (true)
+            {
+                WriteJob job;
+                lock (_writeLock)
+                {
+                    job = _nextJob;
+                    _nextJob = null;
+                    if (job == null)
+                    {
+                        _writer = null;
+                        return;
+                    }
+                }
+
+                try
+                {
+                    WriteFile(job);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[SaveMgr] 背景寫檔失敗，下次存檔會重寫: {e}");
+                    lock (_writeLock)
+                        if (_nextJob == null) _failedJob = job;
+                }
+            }
+        }
+
+        /// <summary>等背景的存檔寫完；上一次寫失敗的話當場再試一次。回傳檔案是不是最新的。</summary>
+        public bool FlushWrites()
+        {
+            WaitWriter();
+            WriteJob retry;
+            lock (_writeLock)
+            {
+                retry = _failedJob;
+                _failedJob = null;
+            }
+            if (retry == null) return true;
+
+            try
+            {
+                WriteFile(retry);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[SaveMgr] 重寫存檔失敗: {e}");
+                lock (_writeLock) _failedJob = retry;
+                return false;
+            }
+        }
+
+        private void WaitWriter()
+        {
+            while (true)
+            {
+                Task writer;
+                lock (_writeLock) writer = _writer;
+                if (writer == null) return;
+                writer.Wait();
+            }
+        }
+
+        private void WriteNow(WriteJob job)
+        {
+            // 排著的舊內容不用寫了（同一個檔），等正在寫的那份結束再寫這份，順序才不會倒過來
+            lock (_writeLock)
+            {
+                if (_nextJob != null && _nextJob.Path == job.Path)
+                {
+                    job.LegacySig ??= _nextJob.LegacySig;
+                    _nextJob = null;
+                }
+            }
+            WaitWriter();
+            WriteFile(job);
+            lock (_writeLock)
+                if (_failedJob != null && _failedJob.Path == job.Path) _failedJob = null;
+        }
+
+        private static void WriteFile(WriteJob job)
+        {
+            string path = job.Path;
+            string tmpPath = path + ".tmp";
+            File.WriteAllBytes(tmpPath, job.Data);
+
+            // 落地方式：先寫 tmp，再原子替換，全程不會有「主檔不存在」的空窗。
+            //
+            // 不用 File.Move(src, dest, overwrite)：Unity 的 netstandard2.1 參考組件
+            // 沒有那個三引數多載，編譯會噴 CS1501。
+            // 不用 Delete + Move：兩者之間有一瞬間主檔是不存在的，那時斷電就整份存檔消失。
+            //
+            // 【前提】File.Replace 要求 tmp 與目的檔位於「同一個磁碟區」，跨磁碟區會失敗。
+            // 目前 tmpPath 就是 path + ".tmp"，兩者都在 Application.persistentDataPath 底下，
+            // 所以成立。日後若有人把 tmp 改到系統 temp 目錄（Path.GetTempPath()），
+            // 這行就會壞掉——要改請連這段邏輯一起改。
+            //
+            // File.Replace 在目的檔不存在時會丟 FileNotFoundException，
+            // 所以第一次存檔的分支不能省。兩條路徑都是 2 次檔案操作。
+            if (File.Exists(path))
+            {
+                ReplaceWithRetry(tmpPath, path);
+            }
+            else
+            {
+                File.Move(tmpPath, path);
+            }
+
+            if (job.LegacySig == null) return;
+            try
+            {
+                if (File.Exists(job.LegacySig)) File.Delete(job.LegacySig);
+            }
+            catch (Exception e)
+            {
+                // 清不掉只是留下一個沒人讀的垃圾檔，不該讓存檔本身算失敗
+                Debug.LogWarning($"[SaveMgr] 舊簽章檔清理失敗（不影響存檔）: {e.Message}");
+            }
+        }
+
+        #endregion
 
         /// <summary>
         /// File.Replace 在 Windows 上，目的檔剛好被防毒／雲端同步／檔案總管等程式短暫開著時，
@@ -748,6 +915,7 @@ namespace BMC.Core
         /// </summary>
         public List<SlotMetadata> GetAllSlotsInfo(int maxSlots = 5)
         {
+            FlushWrites();
             var list = new List<SlotMetadata>();
             for (int i = 0; i < maxSlots; i++)
             {
@@ -769,6 +937,7 @@ namespace BMC.Core
         /// </summary>
         public void DeleteSlot(int slot)
         {
+            FlushWrites();
             string p = GetPath(slot); string s = GetSigPath(slot);
             if (File.Exists(p)) File.Delete(p);
             if (File.Exists(s)) File.Delete(s);
