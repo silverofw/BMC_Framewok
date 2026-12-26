@@ -130,8 +130,30 @@ namespace BMC.Core
         /// </summary>
         private string GetActiveKey() => UseCloudKey ? _dynamicCloudKey : _localFallbackKey;
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// 只有編輯器有：設了就把存檔改放這個資料夾，null＝照常放 Application.persistentDataPath。
+        /// 給專案在「沒在 Play」時導到暫存資料夾用，免得 Edit Mode 測試寫進玩家的存檔。隨時可以換，不必清快取。
+        /// </summary>
+        public static string EditorRoot { get; set; }
+#endif
+
+        private string _playerRoot;
+
+        /// <summary>存檔放在哪個資料夾。</summary>
+        private string Root
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (EditorRoot != null) return EditorRoot;
+#endif
+                return _playerRoot ??= Application.persistentDataPath;
+            }
+        }
+
         // 路徑記憶化：GetPath / GetSigPath 原本每次呼叫都算一次 SHA256，
-        // GetAllSlotsInfo(5) 就是 5 次。順便繞開 Application.persistentDataPath
+        // GetAllSlotsInfo(5) 就是 5 次。只記檔名，資料夾每次現查（編輯器會換，見 EditorRoot）。順便繞開 Application.persistentDataPath
         // 不能在主執行緒外取用的限制（第一次在主執行緒算完就固定了）。
         private readonly Dictionary<int, string> _pathCache = new Dictionary<int, string>();
         private readonly Dictionary<int, string> _sigPathCache = new Dictionary<int, string>();
@@ -141,12 +163,12 @@ namespace BMC.Core
         /// </summary>
         public string GetPath(int slot)
         {
-            if (_pathCache.TryGetValue(slot, out var cached)) return cached;
+            if (_pathCache.TryGetValue(slot, out var cached)) return Path.Combine(Root, cached);
 
             string hash = GetHash(slot.ToString() + DATA_SALT).Substring(0, 10);
-            string path = Path.Combine(Application.persistentDataPath, $"{DATA_PREFIX}{hash}{DATA_EXT}");
-            _pathCache[slot] = path;
-            return path;
+            string name = $"{DATA_PREFIX}{hash}{DATA_EXT}";
+            _pathCache[slot] = name;
+            return Path.Combine(Root, name);
         }
 
         /// <summary>
@@ -155,13 +177,13 @@ namespace BMC.Core
         /// </summary>
         public string GetSigPath(int slot)
         {
-            if (_sigPathCache.TryGetValue(slot, out var cached)) return cached;
+            if (_sigPathCache.TryGetValue(slot, out var cached)) return Path.Combine(Root, cached);
 
             string chaoticInput = ((slot * 31) ^ 0x5F3759DF).ToString() + SIG_SALT;
             string hash = GetHash(chaoticInput).Substring(5, 16).ToLower();
-            string path = Path.Combine(Application.persistentDataPath, $"{SIG_PREFIX}{hash}{SIG_EXT}");
-            _sigPathCache[slot] = path;
-            return path;
+            string name = $"{SIG_PREFIX}{hash}{SIG_EXT}";
+            _sigPathCache[slot] = name;
+            return Path.Combine(Root, name);
         }
 
         /// <summary>

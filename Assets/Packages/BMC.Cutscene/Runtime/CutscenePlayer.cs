@@ -818,7 +818,16 @@ public readonly string Name;
         readonly Dictionary<string, List<string>> clips = new Dictionary<string, List<string>>();
 
         public static string DefaultPath
-            => System.IO.Path.Combine(Application.persistentDataPath, "global", "cutscene_watched.json");
+        {
+            get
+            {
+                string root = null;
+#if UNITY_EDITOR
+                root = SaveMgr.EditorRoot;   // 沒在 Play 時專案會導到暫存資料夾
+#endif
+                return System.IO.Path.Combine(root ?? Application.persistentDataPath, "global", "cutscene_watched.json");
+            }
+        }
 
         public static CutsceneUnlockStore Global => global ??= new CutsceneUnlockStore(DefaultPath);
 
