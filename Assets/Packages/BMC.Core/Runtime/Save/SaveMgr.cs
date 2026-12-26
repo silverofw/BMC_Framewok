@@ -589,7 +589,8 @@ namespace BMC.Core
 
         private readonly object _writeLock = new object();
         private WriteJob _nextJob;     // 還沒開始寫的那一份；連續存只留最後一份
-        private WriteJob _failedJob;   // 寫失敗、之後也沒有更新的內容：FlushWrites 會再試一次
+        /// <summary>檔案 → 寫失敗、之後也沒有更新內容的那一份；FlushWrites 會再試一次。一個檔一份，換槽後舊槽的不會被新槽蓋掉。</summary>
+        private readonly Dictionary<string, WriteJob> _failedJobs = new Dictionary<string, WriteJob>();
         private Task _writer;
         private bool _backgroundWrite;
         private bool _quitting;
@@ -635,7 +636,7 @@ namespace BMC.Core
             {
                 job.LegacySig ??= _nextJob?.LegacySig;
                 _nextJob = job;
-                _failedJob = null;
+                _failedJobs.Remove(job.Path);
                 _writer ??= Task.Run(WriteLoop);
             }
         }
@@ -664,34 +665,31 @@ namespace BMC.Core
                 {
                     Debug.LogError($"[SaveMgr] 背景寫檔失敗，下次存檔會重寫: {e}");
                     lock (_writeLock)
-                        if (_nextJob == null) _failedJob = job;
+                        if (_nextJob?.Path != job.Path) _failedJobs[job.Path] = job;
                 }
             }
         }
 
-        /// <summary>等背景的存檔寫完；上一次寫失敗的話當場再試一次。回傳檔案是不是最新的。</summary>
+        /// <summary>等背景的存檔寫完；寫失敗過的當場再試一次。回傳檔案是不是最新的。</summary>
         public bool FlushWrites()
         {
             WaitWriter();
-            WriteJob retry;
-            lock (_writeLock)
-            {
-                retry = _failedJob;
-                _failedJob = null;
-            }
-            if (retry == null) return true;
+            List<WriteJob> retry;
+            lock (_writeLock) retry = new List<WriteJob>(_failedJobs.Values);
 
-            try
+            foreach (var job in retry)
             {
-                WriteFile(retry);
-                return true;
+                try
+                {
+                    WriteFile(job);
+                    lock (_writeLock) _failedJobs.Remove(job.Path);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"[SaveMgr] 重寫存檔失敗: {e}");
+                }
             }
-            catch (Exception e)
-            {
-                Debug.LogError($"[SaveMgr] 重寫存檔失敗: {e}");
-                lock (_writeLock) _failedJob = retry;
-                return false;
-            }
+            lock (_writeLock) return _failedJobs.Count == 0;
         }
 
         private void WaitWriter()
@@ -718,8 +716,7 @@ namespace BMC.Core
             }
             WaitWriter();
             WriteFile(job);
-            lock (_writeLock)
-                if (_failedJob != null && _failedJob.Path == job.Path) _failedJob = null;
+            lock (_writeLock) _failedJobs.Remove(job.Path);
         }
 
         private static void WriteFile(WriteJob job)
@@ -946,6 +943,7 @@ namespace BMC.Core
         {
             FlushWrites();
             string p = GetPath(slot); string s = GetSigPath(slot);
+            lock (_writeLock) _failedJobs.Remove(p);   // 都要刪了，寫失敗的那份別再寫回來
             if (File.Exists(p)) File.Delete(p);
             if (File.Exists(s)) File.Delete(s);
         }
