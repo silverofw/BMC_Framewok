@@ -4,7 +4,8 @@
 <link rel="stylesheet" href="/editor.css">
 <style>
   .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;min-height:calc(100vh - 52px)}
-  nav{border-right:1px solid var(--line);padding:14px 0}
+  /* 左側欄固定在畫面上、自己捲，不跟右邊的內文一起動；--head 是上方標題列的高度 */
+  nav{border-right:1px solid var(--line);padding:14px 0;position:sticky;top:var(--head,52px);align-self:start;box-sizing:border-box;height:calc(100vh - var(--head,52px));overflow-y:auto;overscroll-behavior:contain}
   nav a{display:block;padding:7px 18px;text-decoration:none;color:var(--fg2);border-left:3px solid transparent}
   nav a:hover{color:var(--fg);background:var(--panel)}
   nav a.on{color:var(--gold);border-left-color:var(--gold);background:var(--panel)}
@@ -363,6 +364,9 @@ async function bytesCheck() {
     : '<span style="color:var(--ok)">一致</span>';
 }
 
+// 標題列會因為視窗變窄而換行，左側欄的位置跟著它的高度
+new ResizeObserver(() => document.documentElement.style.setProperty('--head', $('header').offsetHeight + 'px')).observe($('header'));
+
 async function route() {
   const id = decodeURIComponent(location.hash.slice(1));
   if (!id) return renderPicker();
@@ -374,6 +378,8 @@ async function route() {
   if (meta && (!DEPTS[d] || !inDept(meta, d))) d = meta.dept || d || 'design';
   setDept(DEPTS[d] ? d : 'design');
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.id === id));
+  document.querySelector('nav a.on[data-id]')?.scrollIntoView({ block: 'nearest' });   // 左側欄捲到目前這一頁
+  scrollTo(0, 0);
   $('#page').innerHTML = '<p class="empty">讀取中…</p>';
   const p = await fetch('/api/wiki/page?id=' + encodeURIComponent(id)).then(r => r.json());
   if (p.error) { $('#page').innerHTML = `<div class="msg err">${esc(p.error)}</div>`; return; }
