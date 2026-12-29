@@ -247,7 +247,11 @@ namespace BMC.Build.Editor
 
             StripDontShipFolders(report.summary.outputPath);
 
-            // 6. 封存母包基準，之後只出熱更要用(見 BaseFreeze)
+            // 6. 在剛打好的包裡檢查熱更方法，不過就不封存基準
+            if (!HotMethodGate.CheckPlayer(target, report.summary.outputPath))
+                return false;
+
+            // 7. 封存母包基準，之後只出熱更要用(見 BaseFreeze)
             if (!BaseFreeze.Archive(report.summary.outputPath))
                 return false;
 

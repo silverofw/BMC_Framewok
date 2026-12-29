@@ -35,6 +35,15 @@ namespace BMC.Update
             return at >= 0 && at + 1 < args.Length ? args[at + 1] : null;
         }
 
+        /// <summary>這次啟動是不是只為了自檢。是的話啟動流程只用安裝包內建的檔案，不連 CDN。</summary>
+        public static bool Asked => ReportPath(Environment.GetCommandLineArgs()) != null;
+
+        /// <summary>還沒輪到自檢，啟動就先失敗：寫報告並以代碼 2 結束，不要停在畫面上等逾時。</summary>
+        public static void Fail(Exception e)
+        {
+            Finish(ReportPath(Environment.GetCommandLineArgs()), 2, "啟動途中失敗，還沒檢查到熱更方法：" + e);
+        }
+
         /// <summary>有要求才跑。回傳 true 表示程式即將關閉，啟動流程不要再往下走。</summary>
         public static bool RunIfAsked(IReadOnlyList<string> dlls)
         {
@@ -52,10 +61,15 @@ namespace BMC.Update
                 code = 2;
                 report = "檢查本身失敗：" + e;
             }
+            Finish(path, code, report);
+            return true;
+        }
+
+        private static void Finish(string path, int code, string report)
+        {
             File.WriteAllText(path, report, new UTF8Encoding(false));
             Debug.Log($"[HotMethodCheck] 結束代碼 {code}，報告：{path}");
             Application.Quit(code);
-            return true;
         }
 
         private static int Run(IReadOnlyList<string> dlls, out string report)

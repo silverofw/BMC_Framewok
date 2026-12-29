@@ -2,6 +2,16 @@
 
 BMC 的出版流程：HybridCLR 熱更 DLL、YooAsset 資源包、CDN 部署資料夾與母包。專案專屬的設定集中在 BuildProfile 資產裡，`CI` 類別提供 batchmode 進入點，`BMC/Build/產生 build.bat` 可以做出不開 Unity 介面的打包腳本。各版改了什麼見 [CHANGELOG.md](CHANGELOG.md)。
 
+## 出母包後的熱更方法自檢（1.19.0 起）
+
+出完 Windows 母包會自動開一次那份包，把每個熱更方法先轉換一遍（不執行），有跑不起來的就算出包失敗。這類錯在編輯器裡看不到。
+
+- 專案要用 BMC.Update 1.1.0 以上的 `PatchLauncher` 啟動；線上版與 Steam 版請用 BMC.Update 1.2.0、BMC.Steam 1.1.2 以上。沒有用的專案會寫明「沒有檢查」並照常出包。
+- 報告在 `Library/BMCHotCheck/report.txt`，那次啟動的紀錄在同資料夾的 `player.log`。
+- 「熱更方法失敗」會擋；「泛型方法失敗」只列出，裡面可能有遊戲不會呼叫的方法，請看過再決定。
+- 暫時略過：環境變數 `BMC_SKIP_HOTCHECK=1`，或 Unity 命令列加 `-bmcSkipHotCheck`。
+- 它只查程式能不能執行，畫面與數值仍要實際玩過。
+
 ## 字型子集化（1.17.0 起）
 
 完整的中日文字型動輒 6–12 MB。只留遊戲實際會顯示的字可以把字型縮到 1 MB 左右，但之後只要文案多了一個字，那個字就會變成方框，或掉到系統字型。這個工具負責三件事：收字、產生子集、打包前檢查缺字。

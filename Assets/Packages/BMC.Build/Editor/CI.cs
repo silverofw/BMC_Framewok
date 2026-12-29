@@ -27,6 +27,7 @@ namespace BMC.Build.Editor
     ///                            「完全版限定」的收集群組切成啟用再打包(見 BuildRunner.BuildAll)。
     ///                            消費端沒有這種群組的話這個旗標什麼都不做，可以放心一直帶著。
     ///   -bmcReplaceShipped       BuildProfile 開了 protectShippedVersions 時，仍要用已發出的版本號重打
+    ///   -bmcSkipHotCheck         略過出母包後的熱更方法自檢（同環境變數 BMC_SKIP_HOTCHECK=1，見 HotMethodGate）
     ///   -bmcSkipFontCheck        略過打包前的字型缺字檢查（同環境變數 BMC_SKIP_FONTCHECK=1，見 FontSubsetGate）
     ///   -bmcActiveBuildProfile &lt;資產路徑&gt;
     ///       出手前先把 Unity 6 的 Active Build Profile(UnityEditor.Build.Profile.BuildProfile，
