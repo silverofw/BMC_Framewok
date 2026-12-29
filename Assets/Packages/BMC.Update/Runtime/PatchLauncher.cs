@@ -135,6 +135,9 @@ namespace BMC.Update
                 patchWindow.SetProgress(ProgressMetadataLoaded);
 
             await LoadDLL(patchDlls);
+            // 出包自檢：帶 -bmcCheckHotMethods 才會跑，跑完就關程式。
+            if (HotMethodCheck.RunIfAsked(patchDlls))
+                return;
             if (patchWindow != null)
                 patchWindow.SetProgress(ProgressDllLoaded);
 

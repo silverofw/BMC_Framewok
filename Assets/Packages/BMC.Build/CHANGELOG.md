@@ -1,5 +1,10 @@
 # BMC.Build
 
+## 1.18.0
+
+- Add LibIl2CppFix, which runs before every player build and corrects a mistake in HybridCLR 10.0.0 on Unity 6000.7. IsValidVirtualMethodPointer does not exclude the "entry point not found" stub, so generic methods missing from the player (for example Dictionary<string, (int, int)>.set_Item) throw "AOT generic method not instantiated in aot" even though their supplementary metadata loaded. With the fix they fall back to the interpreter. The installed libil2cpp lives under Library, so the file is checked on every build; an already corrected file is left alone, and unrecognised content stops the build.
+- Player builds made before this fix must be rebuilt: it changes native code and cannot be delivered as a hot update.
+
 ## 1.17.1
 
 - The missing-character message for builds without a player no longer assumes the fonts live only in the player. It now says to regenerate the subset and ship the fonts with the same update: fonts packed into asset bundles change with the rebuilt bundles, and a copy inside the player (for example through Resources or a built-in scene) still needs a new player build.
