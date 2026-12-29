@@ -70,13 +70,27 @@ namespace BMC.Update
         {
             CdnUrl = cdnUrl;
             PatchOfflineFallback.CdnUnreachable = false;
-            Init().Forget();
+            Run().Forget();
         }
 
         private void OnDestroy()
         {
             cts.Cancel();
             cts.Dispose();
+        }
+
+        /// <summary>離線包的檔案都在安裝包裡，啟動途中讀不到就是缺檔：告訴玩家，不要停在沒有說明的畫面。</summary>
+        private async UniTask Run()
+        {
+            try
+            {
+                await Init();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException && playMode == EPlayMode.OfflinePlayMode && patchWindow != null)
+            {
+                Debug.LogException(ex);
+                PatchEventDefine.InstallIncomplete.SendEventMessage();
+            }
         }
 
         private async UniTask Init()
