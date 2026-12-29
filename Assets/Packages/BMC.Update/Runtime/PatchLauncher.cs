@@ -86,6 +86,11 @@ namespace BMC.Update
             {
                 await Init();
             }
+            catch (Exception ex) when (HotMethodCheck.Asked)
+            {
+                Debug.LogException(ex);
+                HotMethodCheck.Fail(ex);
+            }
             catch (Exception ex) when (ex is not OperationCanceledException && playMode == EPlayMode.OfflinePlayMode && patchWindow != null)
             {
                 Debug.LogException(ex);
@@ -102,6 +107,11 @@ namespace BMC.Update
 #endif
             if (PlayModeOverride != null)
                 playMode = PlayModeOverride(playMode);
+#if !UNITY_EDITOR
+            // 自檢查的是這份包內建的熱更檔，連 CDN 會換成線上那份。
+            if (HotMethodCheck.Asked)
+                playMode = EPlayMode.OfflinePlayMode;
+#endif
 
             bool skipLoadingUi = playMode == EPlayMode.OfflinePlayMode || playMode == EPlayMode.EditorSimulateMode;
             if (patchWindow != null)

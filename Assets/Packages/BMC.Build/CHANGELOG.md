@@ -1,5 +1,12 @@
 # BMC.Build
 
+## 1.19.0
+
+- After every Windows player build, BuildAll starts the new player once with BMC.Update's HotMethodCheck and stops if a hot-update method cannot run in it. A missing report, a timeout (5 minutes) or a checker error also stops the build, before the baseline is archived. Generic methods that fail are listed but do not stop the build.
+- When the project does not use BMC.Update 1.1.0 or newer, or the target cannot run on this machine, the log says the build was not checked and it continues. Skip with BMC_SKIP_HOTCHECK=1 or -bmcSkipHotCheck.
+- The report and the player log are written to Library/BMCHotCheck.
+- Use BMC.Update 1.2.0 and BMC.Steam 1.1.2 or newer for online and Steam builds; earlier versions may contact the CDN or restart through Steam during the check.
+
 ## 1.18.0
 
 - Add LibIl2CppFix, which runs before every player build and corrects a mistake in HybridCLR 10.0.0 on Unity 6000.7. IsValidVirtualMethodPointer does not exclude the "entry point not found" stub, so generic methods missing from the player (for example Dictionary<string, (int, int)>.set_Item) throw "AOT generic method not instantiated in aot" even though their supplementary metadata loaded. With the fix they fall back to the interpreter. The installed libil2cpp lives under Library, so the file is checked on every build; an already corrected file is left alone, and unrecognised content stops the build.

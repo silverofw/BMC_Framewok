@@ -41,6 +41,12 @@ namespace BMC.Steam
             }
 
             attempted = true;
+#if !UNITY_EDITOR
+            // 出包自檢（BMC.Build 的 HotMethodGate）直接執行母包，不能被轉去 Steam 重開。
+            if (Array.Exists(Environment.GetCommandLineArgs(),
+                    a => string.Equals(a, "-bmcCheckHotMethods", StringComparison.OrdinalIgnoreCase)))
+                return false;
+#endif
             try
             {
 #if !UNITY_EDITOR
