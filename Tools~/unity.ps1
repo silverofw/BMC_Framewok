@@ -286,6 +286,11 @@ function Test-Log([string]$log) {
     if ($ex.Count -gt 0) {
         return @{ ok = $false; why = "例外 $($ex.Count) 筆"; detail = ($ex | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() }) }
     }
+    # BMC.Build 的 CI.Run 會接住例外再用 LogError 印出來，前面有「[CI] …」，上面那條比對不到
+    $ci = [regex]::Matches($text, '(?m)^\[CI\] .*丟出例外.*$')
+    if ($ci.Count -gt 0) {
+        return @{ ok = $false; why = "CI 例外 $($ci.Count) 筆"; detail = ($ci | Select-Object -First 5 | ForEach-Object { $_.Value.Trim() }) }
+    }
     @{ ok = $true }
 }
 
