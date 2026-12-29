@@ -126,6 +126,7 @@ class WikiEngine:
                 'order': meta.get('order', ''),
                 'dept': dept,
                 'also': meta_list(meta, 'also'),
+                'tags': meta_list(meta, 'tags'),
                 'wired': any(meta.get(k) for k in ('consts', 'valuetypes', 'symbols', 'gen')),
             })
         return sorted(out, key=lambda r: r['id'])
@@ -168,6 +169,7 @@ class WikiEngine:
             'source': self.rel(path),
             'dept': self.index()[pid][1],
             'also': meta_list(meta, 'also'),
+            'tags': meta_list(meta, 'tags'),
             'generated': generated,
             'wiring': wiring,
             'sections': sections,

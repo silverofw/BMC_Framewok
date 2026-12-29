@@ -7,7 +7,9 @@
   3. [[id]]〈小節〉〈小節〉… 與 [[id#小節]] 的小節，在目標頁有對應的 ## 或 ### 標題
      （wiki.html 沒有小節錨點，小節引用是文字慣例；標題比對去掉頭尾空白，
       另外容許「小節」寫成標題的前綴＝標題開頭到第一個全形括號／空白前一致，以 WARN 報）
-  4. frontmatter 的 topic 在 wiki_guide〈頁的主題〉清單內（依部門）；kind 只能是空／plan／script／note
+  4. wiki 目錄旁的 wiki_site.js 有 TAGS 時：每頁 frontmatter 的 tags 有 1～3 個、都在 TAGS 裡，
+     不再用 topic／also；TAGS 的每個 tag 至少有一張分類卡（TOPICS 的 tags）在用。
+     沒有 TAGS 的專案照舊：frontmatter 的 topic 在 wiki_guide〈頁的主題〉清單內（依部門）；kind 只能是空／plan／script／note
   5. [[id#小節]] 寫法 wiki.html 不認（連結 regex 只吃 [\\w-]+），一律報錯
 一般程式碼區塊（``` 圍起來）與行內 `…` 裡的不算；```db／```links 區塊的手寫格會畫連結，照查。
 """
@@ -87,11 +89,36 @@ for d in DEPTS:
 
 pages = {pid: parse(p) for pid, (p, d) in idx.items()}
 
-# 4. 主題清單
+# 4. tag 清單（wiki_site.js 的 TAGS，一行一個 tag: [同義詞]）
+def load_tags():
+    site = os.path.join(os.path.dirname(os.path.abspath(WIKI)), 'wiki_site.js')
+    if not os.path.isfile(site):
+        return None, set()
+    js = io.open(site, encoding='utf-8').read()
+    m = re.search(r'^  TAGS: *\{(.*?)^  \}', js, re.M | re.S)
+    if not m:
+        return None, set()
+    listed = re.findall(r"^\s*'?([^\s':\[/]+)'?: *\[", m.group(1), re.M)
+    used = set()
+    for lst in re.findall(r'\btags: *\[([^\]]*)\]', js):
+        used.update(re.findall(r"'([^']+)'", lst))
+    return listed, used
+
+
+MAX_TAGS = 3
+site_tags, card_tags = load_tags()
+if site_tags is not None:
+    for t in site_tags:
+        if t not in card_tags:
+            errors.append('TAG wiki_site.js：%s 沒有分類卡在用，有這個 tag 的頁會找不到入口' % t)
+    for t in sorted(card_tags - set(site_tags)):
+        errors.append('TAG wiki_site.js：分類卡用了 TAGS 沒有的 %s' % t)
+
+# 主題清單（沒有 TAGS 的專案）
 topics = {}
 release_topics = set()
 guide = pages.get('wiki_guide')
-if guide:
+if guide and site_tags is None:
     t = guide[3]
     m = re.search(r'主題清單——(.+?)。要加新主題', t)
     if not m:
@@ -133,7 +160,19 @@ for pid, (meta, heads, lines, text) in sorted(pages.items()):
     if kind not in ('', 'plan', 'script', 'note'):
         errors.append('KIND %s：kind=%s' % (where, kind))
     topic = meta.get('topic', '')
-    if pid != 'wiki_guide':
+    if site_tags is not None:
+        tags = [x.strip() for x in meta.get('tags', '').split(',') if x.strip()]
+        if not tags:
+            errors.append('TAG %s：沒有 tags（清單在 wiki_site.js 的 TAGS）' % where)
+        elif len(tags) > MAX_TAGS or len(set(tags)) < len(tags):
+            errors.append('TAG %s：tags 最多 %d 個、不能重複：%s' % (where, MAX_TAGS, ', '.join(tags)))
+        for t in tags:
+            if t not in site_tags:
+                errors.append('TAG %s：%s 不在 wiki_site.js 的 TAGS' % (where, t))
+        for k in ('topic', 'also'):
+            if k in meta:
+                errors.append('TAG %s：%s: 已改用 tags:，拿掉這一行' % (where, k))
+    elif pid != 'wiki_guide':
         if not topic:
             errors.append('TOPIC %s：沒有 topic' % where)
         elif topic not in allowed.get(dept, set()) | shared | (release_topics if 'release' in meta.get('also', '') else set()):
@@ -181,7 +220,7 @@ for pid, (meta, heads, lines, text) in sorted(pages.items()):
             elif tid not in pages:
                 errors.append('DEAD_PAGE %s → /#%s' % (loc, tid))
 
-print('pages=%d topics=%s' % (len(pages), {k: len(v) for k, v in allowed.items()}))
+print('pages=%d %s' % (len(pages), 'tags=%d' % len(site_tags) if site_tags is not None else 'topics=%s' % {k: len(v) for k, v in allowed.items()}))
 for e in errors:
     print('ERR ', e)
 for w in warns:
