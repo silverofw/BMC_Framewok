@@ -20,7 +20,7 @@
 | --- | --- |
 | `wiki_engine.py` | md 索引、`page`／`block`／`refcheck` 殼層；遊戲注入 generators／check_ref／wiring |
 | `wiki_refcheck.py` | 全站產生區塊／引用檢查引擎；遊戲 wrapper 提供 `data_keys` |
-| `wiki.html` | 瀏覽器頁面引擎（CSS／md 渲染／API 客戶端）；部門首頁是分類卡，左欄可找頁。部門、分類說明（`TOPICS`）、只排入口的部門（`DEPTS.*.groups`）、舊頁轉址（`MOVED`）與參考庫由遊戲 `/wiki_site.js` 注入 |
+| `wiki.html` | 瀏覽器頁面引擎（CSS／md 渲染／API 客戶端）；部門首頁是分類卡，左欄可找頁。部門、tag 與同義詞（`TAGS`）、分類卡（`TOPICS`，照 `tags` 篩選；沒給 `TAGS` 時照頁的 `topic` 分組，只排入口的部門用 `DEPTS.*.groups`）、舊頁轉址（`MOVED`）與參考庫由遊戲 `/wiki_site.js` 注入 |
 
 ## 遊戲端
 

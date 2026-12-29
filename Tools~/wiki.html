@@ -156,6 +156,10 @@
   .cat .st{font-size:12px;color:var(--fg3)}
   .cat .st a{color:var(--gold);margin-right:10px;display:inline-block}
   .crumbs{font-size:13px;margin:0 0 6px} .crumbs a{color:var(--gold)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 14px;font-size:13px;color:var(--fg3)}
+  a.tag{border:1px solid var(--line2);background:var(--panel);color:var(--fg2);padding:3px 9px;font-size:13px;text-decoration:none}
+  a.tag:hover,a.tag.on{border-color:var(--gold);color:var(--gold)} a.tag i{font-style:normal;font-size:11px;color:var(--fg3);margin-left:5px}
+  .picker input.find{width:100%;margin:0 0 14px;box-sizing:border-box;padding:9px 12px;background:var(--panel);border:1px solid var(--line2);color:var(--fg);font-size:15px}
   nav input.find{width:calc(100% - 24px);margin:0 12px 8px;padding:6px 8px;background:var(--panel);border:1px solid var(--line2);color:var(--fg);font-size:13px}
   nav.finding>details,nav.finding>.tools,nav.finding>.depthome{display:none}
   .pc b{display:block;font-size:14px;margin-bottom:3px}
@@ -231,6 +235,31 @@ const topicMeta = (d, name) => (TOPIC_META[d] || {})[name] || (TOPIC_META.releas
   '共用': { desc: '所有部門共用的頁。' },
   '未分類': { desc: '還沒填主題的頁。' },
 }[name] || {};
+// 【tag】WIKI_SITE.TAGS = { tag: [同義詞…] } 時，頁靠 md 頭的 tags: 歸類，TOPICS.<部門> 的每一項是一張篩選卡：
+// { name, tags: [有任一個就列], 或 kind: 'plan', desc, start }。沒給 TAGS 的專案照舊用 topic／also 分組。
+const TAGS = WIKI_SITE.TAGS || null;
+const tagUrl = ts => '#=' + ts.map(encodeURIComponent).join('+');
+const tagChips = (ts, on = []) => ts.map(t => `<a class="tag${on.includes(t) ? ' on' : ''}" href="${tagUrl([t])}">${esc(t)}</a>`).join('');
+// 找頁：用空白隔開的每個字都要對到。對到標題、頁 id、tag 或 tag 的同義詞排前面，只在摘要裡提到的排後面
+function findPages(q) {
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const tagHit = w => TAGS ? Object.keys(TAGS).filter(t => [t, ...TAGS[t]].some(x => x.toLowerCase() === w || (w.length > 1 && x.toLowerCase().includes(w)))) : [];
+  // 英數要從字頭比起，不然打 ui 會對到 build
+  const at = (text, w) => /^[a-z0-9]/.test(w) ? new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(text) : text.toLowerCase().includes(w);
+  const want = words.map(w => [w, tagHit(w)]);
+  const out = [];
+  for (const p of PAGES) {
+    let score = 0;
+    for (const [w, ts] of want) {
+      const v = at(p.title, w) || at(p.id, w) ? 0 : ts.some(t => (p.tags || []).includes(t)) ? 1 : at(p.summary || '', w) ? 9 : -1;
+      if (v < 0) { score = -1; break; }
+      score += v;
+    }
+    if (score >= 0) out.push([score, p]);
+  }
+  return out.sort((a, b) => a[0] - b[0] || byKind(a[1], b[1])).map(x => x[1]);
+}
 const MOVED = WIKI_SITE.MOVED || {};   // 併掉的舊頁 id → 新的頁，舊連結才不會斷
 const nobuPage = n => NOBU + 'wiki.html#' + encodeURIComponent(n);
 const toolLink = k => `<a href="${NOBU + NOBU_TOOLS[k][0]}" target="_blank" rel="noopener">${NOBU_TOOLS[k][1]}</a>`;
@@ -257,6 +286,13 @@ const strip = t => t.replace(/^(規劃|劇本|筆記)：/, '');
 
 // 一個部門要列哪些頁，分組回傳 [[組名, 頁[]], ...]
 function deptGroups(d) {
+  if (TAGS) return (TOPICS[d] || []).map(name => {
+    const m = TOPIC_META[d][name], want = m.tags || [];
+    const rank = p => want.findIndex(t => (p.tags || []).includes(t));
+    const mine = p => p.dept === d ? 0 : 1;                      // 自己部門的頁排前面
+    return [name, PAGES.filter(p => m.kind ? p.kind === m.kind : rank(p) >= 0)
+      .sort((a, b) => mine(a) - mine(b) || (a.dept || '').localeCompare(b.dept || '') || rank(a) - rank(b) || byKind(a, b))];
+  }).filter(g => g[1].length);
   if (DEPTS[d].groups)
     return DEPTS[d].groups.map(g => [g.name, g.kind ? PAGES.filter(p => p.kind === g.kind).sort((a, b) => (a.topic || '').localeCompare(b.topic || '', 'zh-Hant') || byKind(a, b))
       : g.pages.map(id => PAGES.find(p => p.id === id)).filter(Boolean)]).filter(g => g[1].length);
@@ -276,6 +312,8 @@ function deptGroups(d) {
   groups.push(['共用', PAGES.filter(p => !p.dept)]);
   return groups.filter(g => g[1].length);
 }
+// 沒有自己資料夾的部門（驗收、專案管理、發行）：頁都住在別的部門，只排入口
+const isIndex = d => TAGS ? !PAGES.some(p => p.dept === d) : !!DEPTS[d].groups;
 const inDept = (p, d) => deptGroups(d).some(g => g[1].some(q => q.id === p.id));
 
 // 【讀表的東西一律是按鈕】xlsx 讀一次要一兩秒，開頁只讀手寫的 md，要看資料再點開。
@@ -290,6 +328,7 @@ async function boot() {
   route();
 }
 
+const FIND_HINT = TAGS ? '找頁：標題或 tag' : '找頁：標題或頁 id';
 function renderNav() {
   const d = DEPTS[curDept];
   const link = p => `<a href="#${p.id}" data-id="${p.id}" title="${esc(p.summary)}">${esc(strip(p.title))}${kindTag(p)}</a>`;
@@ -297,7 +336,7 @@ function renderNav() {
   let html = `<div class="depttabs">${Object.entries(DEPTS).map(([k, v]) =>
     `<a href="#@${k}" class="${k === curDept ? 'on' : ''}">${v.name}</a>`).join('')}</div>`;
   html += `<a href="#@${curDept}" class="depthome" data-id="@${curDept}">${d.homeTitle || d.name+'部門首頁'}</a>`;
-  html += `<input class="find" type="search" placeholder="找頁：標題或頁 id" aria-label="找頁"><div class="found"></div>`;
+  html += `<input class="find" type="search" placeholder="${FIND_HINT}" aria-label="找頁"><div class="found"></div>`;
   // 左邊只列標題，說明不放；每一類收成一個可收合的區塊，只展開目前這一頁所在的那一類
   let opened = false;
   for (const [name, ps] of deptGroups(curDept)) {
@@ -307,7 +346,7 @@ function renderNav() {
   }
   html += `<details><summary>工具</summary>${d.tools.map(([u, t]) =>
     `<a href="${u}"${(u.startsWith('http') || u === '/ui/steam-store.html') ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`).join('')}</details>`;
-  if (curDept !== 'release' && !d.groups) html += `<details><summary>參考資料庫（信喵）</summary>${Object.keys(NOBU_TOOLS).map(toolLink).join('')}</details>`;
+  if (curDept !== 'release' && !isIndex(curDept)) html += `<details><summary>參考資料庫（信喵）</summary>${Object.keys(NOBU_TOOLS).map(toolLink).join('')}</details>`;
   if (d.luban) html += `<div class="tools"><button id="bytescheck">檢查表與 bytes 一致</button>
     <button id="luban">跑 Luban</button>
     <div class="out" id="bytesout"></div></div>`;
@@ -315,7 +354,7 @@ function renderNav() {
   $('#nav input.find').oninput = e => {
     const q = e.target.value.trim().toLowerCase();
     $('#nav').classList.toggle('finding', !!q);
-    const hit = q ? PAGES.filter(p => (p.title + ' ' + p.id).toLowerCase().includes(q)).sort(byKind) : [];
+    const hit = findPages(q);
     $('#nav .found').innerHTML = !q ? '' : hit.length ? hit.slice(0, 40).map(link).join('') : '<p class="empty" style="margin:4px 14px">找不到</p>';
   };
   if (d.luban) {
@@ -353,22 +392,50 @@ const DEV_TOOLS = [
 ];
 function renderPicker() {
   setDept('');
-  let h = `<div class="picker"><h1>開發 wiki</h1><p class="lead">選擇部門或發行資料區。發行資料集中索引，各頁保留原歸屬。頁的位置：<code>WebEditor~/wiki/&lt;部門&gt;/</code>，共用頁在 <code>wiki/</code> 根目錄。</p><div class="depts">`;
+  let h = `<div class="picker"><h1>開發 wiki</h1><p class="lead">選擇部門或發行資料區。發行資料集中索引，各頁保留原歸屬。頁的位置：<code>WebEditor~/wiki/&lt;部門&gt;/</code>，共用頁在 <code>wiki/</code> 根目錄。</p>` +
+    (TAGS ? `<input class="find" type="search" placeholder="${FIND_HINT}，兩個條件用空白隔開，例如：地城 試玩版" aria-label="找頁"><div class="found"></div>` : '') + `<div class="depts">`;
   for (const [k, d] of Object.entries(DEPTS)) {
-    const groups = deptGroups(k), own = d.groups ? [...new Set(groups.flatMap(g => g[1]))] : PAGES.filter(p => p.dept === k || (k === 'release' && (p.also || []).includes('release')));
-    const count = groups.reduce((n, g) => n + g[1].length, 0);
+    const groups = deptGroups(k), own = isIndex(k) ? [...new Set(groups.flatMap(g => g[1]))] : PAGES.filter(p => p.dept === k || (k === 'release' && (p.also || []).includes('release')));
+    const count = new Set(groups.flatMap(g => g[1])).size;
     h += `<a class="dept" href="#@${k}"><div class="glyph">${d.glyph}</div>
       <div class="dt"><b>${d.name}</b><span>${d.en}</span></div>
       <p>${esc(d.desc)}</p>
-      <div class="stat">${d.groups ? `整理了 ${own.length} 頁` : `自己的頁 ${own.length}　·　導覽共 ${count} 頁`}</div>
+      <div class="stat">${isIndex(k) ? `整理了 ${own.length} 頁` : `自己的頁 ${own.length}　·　導覽共 ${count} 頁`}</div>
       <div class="kinds">${groups.map(([n]) => `<span>${esc(n)}</span>`).join('')}</div>
       <div class="kinds">${KINDS.map(([kk]) => [KIND_TAG[kk], own.filter(p => (p.kind || '') === kk).length]).filter(x => x[1]).map(([n, c]) => `<span class="kc">${n} ${c}</span>`).join('')}</div></a>`;
   }
-  h += `</div><h2 class="toolhead">開發工具</h2><div class="tcards">${DEV_TOOLS.map(([u, t, d]) =>
+  h += `</div>`;
+  if (TAGS) h += `<h2 class="toolhead">照 tag 找頁</h2><div class="tags">${tagChips(Object.keys(TAGS))}</div>`;
+  h += `<h2 class="toolhead">開發工具</h2><div class="tcards">${DEV_TOOLS.map(([u, t, d]) =>
     `<a class="tcard" href="${esc(u)}"${/^https?:|^\/art\/f\//.test(u) ? ' target="_blank" rel="noopener"' : ''}><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join('')}</div>`;
   h += `<p class="note">共用：${PAGES.filter(p => !p.dept).map(p => `<a href="#${p.id}">${esc(p.title)}</a>`).join('、')}</p></div>`;
   $('#page').innerHTML = h;
+  const box = $('#page input.find');
+  if (box) box.oninput = () => {
+    const q = box.value.trim(), hit = findPages(q);
+    $('#page .found').innerHTML = !q ? '' : hit.length ? `<p class="note">${hit.length} 頁</p>` + pageCards('', hit) : '<p class="empty">找不到</p>';
+  };
 }
+
+// 照 tag 看頁 /#=地城+試玩版：同時有這幾個 tag 的頁。上面一排 tag 按了就加進來或拿掉，加了會變 0 頁的不列
+function renderTags(list) {
+  setDept('');
+  const on = list.filter(t => TAGS[t]);
+  const has = (p, ts) => ts.every(t => (p.tags || []).includes(t));
+  const ps = on.length ? PAGES.filter(p => has(p, on)) : [];
+  let h = `<div class="picker"><div class="crumbs"><a href="#">開發 wiki</a> ／ tag</div><h1>${on.length ? esc(on.join('＋')) : '照 tag 找頁'}</h1><p class="lead">${on.length ? `同時有這些 tag 的頁：${ps.length} 頁。再按一個 tag 會縮小範圍，按亮著的會拿掉。` : '按一個 tag 開始，可以再按第二個縮小範圍。'}</p>`;
+  h += `<div class="tags">` + Object.keys(TAGS).map(t => {
+    const sel = on.includes(t), next = sel ? on.filter(x => x !== t) : [...on, t], n = PAGES.filter(p => has(p, next)).length;
+    return sel || n ? `<a class="tag${sel ? ' on' : ''}" href="${tagUrl(next)}">${esc(t)}${sel ? ' ✕' : `<i>${n}</i>`}</a>` : '';
+  }).join('') + `</div>` + kindParts('', ps) + `</div>`;
+  $('#page').innerHTML = h;
+  scrollTo(0, 0);
+}
+// 一批頁照現況、規劃、劇本、筆記分段
+const kindParts = (k, list) => KINDS.map(([kk, label]) => {
+  const ps = list.filter(p => (p.kind || '') === kk);
+  return ps.length ? `<div class="part"><h2>${label}</h2><span class="by">${ps.length} 頁</span></div>` + pageCards(k, ps) : '';
+}).join('');
 
 // 分類頁 /#@部門/分類：同一類的頁照現況、規劃、劇本、筆記分段列出來
 function renderTopic(k, name) {
@@ -380,15 +447,19 @@ function renderTopic(k, name) {
   document.querySelectorAll('nav details[data-group]').forEach(e => { e.open = e.dataset.group === name; });
   let h = `<div class="crumbs"><a href="#@${k}">${esc(DEPTS[k].name)}</a> ／ ${esc(name)}</div><h1>${esc(name)}</h1><p class="lead">${esc(m.desc || '')}</p>`;
   if (start.length) h += `<p>先看：${start.map(id => `<a href="#${id}">${esc(strip(titles[id]))}</a>`).join('、')}</p>`;
-  for (const [kk, label] of KINDS) {
-    const ps = g[1].filter(p => (p.kind || '') === kk);
-    if (ps.length) h += `<div class="part"><h2>${label}</h2><span class="by">${ps.length} 頁</span></div>` + pageCards(k, ps);
-  }
+  if (TAGS && m.tags) h += `<p class="tags">列出有這些 tag 的頁：${tagChips(m.tags)}</p>`;
+  if (TAGS && !isIndex(k)) {                                       // 自己部門的先照現況、規劃…分段，別的部門各一段接在後面
+    h += kindParts(k, g[1].filter(p => p.dept === k));
+    for (const dd of [...new Set(g[1].map(p => p.dept))]) {
+      const ps = g[1].filter(p => p.dept === dd);
+      if (dd !== k) h += `<div class="part"><h2>${dd ? DEPTS[dd].name + '那邊的頁' : '共用的頁'}</h2><span class="by">${ps.length} 頁</span></div>` + pageCards(k, ps);
+    }
+  } else h += kindParts(k, g[1]);
   $('#page').innerHTML = h;
   scrollTo(0, 0);
 }
 const pageCards = (k, ps) => `<div class="pagecards">` + ps.map(p => `<a class="pc" href="#${p.id}"><b>${esc(strip(p.title))}${kindTag(p)}</b><span>${esc(p.summary)}</span>` +
-  (p.dept !== k && !DEPTS[k].groups ? `<i>${p.dept ? DEPTS[p.dept].name : '共用'}</i>` : '') + `</a>`).join('') + `</div>`;
+  (p.dept !== k && (!DEPTS[k] || !isIndex(k)) ? `<i>${p.dept ? DEPTS[p.dept].name : '共用'}</i>` : '') + `</a>`).join('') + `</div>`;
 
 // 部門首頁：最上面是分類入口，一類一張卡；點進去才列頁。美術部門的首頁上半是美術資源入口（art_hub.frag.html＋art_hub.js），
 // 不另開一個 /art 頁——使用者：「美術資源入口整合進美術部門，不要有兩個類似的東西」
@@ -405,7 +476,7 @@ async function renderDeptHome(k) {
       (start.length ? `<div class="st">先看 ${start.map(id => `<a href="#${id}">${esc(strip(titles[id]))}</a>`).join('')}</div>` : '') + `</div>`;
   }).join('') + `</div>`;
   if (d.hub) h += await fetch('/art/home').then(r => r.text()).catch(() => '<div class="msg err">讀不到美術資源入口</div>');
-  if (k !== 'release' && !d.groups) h += nobuBlock(k);
+  if (k !== 'release' && !isIndex(k)) h += nobuBlock(k);
   if (location.hash !== '#@' + k) return;                         // 等片段的時候已經換頁了
   $('#page').innerHTML = h;
   if (d.hub) artHubInit($('#page'));
@@ -428,6 +499,7 @@ async function route() {
   const id = decodeURIComponent(location.hash.slice(1));
   if (!id) return renderPicker();
   if (MOVED[id]) { location.replace('#' + MOVED[id]); return; }
+  if (TAGS && id.startsWith('=')) return renderTags(id.slice(1).split('+'));
   const cat = id.match(/^@([^/]+)\/(.+)$/);
   if (cat && DEPTS[cat[1]]) return renderTopic(cat[1], cat[2]);
   if (id.startsWith('@')) return DEPTS[id.slice(1)] ? renderDeptHome(id.slice(1)) : renderPicker();
@@ -435,7 +507,7 @@ async function route() {
   // 導覽停在目前的部門；目前沒選（直接開連結）就用上次選的，那個部門看不到這頁才換到頁本身的部門
   let d = curDept;
   if (!d) { try { d = sessionStorage.getItem('wikiDept') || ''; } catch (e) {} }
-  if (meta && (!DEPTS[d] || !inDept(meta, d))) d = meta.dept || d || 'design';
+  if (meta && (!DEPTS[d] || !inDept(meta, d))) d = [meta.dept, ...Object.keys(DEPTS)].find(k => DEPTS[k] && inDept(meta, k)) || meta.dept || d || 'design';
   setDept(DEPTS[d] ? d : 'design');
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.id === id));
   if (!document.querySelector('nav details[open] a.on')) {     // 換到別類的頁：展開那一類
@@ -456,6 +528,7 @@ function render() {
   $('#page').dataset.pageId = p.id;
   let h = `<h1>${esc(p.title)}</h1><p class="lead">${esc(p.summary)}</p>
            <div class="src">手寫部分：${esc(p.source)}</div>`;
+  if (TAGS && (p.tags || []).length) h += `<p class="tags">${tagChips(p.tags)}</p>`;
   for (const w of p.warnings) h += `<div class="msg warn">${inline(w)}</div>`;
   h += '<div id="refwarn"></div>';
   if (p.kind === 'plan') {
