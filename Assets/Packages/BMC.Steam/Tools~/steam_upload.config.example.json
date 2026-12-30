@@ -1,20 +1,23 @@
 {
   "steamcmd_path": "",
   "steam_account": "",
+  "output_dir": "",
   "targets": {
     "demo": {
       "app_id": "",
       "depot_id": "",
-      "set_live": "",
       "content_root": "Builds/StandaloneWindows64/Demo/v{version}",
-      "desc_prefix": "Demo"
+      "exe_name": "",
+      "desc_prefix": "Demo",
+      "exclusions": ["steam_appid.txt", "*.pdb", "*DoNotShip*", "*DontShip*"]
     },
     "steam": {
       "app_id": "",
       "depot_id": "",
-      "set_live": "",
       "content_root": "Builds/StandaloneWindows64/Steam/v{version}",
-      "desc_prefix": "Steam"
+      "exe_name": "",
+      "desc_prefix": "Steam",
+      "exclusions": ["steam_appid.txt", "*.pdb", "*DoNotShip*", "*DontShip*"]
     }
   }
 }

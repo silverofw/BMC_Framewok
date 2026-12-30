@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- `upload_steam.ps1` only uploads: the app build VDF always carries an empty `SetLive`, and the `-SetLive` parameter and the `set_live` setting are gone (a leftover `set_live` is ignored with a warning).
+- Targets can set `exe_name` (checked before upload) and `exclusions` (default `steam_appid.txt`, `*.pdb`, `*DoNotShip*`, `*DontShip*`); `-AppId`, `-DepotId`, `-ContentRoot`, `-ExeName`, `-Desc` and `-Exclude` override the file, and the config can set `output_dir`.
+- The account and steamcmd path also come from the `STEAM_USER` and `STEAMCMD` environment variables. The script no longer prompts; missing values stop it with an error, so it can run unattended with a cached steamcmd login.
+- VDF files are named after the App and Depot IDs; `-DryRun` is an alias of `-Preview` and prints the generated VDF.
+- The script is saved with a UTF-8 BOM so Windows PowerShell 5.1 reads its messages correctly.
+
 ## 1.1.2
 
 - Skip Steam initialisation, including the restart through Steam, when the player is started with `-bmcCheckHotMethods` for the post-build check. Normal launches are unchanged.

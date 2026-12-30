@@ -1,20 +1,33 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string]$ProjectRoot,
+    # 設定檔（相對 ProjectRoot）。內容見 steam_upload.config.example.json。
     [string]$ConfigPath = 'Tools~/steam/steam_upload.local.json',
-    [string]$BuildScript,
-    [string[]]$BuildArguments = @(),
     [ValidatePattern('^[a-zA-Z0-9_-]+$')]
     [string]$Target = 'demo',
+    # 下列參數有給就蓋過設定檔裡同名的值。
     [string]$Version = '',
-    [string]$Account = '',
+    [string]$AppId = '',
     [string]$DepotId = '',
-    [string]$SetLive = '',
+    [string]$ContentRoot = '',
+    [string]$ExeName = '',
     [string]$Desc = '',
+    [string[]]$Exclude = @(),
+    # 帳號：參數 > 環境變數 STEAM_USER > 設定檔 steam_account。密碼不經過這支腳本。
+    [string]$Account = '',
+    # steamcmd：參數 > 環境變數 STEAMCMD > 設定檔 steamcmd_path > 常見位置。
+    [string]$SteamCmd = '',
+    [string]$BuildScript,
+    [string[]]$BuildArguments = @(),
     [switch]$BuildFirst,
+    # 只產生並印出 VDF、做完所有檢查，不呼叫 steamcmd。
+    [Alias('DryRun')]
     [switch]$Preview,
     [switch]$InstallSteamCmd
 )
+
+# SteamPipe 上傳。只上傳，不設定分支：VDF 的 SetLive 一律留空，
+# 要上線請到 Steamworks 後台手動把 build 設到分支。
 
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
@@ -25,13 +38,25 @@ function Convert-ProjectPath([string]$Path) {
 $ExampleCfg = Join-Path $PSScriptRoot 'steam_upload.config.example.json'
 $LocalCfg = Convert-ProjectPath $ConfigPath
 $SteamDir = Split-Path -Parent $LocalCfg
-$OutputDir = Join-Path $SteamDir 'output'
 $LocalSteamCmdDir = Join-Path $SteamDir 'steamcmd'
+$DefaultExclusions = @('steam_appid.txt', '*.pdb', '*DoNotShip*', '*DontShip*')
 
 function Write-Info([string]$msg) { Write-Host "[SteamUpload] $msg" -ForegroundColor Cyan }
 function Write-Ok([string]$msg)   { Write-Host "[SteamUpload] $msg" -ForegroundColor Green }
 function Write-Warn([string]$msg) { Write-Host "[SteamUpload] $msg" -ForegroundColor Yellow }
 function Write-Err([string]$msg)  { Write-Host "[SteamUpload] $msg" -ForegroundColor Red }
+
+function Get-Value($obj, [string]$name) {
+    if ($null -eq $obj) { return '' }
+    $p = $obj.PSObject.Properties[$name]
+    if ($null -eq $p -or $null -eq $p.Value) { return '' }
+    return $p.Value
+}
+
+function First-NonEmpty([object[]]$values) {
+    foreach ($v in $values) { if ($v -and ([string]$v).Trim()) { return ([string]$v).Trim() } }
+    return ''
+}
 
 function Find-SteamCmd([string]$configuredPath) {
     $candidates = @()
@@ -43,7 +68,7 @@ function Find-SteamCmd([string]$configuredPath) {
         (Join-Path $env:LOCALAPPDATA 'steamcmd\steamcmd.exe')
     )
     foreach ($p in $candidates) {
-        if ($p -and (Test-Path $p)) { return (Resolve-Path $p).Path }
+        if ($p -and (Test-Path -LiteralPath $p)) { return (Resolve-Path -LiteralPath $p).Path }
     }
     $cmd = Get-Command 'steamcmd' -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
@@ -56,7 +81,6 @@ function Install-SteamCmdLocal {
     $zipPath = Join-Path $LocalSteamCmdDir 'steamcmd.zip'
     Write-Info "正在從 Valve 官方下載 SteamCMD..."
     Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath
-    Write-Info "正在解壓至 $LocalSteamCmdDir ..."
     Expand-Archive -Path $zipPath -DestinationPath $LocalSteamCmdDir -Force
     Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
     $exe = Join-Path $LocalSteamCmdDir 'steamcmd.exe'
@@ -65,199 +89,165 @@ function Install-SteamCmdLocal {
     return $exe
 }
 
-function Save-LocalConfig($cfg) {
-    $json = $cfg | ConvertTo-Json -Depth 6
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($LocalCfg, $json + "`r`n", $utf8NoBom)
+# steamcmd 讀 VDF 時反斜線照字面用（Windows 路徑直接寫），只需擋掉雙引號。
+function Escape-Vdf([string]$s) {
+    if ($s.Contains('"')) { throw "VDF 值不能含雙引號：$s" }
+    return $s
 }
 
-# 1. 載入或建立本機設定檔（不進版控）
-if (-not (Test-Path $LocalCfg)) {
-    if (-not (Test-Path $ExampleCfg)) {
-        throw "找不到設定範本：$ExampleCfg"
-    }
+# 1. 設定檔：不存在就從範本建立一份，請使用者填好再跑（不在這裡互動詢問）。
+if (-not (Test-Path -LiteralPath $LocalCfg)) {
+    if (-not (Test-Path $ExampleCfg)) { throw "找不到設定範本：$ExampleCfg" }
     New-Item -ItemType Directory -Path $SteamDir -Force | Out-Null
     Copy-Item -LiteralPath $ExampleCfg -Destination $LocalCfg
-    Write-Info "已建立本機設定檔：$LocalCfg（已加入 .gitignore，不會進版控）"
+    Write-Warn "已從範本建立設定檔：$LocalCfg。填好 targets.$Target 的 app_id、depot_id、content_root 後再執行。"
+    exit 2
 }
-$cfg = Get-Content $LocalCfg -Raw -Encoding UTF8 | ConvertFrom-Json
-$targetCfg = $cfg.targets.$Target
-if ($cfg.steamcmd_path) { $cfg.steamcmd_path = Convert-ProjectPath $cfg.steamcmd_path }
-if (-not $targetCfg) { throw "設定檔中找不到 targets.$Target" }
-
-# 2. 若指定 -InstallSteamCmd，先安裝
-if ($InstallSteamCmd) {
-    $installed = Install-SteamCmdLocal
-    $cfg.steamcmd_path = $installed
-    Save-LocalConfig $cfg
+$cfg = Get-Content -LiteralPath $LocalCfg -Raw -Encoding UTF8 | ConvertFrom-Json
+$targetCfg = Get-Value $cfg.targets $Target
+if (-not $targetCfg -and -not ($AppId -and $DepotId -and $ContentRoot)) {
+    throw "設定檔中找不到 targets.$Target（或用 -AppId -DepotId -ContentRoot 直接指定）。"
+}
+if (Get-Value $targetCfg 'set_live') {
+    Write-Warn "targets.$Target.set_live 已不再支援，忽略：上傳後請到 Steamworks 後台手動設定分支。"
 }
 
-# 3. 若指定 -BuildFirst，先呼叫 Tools~\unity.ps1 打包
+# 2. 視需要安裝 steamcmd、先打包。
+$steamCmdPath = First-NonEmpty @($SteamCmd, $env:STEAMCMD, (Get-Value $cfg 'steamcmd_path'))
+if ($steamCmdPath) { $steamCmdPath = Convert-ProjectPath $steamCmdPath }
+if ($InstallSteamCmd) { $steamCmdPath = Install-SteamCmdLocal }
+
 if ($BuildFirst) {
-    if (-not $BuildScript) { throw '-BuildFirst requires -BuildScript.' }
+    if (-not $BuildScript) { throw '-BuildFirst 需要 -BuildScript。' }
     $resolvedScript = (Resolve-Path -LiteralPath (Convert-ProjectPath $BuildScript)).Path
     $shell = (Get-Process -Id $PID).Path
     Push-Location -LiteralPath $ProjectRoot
-    try {
-        & $shell -NoProfile -File $resolvedScript @BuildArguments
-    } finally {
-        Pop-Location
-    }
+    try { & $shell -NoProfile -File $resolvedScript @BuildArguments } finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) {
-        Write-Err "Unity 打包失敗（結束碼 $LASTEXITCODE），中止上傳。"
+        Write-Err "打包失敗（結束碼 $LASTEXITCODE），中止上傳。"
         exit $LASTEXITCODE
     }
 }
 
-# 4. 決定版本號（未傳入則從 ProjectSettings.asset 讀取）
+# 3. 版本號：沒給就讀 ProjectSettings 的 bundleVersion。
 if (-not $Version) {
     $psPath = Join-Path $ProjectRoot 'ProjectSettings\ProjectSettings.asset'
-    $psRaw = Get-Content $psPath -Raw -Encoding UTF8
-    $m = [regex]::Match($psRaw, 'bundleVersion:\s*(\S+)')
+    $m = [regex]::Match((Get-Content $psPath -Raw -Encoding UTF8), 'bundleVersion:\s*(\S+)')
     if (-not $m.Success) { throw "無法從 $psPath 讀取 bundleVersion" }
     $Version = $m.Groups[1].Value
 }
 
-if (-not $targetCfg.content_root) { throw "Missing targets.$Target.content_root." }
-$contentRoot = Convert-ProjectPath ($targetCfg.content_root.Replace('{version}', $Version))
+# 4. 組出這次的值。
+$resolvedAppId   = First-NonEmpty @($AppId, (Get-Value $targetCfg 'app_id'))
+$resolvedDepotId = First-NonEmpty @($DepotId, (Get-Value $targetCfg 'depot_id'))
+$rootTemplate    = First-NonEmpty @($ContentRoot, (Get-Value $targetCfg 'content_root'))
+$resolvedExe     = First-NonEmpty @($ExeName, (Get-Value $targetCfg 'exe_name'))
+$resolvedAccount = First-NonEmpty @($Account, $env:STEAM_USER, (Get-Value $cfg 'steam_account'))
+$descPrefix      = First-NonEmpty @((Get-Value $targetCfg 'desc_prefix'), $Target)
+$buildDesc       = First-NonEmpty @($Desc, "$descPrefix v$Version")
 
-if (-not (Test-Path $contentRoot)) {
-    Write-Err "找不到打包目錄：$contentRoot"
-    Write-Host "請先執行打包（build_demo.bat / build_steam.bat），或加上 -BuildFirst 參數。"
+$exclusions = @(Get-Value $targetCfg 'exclusions' | Where-Object { $_ })
+if ($exclusions.Count -eq 0) { $exclusions = $DefaultExclusions }
+$exclusions = @(@($exclusions) + @($Exclude) | Where-Object { $_ } | Select-Object -Unique)
+if ($exclusions -notcontains 'steam_appid.txt') { $exclusions = @('steam_appid.txt') + $exclusions }
+
+if ($resolvedAppId -notmatch '^\d+$' -or $resolvedAppId -eq '0') { throw "targets.$Target.app_id 要是正整數。" }
+if ($resolvedDepotId -notmatch '^\d+$' -or $resolvedDepotId -eq '0') { throw "targets.$Target.depot_id 要是正整數。" }
+if (-not $rootTemplate) { throw "缺少 targets.$Target.content_root。" }
+$contentRootPath = Convert-ProjectPath ($rootTemplate.Replace('{version}', $Version))
+
+# 5. 內容檢查。
+if (-not (Test-Path -LiteralPath $contentRootPath)) {
+    Write-Err "找不到打包目錄：$contentRootPath"
     exit 1
 }
-
-# 5. Pre-flight 安全檢查
-$exeFiles = Get-ChildItem $contentRoot -Filter *.exe -File | Where-Object { $_.Name -notlike 'UnityCrashHandler*' }
-if (-not $exeFiles) {
-    Write-Err "打包目錄內找不到主程式 .exe：$contentRoot"
-    exit 1
-}
-$mainExe = $exeFiles | Select-Object -First 1
-$dataDir = Join-Path $contentRoot ($mainExe.BaseName + '_Data')
-$steamDll = Join-Path $dataDir 'Plugins\x86_64\steam_api64.dll'
-if (-not (Test-Path $steamDll)) {
-    Write-Warn "未偵測到 $steamDll（若非 Windows x64 包請忽略）"
-}
-if (Test-Path (Join-Path $contentRoot 'steam_appid.txt')) {
-    Write-Warn "偵測到 steam_appid.txt，VDF 已設定自動排除，不會上傳至 Steam。"
-}
-
-# 6. 確認 AppID、DepotID、Account、SetLive
-$appId = [string]$targetCfg.app_id
-if ($appId -notmatch '^\d+$' -or $appId -eq '0') { throw 'Configure a positive Steam App ID.' }
-$resolvedDepotId = if ($DepotId) { $DepotId } else { [string]$targetCfg.depot_id }
-$resolvedAccount = if ($Account) { $Account } else { [string]$cfg.steam_account }
-$resolvedSetLive = if ($SetLive) { $SetLive } else { [string]$targetCfg.set_live }
-
-$cfgChanged = $false
-if (-not $resolvedDepotId) {
-    if ($Preview) {
-        $resolvedDepotId = '0000000'
-        Write-Warn "Preview 模式：depot_id 尚未設定，暫以佔位值 $resolvedDepotId 產生 VDF。"
-    } else {
-        Write-Host ""
-        Write-Host "請輸入 [$Target] (AppID: $appId) 的 Depot ID（可在 Steamworks > SteamPipe > Depots 查詢）："
-        $resolvedDepotId = (Read-Host "Depot ID").Trim()
-        if (-not $resolvedDepotId) { throw "未提供 Depot ID，無法上傳。" }
-        $targetCfg.depot_id = $resolvedDepotId
-        $cfgChanged = $true
+$contentRootPath = (Resolve-Path -LiteralPath $contentRootPath).Path
+if ($resolvedExe) {
+    if (-not (Test-Path -LiteralPath (Join-Path $contentRootPath $resolvedExe))) {
+        Write-Err "打包目錄內找不到指定的主程式 ${resolvedExe}：$contentRootPath"
+        exit 1
     }
+    $mainExeName = $resolvedExe
+} else {
+    $exeFiles = @(Get-ChildItem -LiteralPath $contentRootPath -Filter *.exe -File | Where-Object { $_.Name -notlike 'UnityCrashHandler*' })
+    if ($exeFiles.Count -eq 0) { Write-Err "打包目錄內找不到主程式 .exe：$contentRootPath"; exit 1 }
+    if ($exeFiles.Count -gt 1) {
+        Write-Err "打包目錄內有多個 .exe（$($exeFiles.Name -join ', ')），請用 exe_name 指定主程式。"
+        exit 1
+    }
+    $mainExeName = $exeFiles[0].Name
+}
+$dataDir = Join-Path $contentRootPath ([IO.Path]::GetFileNameWithoutExtension($mainExeName) + '_Data')
+if (-not (Test-Path -LiteralPath (Join-Path $dataDir 'Plugins\x86_64\steam_api64.dll'))) {
+    Write-Warn "沒有 $dataDir\Plugins\x86_64\steam_api64.dll（不是 Windows x64 包可忽略）。"
+}
+if (Test-Path -LiteralPath (Join-Path $contentRootPath 'steam_appid.txt')) {
+    Write-Warn "打包目錄有 steam_appid.txt；VDF 已排除，不會上傳。"
 }
 
-if (-not $resolvedAccount -and -not $Preview) {
-    Write-Host ""
-    Write-Host "請輸入 Steamworks 登入帳號（只需存帳號名稱，密碼與 Steam Guard 由 SteamCMD 互動輸入）："
-    $resolvedAccount = (Read-Host "Steam 帳號").Trim()
-    if (-not $resolvedAccount) { throw "未提供 Steam 帳號，無法上傳。" }
-    $cfg.steam_account = $resolvedAccount
-    $cfgChanged = $true
-}
+# 6. 產生 VDF（UTF-8 無 BOM）。SetLive 固定空字串。
+$outputDir = Convert-ProjectPath (First-NonEmpty @((Get-Value $cfg 'output_dir'), (Join-Path $SteamDir 'output')))
+if (-not (Test-Path $outputDir)) { New-Item -ItemType Directory -Path $outputDir -Force | Out-Null }
+$appVdfPath   = Join-Path $outputDir "app_build_$resolvedAppId.vdf"
+$depotVdfPath = Join-Path $outputDir "depot_build_$resolvedDepotId.vdf"
 
-if ($cfgChanged) {
-    Save-LocalConfig $cfg
-    Write-Ok "已將設定儲存至 $LocalCfg"
-}
-
-# 7. 產生 VDF（UTF-8 無 BOM）
-if (-not (Test-Path $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir | Out-Null }
-$timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm'
-$buildDesc = if ($Desc) { $Desc } else { "$($targetCfg.desc_prefix) v$Version ($timestamp)" }
-
-$depotVdfPath = Join-Path $OutputDir "depot_build_$Target.vdf"
-$appVdfPath   = Join-Path $OutputDir "app_build_$Target.vdf"
-
-$depotVdfContent = @"
+$exclusionLines = ($exclusions | ForEach-Object { "`t`"FileExclusion`" `"$(Escape-Vdf $_)`"" }) -join "`r`n"
+$depotVdf = @"
 "DepotBuildConfig"
 {
 	"DepotID" "$resolvedDepotId"
-	"ContentRoot" "$contentRoot"
+	"ContentRoot" "$(Escape-Vdf $contentRootPath)"
 	"FileMapping"
 	{
 		"LocalPath" "*"
 		"DepotPath" "."
 		"recursive" "1"
 	}
-	"FileExclusion" "*_BackUpThisFolder_ButDontShipItWithYourGame\*"
-	"FileExclusion" "*_BurstDebugInformation_DoNotShip\*"
-	"FileExclusion" "*.pdb"
-	"FileExclusion" "steam_appid.txt"
+$exclusionLines
 }
 "@
-
-$previewVal = if ($Preview) { '1' } else { '0' }
-$setLiveLine = if ($resolvedSetLive -and -not $Preview) { "`t`"SetLive`" `"$resolvedSetLive`"`r`n" } else { '' }
-
-$appVdfContent = @"
-"appbuild"
+$appVdf = @"
+"AppBuild"
 {
-	"appid" "$appId"
-	"desc" "$buildDesc"
-	"buildoutput" "$OutputDir"
-	"contentroot" "$contentRoot"
-	"preview" "$previewVal"
-$setLiveLine	"depots"
+	"AppID" "$resolvedAppId"
+	"Desc" "$(Escape-Vdf $buildDesc)"
+	"BuildOutput" "$(Escape-Vdf $outputDir)"
+	"ContentRoot" "$(Escape-Vdf $contentRootPath)"
+	"SetLive" ""
+	"Depots"
 	{
-		"$resolvedDepotId" "$depotVdfPath"
+		"$resolvedDepotId" "$(Escape-Vdf $depotVdfPath)"
 	}
 }
 "@
-
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-[System.IO.File]::WriteAllText($depotVdfPath, $depotVdfContent, $utf8NoBom)
-[System.IO.File]::WriteAllText($appVdfPath, $appVdfContent, $utf8NoBom)
+[IO.File]::WriteAllText($depotVdfPath, $depotVdf + "`r`n", $utf8NoBom)
+[IO.File]::WriteAllText($appVdfPath, $appVdf + "`r`n", $utf8NoBom)
 
-Write-Info "目標：$Target  |  AppID：$appId  |  DepotID：$resolvedDepotId  |  版本：v$Version"
-Write-Info "內容目錄：$contentRoot"
-Write-Info "VDF 已產生：$appVdfPath"
+Write-Info "目標 $Target  AppID $resolvedAppId  Depot $resolvedDepotId  版本 v$Version  主程式 $mainExeName"
+Write-Info "內容目錄：$contentRootPath"
+Write-Info "VDF：$appVdfPath"
 
 if ($Preview) {
-    Write-Ok "Preview 模式完成：未實際上傳至 Steam。可檢查上方 VDF 與目錄內容。"
+    Write-Host $appVdf
+    Write-Host $depotVdf
+    Write-Ok "Dry-run 完成：沒有呼叫 steamcmd。"
     exit 0
 }
 
-# 8. 尋找或安裝 SteamCMD
-$steamCmd = Find-SteamCmd $cfg.steamcmd_path
-if (-not $steamCmd) {
-    Write-Warn "找不到 steamcmd.exe。"
-    $ans = Read-Host "是否要自動從 Valve 官方下載 SteamCMD 到 Tools~\steam\steamcmd\？(Y/n)"
-    if ($ans -eq '' -or $ans -match '^[Yy]') {
-        $steamCmd = Install-SteamCmdLocal
-        $cfg.steamcmd_path = $steamCmd
-        Save-LocalConfig $cfg
-    } else {
-        Write-Err "請安裝 SteamCMD 並在 $LocalCfg 填入 steamcmd_path 後再重試。"
-        exit 2
-    }
+# 7. 上傳。
+if (-not $resolvedAccount) { throw '沒有 Steam 帳號：用 -Account、環境變數 STEAM_USER 或設定檔 steam_account 提供。' }
+$steamCmdExe = Find-SteamCmd $steamCmdPath
+if (-not $steamCmdExe) {
+    Write-Err "找不到 steamcmd.exe：用 -SteamCmd、環境變數 STEAMCMD 或設定檔 steamcmd_path 指定，或加 -InstallSteamCmd。"
+    exit 2
 }
-
-# 9. 執行 SteamCMD 上傳
-Write-Info "啟動 SteamCMD 上傳（若首次登入或 Token 過期，請依提示輸入密碼與 Steam Guard 驗證碼）..."
-& $steamCmd +login $resolvedAccount +run_app_build $appVdfPath +quit
+Write-Info "steamcmd：$steamCmdExe（沒有登入快取時會要求密碼與 Steam Guard，請自己輸入）"
+& $steamCmdExe +login $resolvedAccount +run_app_build $appVdfPath +quit
 $code = $LASTEXITCODE
 if ($code -eq 0) {
-    Write-Ok "Steam 上傳完成！請至 Steamworks 後台 App $appId > Builds 確認版本與設定分支。"
+    Write-Ok "上傳完成。BuildID 見 $outputDir 的 app_build_$resolvedAppId.log；到 Steamworks 後台把 build 設到分支。"
 } else {
-    Write-Err "SteamCMD 結束碼：$code，請檢查 $OutputDir 內的 log。"
+    Write-Err "steamcmd 結束碼 $code，log 在 $outputDir。"
 }
 exit $code
