@@ -248,16 +248,29 @@ namespace InfiniteMap
                     }
 
                     Chunk newChunk = null;
+                    bool corrupted = false;
                     if (OnLoadChunkAsync != null)
                     {
                         try
                         {
                             newChunk = await OnLoadChunkAsync(cPos);
                         }
+                        catch (System.IO.InvalidDataException ex)
+                        {
+                            // 壓縮存檔損毀時不可當成空地圖塞進 activeChunks，否則之後存檔會把原檔蓋掉（opt-t11）
+                            corrupted = true;
+                            UnityEngine.Debug.LogError($"[World] 載入區塊 {cPos} 壓縮存檔損毀，保留原檔不覆蓋: {ex}");
+                        }
                         catch (Exception ex)
                         {
                             UnityEngine.Debug.LogError($"[World] 載入區塊 {cPos} 時發生錯誤: {ex}");
                         }
+                    }
+
+                    if (corrupted)
+                    {
+                        hasLoadedAny = true;
+                        continue;
                     }
 
                     if (newChunk == null)

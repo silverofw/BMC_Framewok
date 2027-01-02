@@ -460,7 +460,12 @@ namespace InfiniteMap.Unity
                 string location = ChunkName(targetWorldId, cx, cy);
                 if (File.Exists(filePath))
                 {
-                    try { chunkProto = ChunkProto.Parser.ParseFrom(await File.ReadAllBytesAsync(filePath)); } 
+                    try { chunkProto = ChunkProto.Parser.ParseFrom(await ChunkFile.ReadAsync(filePath)); }
+                    catch (InvalidDataException e)
+                    {
+                        Debug.LogError($"[Transfer] 目標壓縮存檔損毀，中止寫入避免覆蓋 {filePath}: {e}");
+                        return false;
+                    }
                     catch (Exception e) { Debug.LogError($"[Transfer] 讀取目標存檔失敗: {e}"); }
                 }
                 else
@@ -501,6 +506,7 @@ namespace InfiniteMap.Unity
                 // 目標檔裡其他實體維持檔案上的樣子（已壓縮的照舊），只把這一個壓好放進去
                 chunkProto.Entities.Add(ForDisk(entityProto, mustCopy: false));
                 byte[] dataToSave = chunkProto.ToByteArray();
+                if (!IsEditorMode) dataToSave = ChunkFile.Pack(dataToSave);
                 ChunkFile.Write(filePath, dataToSave);
                 return true;
             }
@@ -569,11 +575,16 @@ namespace InfiniteMap.Unity
                     {
                         if (File.Exists(filePath))
                         {
-                            byte[] data = await File.ReadAllBytesAsync(filePath);
+                            byte[] data = await ChunkFile.ReadAsync(filePath);
                             ChunkProto chunkProto = ChunkProto.Parser.ParseFrom(data);
                             ExpandAfterLoad(chunkProto);
                             shouldRetain = retainCondition.Invoke(chunkProto);
                         }
+                    }
+                    catch (InvalidDataException e)
+                    {
+                        shouldRetain = true;
+                        Debug.LogError($"[WipeZone] 壓縮存檔損毀，保留原檔避免誤刪 {filePath}: {e}");
                     }
                     catch (Exception e)
                     {
@@ -656,16 +667,26 @@ namespace InfiniteMap.Unity
             ChunkProto proto = null;
             if (data != null && data.Length > 0)
             {
-                // 【效能，修正】ParseFrom 是純 CPU 運算、不碰 Unity API，本來就該離開主執行緒，
+                // 【效能，修正】ParseFrom 與 Unpack 是純 CPU 運算、不碰 Unity API，本來就該離開主執行緒，
                 // 但光把這行程式碼「寫在」SwitchToMainThread() 之前不會讓它真的離開主執行緒——
                 // 這個方法從呼叫端進來就一直在主執行緒跑，中間沒有任何明確的切換點，前面的
                 // await File.ReadAllBytesAsync()/ResMgr 呼叫的延續預設也會被 Unity 的
                 // UnitySynchronizationContext 送回主執行緒繼續執行。實測一個存了 800+ entity
                 // 的 chunk，ParseFrom 反序列化要價 40ms+，整段卡在主執行緒上。這裡明確呼叫
-                // SwitchToThreadPool()，才會真的讓 ParseFrom 離開主執行緒，跟存檔側
-                // SaveChunkStateAsync 呼叫 ToByteArray() 前的 SwitchToThreadPool()對稱。
+                // SwitchToThreadPool()，才會真的讓 Unpack 與 ParseFrom 離開主執行緒，跟存檔側
+                // SaveChunkStateAsync 呼叫 ToByteArray()/Pack() 前的 SwitchToThreadPool() 對稱。
                 await UniTask.SwitchToThreadPool();
-                try { proto = ChunkProto.Parser.ParseFrom(data); ExpandAfterLoad(proto); }
+                try
+                {
+                    data = ChunkFile.Unpack(data);
+                    proto = ChunkProto.Parser.ParseFrom(data);
+                    ExpandAfterLoad(proto);
+                }
+                catch (InvalidDataException e)
+                {
+                    Debug.LogError($"[IO] 壓縮存檔損毀 {cPos}: {e}");
+                    throw;
+                }
                 catch (Exception e) { Debug.LogError($"[IO] Protobuf 解析失敗，資料可能損毀 {cPos}: {e}"); }
             }
 
@@ -761,6 +782,8 @@ namespace InfiniteMap.Unity
                     proto.Entities[i] = ForDisk(proto.Entities[i], mustCopy: false);
 
             byte[] dataToSave = proto.ToByteArray();
+            if (!IsEditorMode)
+                dataToSave = ChunkFile.Pack(dataToSave);
 
             var fileLock = GetFileLock(filePath);
             await fileLock.WaitAsync();
@@ -807,6 +830,8 @@ namespace InfiniteMap.Unity
                 try
                 {
                     byte[] dataToSave = BuildChunkProto(chunk, handOverStrays: false).ToByteArray();
+                    if (!IsEditorMode)
+                        dataToSave = ChunkFile.Pack(dataToSave);
                     long ticket = ChunkFile.NextTicket();
                     locked = fileLock.Wait(lockTimeoutMs);
                     if (!locked)

@@ -295,7 +295,7 @@ namespace InfiniteMap.Unity.Editor
                 {
                     try
                     {
-                        byte[] data = File.ReadAllBytes(file);
+                        byte[] data = ChunkFile.Read(file);
                         ChunkProto proto = ChunkProto.Parser.ParseFrom(data);
                         foreach (var ent in proto.Entities)
                         {

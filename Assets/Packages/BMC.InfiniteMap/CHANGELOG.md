@@ -3,6 +3,12 @@
 本套件的重要變更皆記錄於此。
 格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)，版本號採用[語意化版本](https://semver.org/lang/zh-TW/)。
 
+## [1.2.0] - 2027-01-02
+
+- `ChunkFile` 新增逐檔壓縮與讀取：`Pack`（`MCZ1` 檔頭＋原長度 int32 little-endian＋`DeflateStream` Fastest；空資料或壓完未變小則回原資料）、`Unpack`（非 `MCZ1` 原樣回傳相容舊檔；檔頭或長度異常丟 `InvalidDataException`）、`Read`／`ReadAsync`。
+- `InfiniteWorldController` 的玩家存檔讀寫（`TransferEntityToZoneAsync`、`WipeZoneDataAsync`、`LoadChunkFromDiskAsync`、`SaveChunkStateAsync`、`SaveAllBlocking`）與 `InfiniteMapEditorWindow` 讀檔改走 `ChunkFile`；`LoadChunkFromDiskAsync` 的 `Unpack` 與 `SaveChunkStateAsync` 的 `Pack` 皆在背景執行緒執行，`IsEditorMode` 不壓縮。
+- `World` 載入區塊遇 `InvalidDataException` 時不建空區塊塞回 `activeChunks`，避免覆蓋損毀原檔。
+
 ## [1.1.8] - 2026-12-27
 
 - 量測標記 `Chunk.Load` 改成只包同一幀內做完的段落；以前跨過 await 才結束，錄 Profiler 時會跳「Non-matching Profiler.EndSample」。
